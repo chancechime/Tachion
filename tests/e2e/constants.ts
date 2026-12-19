@@ -1,0 +1,2 @@
+export const E2E_PORT = 4319;
+export const E2E_BASE = `http://127.0.0.1:${E2E_PORT}`;

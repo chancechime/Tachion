@@ -1,0 +1,809 @@
+/*
+ * Tachion form. One bold element: the company name, set as the entry's title in the
+ * system serif. Everything else is small, quiet sans. No web fonts (network rule).
+ */
+:root {
+  /* Follows the device: light = white, white, orange; dark = black, black, blue. No setting. */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --field: #ffffff;
+  --border: #e3e3e3;
+  --border-strong: #bdbdbd;
+  --text: #111111;
+  --muted: #666666;
+  --accent: #c94a0c;
+  --accent-deep: #a33a06;
+  --accent-text: #ffffff;
+  --accent-soft: #fff0e6;
+  --warn: #8a5300;
+  --warn-text: #ffffff;
+  --warn-soft: #fff6dc;
+  --error: #b42318;
+  --error-soft: #fdecea;
+  --ok: #1d7a46;
+  --ok-soft: #e6f4ec;
+  --radius: 7px;
+  --pad: 14px;
+  --serif: ui-serif, 'New York', 'Iowan Old Style', Charter, Georgia, serif;
+  color-scheme: light dark;
+  font:
+    13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #000000;
+    --field: #000000;
+    --border: #2a2a2a;
+    --border-strong: #4a4a4a;
+    --text: #f2f2f2;
+    --muted: #9a9a9a;
+    --accent: #5b8cff;
+    --accent-deep: #8aadff;
+    --accent-text: #000000;
+    --accent-soft: #0c1730;
+    --warn: #f0b45a;
+    --warn-text: #1a1305;
+    --warn-soft: #2a2010;
+    --error: #f2877d;
+    --error-soft: #2e1514;
+    --ok: #6bcf97;
+    --ok-soft: #0f2418;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  accent-color: var(--accent);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell.mode-popup {
+  width: 400px;
+  max-height: 600px;
+}
+
+.shell.mode-panel {
+  height: 100vh;
+}
+
+.shell.mode-panel form,
+.shell.mode-popup form {
+  flex: 1 1 auto;
+}
+
+.shell.mode-split {
+  min-height: 100vh;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* Header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px 9px var(--pad);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.brand-mark {
+  display: flex;
+}
+
+.brand-sub {
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.icon-button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.icon-button:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+.close-button:hover {
+  color: var(--error);
+  background: var(--error-soft);
+}
+
+/* Form */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px var(--pad) 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* The form scrolls; its children keep their natural height. */
+form > * {
+  flex-shrink: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 9px;
+  width: 100%;
+  min-width: 0;
+  transition: border-color 100ms ease;
+}
+
+input:hover,
+select:hover,
+textarea:hover,
+.combo-box:hover {
+  border-color: var(--border-strong);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+.combo-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The posting: its source line, then the company as the entry's title. */
+.link-line {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: -8px;
+}
+
+/* The title's label is for screen readers, unless it carries the Claude tag. */
+.field.title .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.field.title.ai .label {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  order: 2;
+}
+
+.field.title input {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  padding: 3px 0 4px;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.field.title input:hover {
+  border-bottom-color: var(--border);
+}
+
+.field.title input:focus,
+.field.title.ai input {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2px calc(var(--pad) * -1);
+}
+
+/* Buttons */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.ghost,
+a.button {
+  border-radius: var(--radius);
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-deep);
+}
+
+.primary.warn,
+.primary.warn:hover:not(:disabled) {
+  background: var(--warn);
+  color: var(--warn-text);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ghost {
+  background: none;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+/* Notices */
+.note {
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+.note.warn,
+.note.dup {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.note.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.note a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Segmented control */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  flex: 1;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  padding: 5px 6px;
+  white-space: nowrap;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Combobox */
+.combo {
+  position: relative;
+}
+
+.combo-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px 4px;
+  cursor: text;
+  transition: border-color 100ms ease;
+}
+
+.combo-box input {
+  border: 0;
+  outline: none;
+  flex: 1;
+  min-width: 80px;
+  padding: 3px 5px;
+  background: transparent;
+}
+
+.combo-box input:focus {
+  outline: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 1px 2px 1px 7px;
+  max-width: 100%;
+  font-weight: 500;
+}
+
+/* A new option (created in Notion on save): outlined, not filled. */
+.chip-new {
+  background: transparent;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+}
+
+.chip-x {
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.chip-x:hover {
+  opacity: 1;
+}
+
+.combo-list {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  top: calc(100% + 3px);
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--field);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.combo-row {
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.combo-row.active {
+  background: var(--accent-soft);
+}
+
+.combo-row.create {
+  color: var(--accent);
+}
+
+/* Footer */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px var(--pad) 12px;
+  margin: 2px calc(var(--pad) * -1) 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.hint {
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Setup and saved screens */
+.panel {
+  padding: 22px var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.panel h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.panel.success h2 {
+  color: var(--ok);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 11px;
+}
+
+.center {
+  text-align: center;
+  padding: 24px;
+}
+
+.block {
+  display: block;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Claude */
+.claude-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  min-height: 26px;
+}
+
+.claude-bar button {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.claude-status {
+  color: var(--muted);
+  min-width: 0;
+}
+
+.claude-bar.error .claude-status {
+  color: var(--error);
+}
+
+.ai-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.field.ai input,
+.field.ai select,
+.field.ai textarea,
+.field.ai .combo-box {
+  border-color: var(--accent);
+}
+
+/* Fields below the company title, in the user's order: two columns, wide ones span both. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.field.wide {
+  grid-column: 1 / -1;
+}
+
+/* Database switcher in the header (2+ databases). */
+.db-switch {
+  width: auto;
+  max-width: 260px;
+  margin-left: -2px;
+  padding: 2px 22px 2px 6px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.db-switch:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Drag handles (six dots) and sortable lists. */
+.sortable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sortable-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+
+.sortable-row.dragging {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 8px 20px rgb(0 0 0 / 0.14);
+}
+
+.sortable-row.grabbed {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sortable-row.dim .sortable-body {
+  opacity: 0.55;
+}
+
+.sortable-row.drop-before::before,
+.sortable-row.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.sortable-row.drop-before::before {
+  top: -3px;
+}
+
+.sortable-row.drop-after::after {
+  bottom: -3px;
+}
+
+.sortable-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.drag-handle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.drag-handle:active,
+.sortable-row.dragging .drag-handle {
+  cursor: grabbing;
+}
+
+.drag-handle.placeholder {
+  cursor: default;
+}
+
+.drag-handle.placeholder:hover {
+  background: none;
+}
+
+/* Field-to-column rows (setup and options). */
+.map-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-editor .pinned {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.map-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.map-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.map-field input {
+  width: auto;
+  margin: 0;
+}
+
+.map-field input:disabled {
+  cursor: default;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.share-guide p,
+.share-guide ol {
+  margin: 0;
+}
+
+.share-guide ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+.output/
+.wxt/
+dist/
+test-results/
+playwright-report/
+.e2e-profile/
+*.log
+.DS_Store
+.env
+.env.*
+.claude
+CLAUDE.MD
+
+# Your real Notion options for the eval (personal)
+tests/eval/options.local.json

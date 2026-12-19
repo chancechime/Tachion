@@ -1,0 +1,38 @@
+[
+  {
+    "page": "synthetic-apm-greenhouse.html",
+    "url": "https://job-boards.greenhouse.io/northwind/jobs/1",
+    "expected": {
+      "company": "Northwind Labs",
+      "role": "Associate Product Manager",
+      "city": "El Segundo",
+      "workType": "Hybrid",
+      "salary": 95000,
+      "base": "PRODUCT"
+    }
+  },
+  {
+    "page": "synthetic-support-hourly.html",
+    "url": "https://careers.fabrikam.example/jobs/22",
+    "expected": {
+      "company": "Fabrikam Inc.",
+      "role": "Technical Support Specialist",
+      "city": "Torrance",
+      "workType": "On-site",
+      "salary": null,
+      "base": "SUPPORT"
+    }
+  },
+  {
+    "page": "synthetic-data-agency.html",
+    "url": "https://talentbridge.example/jobs/9",
+    "expected": {
+      "company": "Contoso Health",
+      "role": "Data Analyst",
+      "city": null,
+      "workType": "Remote",
+      "salary": null,
+      "base": "DATA"
+    }
+  }
+]

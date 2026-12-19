@@ -1,0 +1,73 @@
+# Manual QA checklist
+
+Run this after each phase, with a real Notion token and database. Unit and end-to-end tests run against a mock; this list covers what only a real browser and workspace can show.
+
+## Phase 1
+
+- [ ] Options: **Check token** with a wrong token shows "Notion rejected the token"; pasting a link to a database the integration isn't connected to shows the Connections hint.
+- [ ] Options → Databases → **Fields**: Default stage / tier / base dropdowns list that database's options.
+- [ ] Popup mode, Greenhouse posting: company, role, city and salary (when listed) are prefilled; Source = Direct; Website = company domain.
+- [ ] Form look follows the device, no setting: light = white with orange accents, dark = black with blue accents (form, options page, in-page panel); the company name is the large serif title under the link; picking a second role replaces the first (one role per application); ⌘↵ / Ctrl+Enter saves (shown in the footer).
+- [ ] Popup mode, Lever posting: company and role prefilled (title order "Company - Role").
+- [ ] Popup mode, Workday posting: role prefilled; company from the `*.myworkdayjobs.com` subdomain if nothing else.
+- [ ] LinkedIn (logged in, `/jobs/view/…` and `/jobs/search/?currentJobId=…`): company, role, city prefilled; Source = LinkedIn; Link saved as `https://www.linkedin.com/jobs/view/<id>/`.
+- [ ] Indeed: Source = Indeed; Link saved as `…/viewjob?jk=<id>`.
+- [ ] Position/Role combobox: typing filters the full option list quickly; arrow keys + Enter pick; Backspace removes the last chip; "Add “…”" creates a new option (dashed chip) that appears in Notion after Save.
+- [ ] Work type buttons and City combobox write to `Location ` (e.g. `Hybrid ` + `Austin`).
+- [ ] Popup drafts: edit a few fields, click the page (popup closes), reopen: edits are back with "Restored your unsaved edits"; _Start over_ returns to the prefilled values; X/Cancel/Esc discards the draft; after Save, reopening shows the prefilled form.
+- [ ] Circle: appears on a Greenhouse, Lever, Workday and Ashby posting, and on LinkedIn `/jobs/view/…` and `/jobs/search/?currentJobId=…`; not on the LinkedIn feed or Indeed search without a job open. Navigating within LinkedIn shows/hides it without a reload.
+- [ ] Circle → panel: form prefilled; clicking the page leaves the panel open; Save works; X closes; the circle becomes a green check.
+- [ ] Circle hide (×) and the options toggle both work.
+- [ ] Company careers page with an embedded Ashby posting (`…?ashby_jid=…`): the circle appears at the bottom right once the embed is on screen, not on the embedded job list; the form shows Link = `https://jobs.ashbyhq.com/<company>/<id>` and Website = the company domain; saving, then opening the same posting on jobs.ashbyhq.com shows the duplicate banner. Same with a Greenhouse embed (`?gh_jid=…`).
+- [ ] Same company page, toolbar icon instead of the circle: same Link and Website.
+- [ ] Save creates exactly one row with every column filled as shown; "Open in Notion" opens it.
+- [ ] Reopen the same posting: duplicate banner with date and link; **Save anyway** → **Confirm** required.
+- [ ] Base follows the job title (e.g. a help desk posting → SUPPORT); a title no rule covers (e.g. Software Engineer) → the last one saved.
+- [ ] Adding a role like "Data Analyst" moves Base to DATA; after picking a Base by hand, changing roles leaves it alone.
+- [ ] A posting with hourly pay (e.g. "$24–$28 per hour"): Salary stays empty, Notes says `Pay: $24–$28/hour`. A posting with yearly pay: Salary is the low end, Notes has the range.
+- [ ] A careers page with no structured data and a "Company · City, ST · Remote" line under the title: company, city and work type fill in.
+- [ ] City: a Lever/Ashby posting showing only "Seattle" fills Seattle; a LinkedIn posting at "Redmond, WA" picks your existing Redmond option (no new "Redmond"); "Remote – Texas" picks Texas; "Remote (United States)" leaves City empty.
+- [ ] A staffing-agency posting that names its client: Company is the client, Source is Agency.
+- [ ] A posting with JSON-LD benefits or employment type (many Greenhouse/Ashby pages): Notes has Benefits and Schedule lines.
+- [ ] Split mode, recent Chrome: icon click opens the form in Chrome's Split View to the right of the posting; Save closes the form tab and the split; clicking the icon on another tab replaces the old form.
+- [ ] Split mode, posting tab already in a Split View: falls back to the window split.
+- [ ] Split mode, Dia/Edge (window fallback): icon click resizes the window to the left 2/3 and opens the form on the right 1/3; closing the form restores the window (including maximized); saving restores and closes after ~1.5 s.
+- [ ] Split mode with the form already open: clicking the icon on another tab points the form at that tab.
+- [ ] Split mode in macOS fullscreen: no resize, the form shows the fullscreen note.
+- [ ] A `chrome://` page or the Web Store: the form opens with defaults only, no error.
+- [ ] Network check: DevTools for the service worker shows requests only to `api.notion.com`.
+
+## Phase 2 (Claude)
+
+- [ ] Options: paste the Anthropic key; a wrong key makes **Fill with Claude** show "Anthropic rejected the API key".
+- [ ] Auto-run on: opening the form on a posting shows "Claude is reading the posting…", then "Claude filled …"; each filled field has a **Claude** tag.
+- [ ] Auto-run off: nothing is sent until **Fill with Claude** is pressed.
+- [ ] Editing a tagged field removes its tag; a field you typed in before Claude finished keeps your value.
+- [ ] A posting with no structured data (e.g. a company careers page or a LinkedIn post): company, role and city come from Claude.
+- [ ] Role and City: Claude picks an existing option (solid chip) when your list has it, e.g. a slightly different spelling of a role you've logged before.
+- [ ] Hourly pay or pay in another currency: Salary stays empty; Notes mentions the pay.
+- [ ] Agency / staffing post: Company is the hiring company when the post names it, not the agency.
+- [ ] Base suggestion matches the role type (support, data, product, admin, general).
+- [ ] Notes has short Pay / Benefits / Schedule / Must-haves lines and stays under ~600 characters.
+- [ ] Reopening a posting with a restored draft doesn't call Claude again.
+- [ ] Nothing reaches Notion until Save; the saved row matches what the form showed.
+- [ ] Network check: the service worker only talks to `api.notion.com` and `api.anthropic.com`.
+
+## Any tracker (setup, several databases)
+
+- [ ] Fresh install: the setup tab opens. A wrong token shows "Notion rejected the token"; the right one shows "Connected to “workspace”".
+- [ ] Choose a tracker with nothing shared: the list says so; after sharing the database (••• → Connections) and **refresh**, it appears.
+- [ ] Create a tracker in a shared page: the new database appears in Notion with Company … Resume columns; every field matches; Default stage is Applied.
+- [ ] A database with other column names (e.g. Employer, Job Title as text, Status as status, separate City and Remote columns): fields are guessed right; unmatched fields are hidden in the form; the saved row has values in the right columns.
+- [ ] A Stage column that is a select (not a status) saves fine.
+- [ ] Source / Resume (and Stage when it's a select): **Add new…** at the bottom of the dropdown takes a typed value, shows it as "(new)", and the saved row has the new option in Notion. A status Stage has no **Add new…**.
+- [ ] Setup moves on by itself after **Check token** succeeds and after a database is connected.
+- [ ] Nothing shared yet: **Choose a tracker** shows the step-by-step sharing guide; after sharing in Notion and switching back to the tab, the list fills in without pressing anything.
+- [ ] Last setup step: a wrong Anthropic key shows "Anthropic rejected the API key" and isn't saved; a working one shows "Key works" and Claude runs on the next posting.
+- [ ] Resume version: a select called Resume / CV / Track is matched and shown under that name; options like "Data CV" or "PM resume" are picked from the job title; with Resume version set to Not used the form has no such field.
+- [ ] Rename a matched column in Notion: the form shows "column “…” is gone" with **Fix in options**.
+- [ ] Options → Databases: add a second database; drag the handles (mouse) and with the keyboard (focus the handle, Space, ↑/↓, Space) to reorder; the form's dropdown follows.
+- [ ] Drag the field handles: the form shows fields in that order (Company always on top).
+- [ ] Untick a field (e.g. Resume version / Base): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
+- [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
+- [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.

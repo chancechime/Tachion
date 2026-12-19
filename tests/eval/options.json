@@ -1,0 +1,22 @@
+{
+  "_note": "Sample Position/Role and city options so the eval runs anywhere. Put your own lists from Notion in options.local.json (git-ignored); the eval prefers it.",
+  "roles": [
+    "Associate Product Manager",
+    "Product Manager",
+    "Technical Support Specialist",
+    "IT Specialist",
+    "Business Analyst",
+    "Software Engineer I",
+    "Administrative Assistant"
+  ],
+  "cities": [
+    "El Segundo",
+    "Torrance",
+    "Seattle",
+    "Austin",
+    "San Francisco",
+    "New York",
+    "Redmond",
+    "Texas"
+  ]
+}

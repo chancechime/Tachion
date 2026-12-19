@@ -1,0 +1,346 @@
+import { readFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { join } from 'node:path';
+
+/** What the mock Anthropic endpoint answers next. `output` is Claude's JSON (output_config format). */
+export interface ClaudeReply {
+  status: number;
+  output?: Record<string, unknown>;
+  delayMs?: number;
+}
+
+/**
+ * Minimal stand-in for the Notion API (2025-09-03) and the Anthropic Messages API,
+ * plus job pages to read from.
+ */
+export interface MockNotion {
+  server: Server;
+  created: { parent: unknown; properties: Record<string, unknown> }[];
+  /** Set per test; see ClaudeReply. */
+  claude: ClaudeReply;
+  /** Bodies and API keys of the requests the extension sent to /v1/messages. */
+  claudeRequests: { apiKey: string; body: { model?: string; messages?: unknown[] } }[];
+  /** Databases Tachion created through POST /v1/databases (title + properties). */
+  databases: { title: string; properties: Record<string, Record<string, unknown>> }[];
+  /** False: /v1/search finds nothing, as before anything is shared with the integration. */
+  shared: boolean;
+  close: () => Promise<void>;
+}
+
+/** A posting with no JSON-LD or useful title, so only Claude can fill the fields. */
+const PLAIN_JOB = `<!doctype html><html><head><title>Open role</title></head><body>
+<h1>Careers</h1>
+<p>Contoso is hiring a Product Manager in Seattle. This role is remote-friendly.</p>
+<p>Pay: $120,000 - $140,000 per year. Benefits: medical, 401(k). Must-haves: 2+ years in product.</p>
+</body></html>`;
+
+const SCHEMA = {
+  object: 'data_source',
+  id: 'ds-mock',
+  title: [{ plain_text: 'Job Application Tracker 2025/26' }],
+  properties: {
+    'Company ': { type: 'title', title: {} },
+    'Position/Role': {
+      type: 'multi_select',
+      multi_select: {
+        options: [
+          { name: 'IT Specialist' },
+          { name: 'Junior Data Analyst' },
+          { name: 'Product Manager' },
+        ],
+      },
+    },
+    Link: { type: 'url', url: {} },
+    Website: { type: 'rich_text', rich_text: {} },
+    'Date Applied ': { type: 'date', date: {} },
+    'Interview Stage ': {
+      type: 'status',
+      status: { options: [{ name: 'Not Applied ' }, { name: 'Applied ' }, { name: 'Offer ' }] },
+    },
+    Source: {
+      type: 'select',
+      select: {
+        options: ['Feed', 'LinkedIn', 'Indeed', 'Handshake', 'Direct', 'Agency'].map((name) => ({
+          name,
+        })),
+      },
+    },
+    'Location ': {
+      type: 'multi_select',
+      multi_select: {
+        options: ['Hybrid ', 'Remote ', 'On-site ', 'Austin', 'Seattle'].map((name) => ({ name })),
+      },
+    },
+    Salary: { type: 'number', number: { format: 'dollar' } },
+    Base: {
+      type: 'select',
+      select: {
+        options: ['ADMIN', 'DATA', 'PRODUCT', 'SUPPORT', 'GENERAL'].map((name) => ({ name })),
+      },
+    },
+    Tier: {
+      type: 'select',
+      select: { options: ['1 Want', '2 Reachable', '3 Stretch'].map((name) => ({ name })) },
+    },
+    'Follow-up': { type: 'date', date: {} },
+    Contact: { type: 'rich_text', rich_text: {} },
+    'Notes/ Comments/ Benefits': { type: 'rich_text', rich_text: {} },
+  },
+};
+
+/** Someone else's tracker: other column names, a status called Status, separate city and remote columns. */
+const FOREIGN = {
+  object: 'data_source',
+  id: 'ds-foreign',
+  title: [{ plain_text: 'Applications' }],
+  properties: {
+    Employer: { type: 'title', title: {} },
+    'Job Title': { type: 'rich_text', rich_text: {} },
+    URL: { type: 'url', url: {} },
+    Status: {
+      type: 'status',
+      status: { options: [{ name: 'Not started' }, { name: 'Applied' }, { name: 'Interview' }] },
+    },
+    City: { type: 'rich_text', rich_text: {} },
+    'Remote?': {
+      type: 'select',
+      select: { options: ['Remote', 'Hybrid', 'Onsite'].map((name) => ({ name })) },
+    },
+    Applied: { type: 'date', date: {} },
+    Pay: { type: 'number', number: { format: 'dollar' } },
+    Comments: { type: 'rich_text', rich_text: {} },
+  },
+};
+
+/** A page shared with the integration, to create a tracker in. */
+const ROOT_PAGE = {
+  object: 'page',
+  id: 'page-root',
+  parent: { type: 'workspace', workspace: true },
+  properties: { title: { type: 'title', title: [{ plain_text: 'Job hunt' }] } },
+};
+
+/** Real Notion responses carry `plain_text` on rich text items; requests do not. */
+function withPlainText(props: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(props)) {
+    const p = v as { title?: { text: { content: string } }[] };
+    out[k] = p.title ? { title: p.title.map((t) => ({ ...t, plain_text: t.text.content })) } : v;
+  }
+  return out;
+}
+
+export function startMockNotion(port: number): Promise<MockNotion> {
+  const created: MockNotion['created'] = [];
+  const databases: MockNotion['databases'] = [];
+  /** Data sources by ID: the author's tracker, a foreign one, and any created. */
+  const sources: Record<
+    string,
+    { id: string; title: { plain_text: string }[]; properties: object }
+  > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN };
+  const claudeRequests: MockNotion['claudeRequests'] = [];
+  const mock = { claude: { status: 200 } as ClaudeReply, shared: true };
+  const jobPage = readFileSync(
+    join(import.meta.dirname, '..', 'fixtures', 'job-page.html'),
+    'utf8',
+  );
+
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      const json = (status: number, body: unknown) => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(body));
+      };
+      const url = req.url ?? '';
+      if (req.method === 'GET' && url.startsWith('/not-a-job')) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end('<!doctype html><title>Blog</title><h1>Not a job</h1>');
+        return;
+      }
+      if (req.method === 'GET' && url.startsWith('/company')) {
+        // A company careers page (served as http://localhost) embedding a posting from the
+        // "job site" origin (127.0.0.1), sized to its content like Ashby's embed script does.
+        const job = new URL(url, 'http://x').searchParams.get('job') ?? 'embedded';
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(`<!doctype html><html><head><title>Careers | Wingtip</title></head>
+<body style="margin:0;font-family:sans-serif">
+<h1>Join Wingtip</h1><div style="height:1200px">Company intro</div>
+<iframe id="ashby_embed_iframe" title="Job Board" src="http://127.0.0.1:${port}/job?id=${job}&embed=js"
+  width="100%" height="1600" frameborder="0" scrolling="no"></iframe>
+<div style="height:1500px">Footer</div></body></html>`);
+        return;
+      }
+      if (req.method === 'GET' && url.startsWith('/job-plain')) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(PLAIN_JOB);
+        return;
+      }
+      if (req.method === 'GET' && url.startsWith('/job')) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(jobPage);
+        return;
+      }
+      if (req.method === 'GET' && url.startsWith('/v1/models')) {
+        if (req.headers['x-api-key'] !== 'test-key')
+          return json(401, {
+            type: 'error',
+            error: { type: 'authentication_error', message: 'invalid x-api-key' },
+          });
+        return json(200, { data: [{ id: 'mock', type: 'model' }], has_more: false });
+      }
+      if (req.method === 'POST' && url === '/v1/messages') {
+        const apiKey = String(req.headers['x-api-key'] ?? '');
+        claudeRequests.push({ apiKey, body: JSON.parse(raw || '{}') });
+        const reply = mock.claude;
+        setTimeout(() => {
+          if (reply.status !== 200 || apiKey !== 'test-key') {
+            const status = reply.status !== 200 ? reply.status : 401;
+            return json(status, {
+              type: 'error',
+              error: { type: 'authentication_error', message: 'invalid x-api-key' },
+            });
+          }
+          json(200, {
+            id: 'msg_mock',
+            type: 'message',
+            role: 'assistant',
+            model: 'mock',
+            stop_reason: 'end_turn',
+            content: [{ type: 'text', text: JSON.stringify(reply.output ?? {}) }],
+          });
+        }, reply.delayMs ?? 0);
+        return;
+      }
+      if (req.headers.authorization !== 'Bearer test-token') {
+        json(401, {
+          object: 'error',
+          status: 401,
+          code: 'unauthorized',
+          message: 'API token is invalid.',
+        });
+        return;
+      }
+      if (req.method === 'GET' && url === '/v1/users/me') {
+        return json(200, {
+          object: 'user',
+          id: 'bot-1',
+          type: 'bot',
+          name: 'Tachion',
+          bot: { owner: { type: 'workspace' }, workspace_name: 'Test Space' },
+        });
+      }
+      if (req.method === 'POST' && url === '/v1/search') {
+        const body = JSON.parse(raw || '{}');
+        const results = !mock.shared
+          ? []
+          : body.filter?.value === 'page'
+            ? [ROOT_PAGE]
+            : Object.values(sources).map((d) => ({ ...d, object: 'data_source' }));
+        return json(200, { object: 'list', results, has_more: false, next_cursor: null });
+      }
+      if (req.method === 'POST' && url === '/v1/databases') {
+        const body = JSON.parse(raw);
+        const properties = body.initial_data_source.properties as Record<
+          string,
+          Record<string, unknown>
+        >;
+        const title = body.title?.[0]?.text?.content ?? '';
+        databases.push({ title, properties });
+        const id = `ds-new-${databases.length}`;
+        // Answer like Notion: each column carries its type.
+        sources[id] = {
+          id,
+          title: [{ plain_text: title }],
+          properties: Object.fromEntries(
+            Object.entries(properties).map(([name, cfg]) => [
+              name,
+              { type: Object.keys(cfg)[0], ...cfg },
+            ]),
+          ),
+        };
+        return json(200, {
+          object: 'database',
+          id: `db-new-${databases.length}`,
+          data_sources: [{ id, name: title }],
+        });
+      }
+      const ds = url.match(/^\/v1\/data_sources\/([\w-]+)(\/query)?$/);
+      if (req.method === 'GET' && ds && !ds[2]) {
+        const found = sources[ds[1]!];
+        return found
+          ? json(200, found)
+          : json(404, { object: 'error', status: 404, code: 'object_not_found', message: 'nope' });
+      }
+      if (req.method === 'POST' && ds?.[2]) {
+        const body = JSON.parse(raw || '{}');
+        const conditions: { property: string; url?: { equals?: string } }[] = body.filter?.or ?? [
+          body.filter,
+        ];
+        // Same link in the same database, read from whichever column the filter names.
+        const hit = created.findIndex(
+          (p) =>
+            (p.parent as { data_source_id?: string }).data_source_id === ds[1] &&
+            conditions.some(
+              (c) =>
+                (p.properties[c.property] as { url?: string } | undefined)?.url === c.url?.equals,
+            ),
+        );
+        const results =
+          hit >= 0
+            ? [
+                {
+                  id: `page-${hit + 1}`,
+                  url: `https://www.notion.so/page-${hit + 1}`,
+                  created_time: '2026-12-16T00:00:00.000Z',
+                  properties: withPlainText(created[hit]!.properties),
+                },
+              ]
+            : [];
+        return json(200, { object: 'list', results, has_more: false });
+      }
+      if (req.method === 'POST' && url === '/v1/pages') {
+        const body = JSON.parse(raw);
+        created.push(body);
+        const id = `page-${created.length}`;
+        return json(200, {
+          object: 'page',
+          id,
+          url: `https://www.notion.so/${id}`,
+          created_time: new Date().toISOString(),
+        });
+      }
+      json(404, {
+        object: 'error',
+        status: 404,
+        code: 'object_not_found',
+        message: `No route ${req.method} ${url}`,
+      });
+    });
+  });
+
+  return new Promise((resolve) => {
+    server.listen(port, '127.0.0.1', () =>
+      resolve({
+        server,
+        created,
+        databases,
+        claudeRequests,
+        get claude() {
+          return mock.claude;
+        },
+        set claude(reply: ClaudeReply) {
+          mock.claude = reply;
+        },
+        get shared() {
+          return mock.shared;
+        },
+        set shared(v: boolean) {
+          mock.shared = v;
+        },
+        close: () => new Promise((r) => server.close(() => r())),
+      }),
+    );
+  });
+}

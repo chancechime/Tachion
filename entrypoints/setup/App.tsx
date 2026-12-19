@@ -1,0 +1,291 @@
+import { useEffect, useState } from 'react';
+import { browser } from 'wxt/browser';
+import { ClaudeKeyField } from '@/components/ClaudeKeyField';
+import { FieldMapEditor } from '@/components/FieldMapEditor';
+import { TokenField } from '@/components/TokenField';
+import { TrackerDefaults } from '@/components/TrackerDefaults';
+import { TrackerPicker } from '@/components/TrackerPicker';
+import { markSvg } from '@/lib/brand';
+import { mapProblems, resolveMap } from '@/lib/fields';
+import type { NormalizedSchema } from '@/lib/schema';
+import {
+  activeTracker,
+  getCachedSchema,
+  getSettings,
+  saveSettings,
+  updateTracker,
+  type DisplayMode,
+  type Settings,
+  type TrackerDb,
+} from '@/lib/storage';
+
+/** Static SVG from lib/brand (no user data). */
+const MARK_40 = markSvg(40);
+
+const STEPS = ['Connect Notion', 'Choose a tracker', 'Match fields', 'Defaults', 'Done'];
+
+/**
+ * First-run setup, opened on install (and from options): token, database, field matches,
+ * defaults. Everything is saved as you go, so closing the tab midway loses nothing.
+ */
+export function App() {
+  const [step, setStep] = useState(0);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [schema, setSchema] = useState<NormalizedSchema | null>(null);
+
+  const refresh = async () => {
+    const s = await getSettings();
+    setSettings(s);
+    const db = activeTracker(s);
+    setSchema(db ? await getCachedSchema(db.dataSourceId) : null);
+    return s;
+  };
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  if (!settings) return null;
+  const db = activeTracker(settings);
+  const map = resolveMap(db?.map, schema);
+  const problems = schema ? mapProblems(map, schema) : [];
+
+  const patchDb = async (patch: Partial<TrackerDb>) => {
+    if (!db) return;
+    const id = db.dataSourceId;
+    // Show the change right away (controlled inputs would otherwise snap back until it's stored).
+    setSettings((s) =>
+      s
+        ? {
+            ...s,
+            databases: s.databases.map((d) => (d.dataSourceId === id ? { ...d, ...patch } : d)),
+          }
+        : s,
+    );
+    setSettings(await updateTracker(id, patch));
+  };
+
+  const canNext = [!!settings.notionToken, !!db, problems.length === 0 && !!schema, true][step];
+
+  return (
+    <main className="options setup">
+      <header className="brand-head">
+        <span dangerouslySetInnerHTML={{ __html: MARK_40 }} />
+        <div>
+          <h1>Set up Tachion</h1>
+          <p className="muted">
+            A few steps to log job applications into your own Notion database. Your token and
+            settings stay in this browser.
+          </p>
+        </div>
+      </header>
+
+      <ol className="steps" aria-label="Setup steps">
+        {STEPS.map((name, i) => (
+          <li
+            key={name}
+            className={i < step ? 'done' : i === step ? 'current' : ''}
+            aria-current={i === step ? 'step' : undefined}
+          >
+            <span className="step-num">{i + 1}</span>
+            <span className="step-name">{name}</span>
+          </li>
+        ))}
+      </ol>
+
+      <section aria-labelledby="step-title">
+        <h2 className="step-title" id="step-title">
+          {STEPS[step]}
+        </h2>
+
+        {step === 0 && (
+          <>
+            <ol className="how">
+              <li>
+                Open{' '}
+                <a
+                  href="https://www.notion.so/profile/integrations"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  notion.so/profile/integrations
+                </a>{' '}
+                and create an <strong>internal</strong> integration for your workspace.
+              </li>
+              <li>Under Capabilities keep Read, Update and Insert content.</li>
+              <li>Copy its secret (starts with ntn_) and paste it here.</li>
+            </ol>
+            <TokenField
+              initial={settings.notionToken}
+              onVerified={() => {
+                // A good token is all this step needs: go on to the tracker.
+                void refresh().then(() => setStep(1));
+              }}
+            />
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <p className="muted">
+              Use a database you already track applications in, or let Tachion create one. Notion
+              only shows Tachion what you share with it (••• → Connections).
+            </p>
+            {db && (
+              <p className="status ok" role="status">
+                Using “{db.title || 'database'}”. Pick another below to change it.
+              </p>
+            )}
+            <TrackerPicker
+              known={settings.databases.map((d) => d.dataSourceId)}
+              onAdded={() => {
+                // Connecting a database is the step's action: go on to the field matches.
+                void refresh().then(() => setStep(2));
+              }}
+            />
+          </>
+        )}
+
+        {step === 2 && db && (
+          <>
+            <p className="muted">
+              Tachion guessed which column each field goes to in “{db.title || 'your database'}”.
+              Check the matches, set unused fields to “Not used”, and drag the dots to order the
+              form.
+            </p>
+            {!schema && <p className="muted">Reading the database…</p>}
+            <FieldMapEditor
+              schema={schema}
+              map={map}
+              order={db.fieldOrder}
+              hidden={db.hidden}
+              onChange={({ map: m, order, hidden }) =>
+                void patchDb({ map: m, fieldOrder: order, hidden })
+              }
+            />
+          </>
+        )}
+
+        {step === 3 && db && (
+          <>
+            <p className="muted">What a new entry starts with. You can change these in options.</p>
+            <TrackerDefaults db={db} schema={schema} map={map} onChange={(p) => void patchDb(p)} />
+            <label className="field">
+              <span className="label">Follow-up after (days)</span>
+              <input
+                type="number"
+                min={0}
+                max={90}
+                value={settings.followUpDays}
+                onChange={(e) => {
+                  const n = Math.max(0, Math.min(90, Math.round(Number(e.target.value) || 0)));
+                  void saveSettings({ followUpDays: n }).then(setSettings);
+                }}
+              />
+            </label>
+            <div className="radio-list" role="radiogroup" aria-label="Display mode">
+              {(
+                [
+                  ['popup', 'Popup', 'The form opens from the toolbar icon.'],
+                  ['split', 'Split', 'The form opens beside the posting.'],
+                ] as [DisplayMode, string, string][]
+              ).map(([mode, title, desc]) => (
+                <label key={mode} className="radio">
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={settings.mode === mode}
+                    onChange={() => void saveSettings({ mode }).then(setSettings)}
+                  />
+                  <span>
+                    <strong>{title}</strong>
+                    <span className="muted small block">{desc}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <label className="radio">
+              <input
+                type="checkbox"
+                checked={settings.showBubble}
+                onChange={(e) =>
+                  void saveSettings({ showBubble: e.target.checked }).then(setSettings)
+                }
+              />
+              <span>
+                <strong>Show the Tachion circle on job postings</strong>
+                <span className="muted small block">
+                  On Greenhouse, Lever, Ashby, Workday, LinkedIn Jobs, Indeed and other job sites.
+                </span>
+              </span>
+            </label>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <p>
+              You’re set. Open any job posting and click the Tachion icon in the toolbar, or the
+              circle on job sites. Nothing is saved to Notion until you press Save.
+            </p>
+            <div className="optional-box">
+              <h3>Optional: let Claude fill the gaps</h3>
+              <p className="muted small">
+                Many postings hide the company, city or pay in the text. With an Anthropic API key,
+                Claude reads the posting when the form opens and suggests those fields, a resume
+                version and short notes. Suggestions are marked “Claude” and nothing is saved until
+                you press Save. Each posting is one small request billed to your Anthropic account
+                (well under a cent with the default model). Create a key at{' '}
+                <a
+                  href="https://platform.claude.com/settings/keys"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  platform.claude.com
+                </a>
+                ; it stays in this browser and is only sent to Anthropic.
+              </p>
+              <ClaudeKeyField initial={settings.anthropicKey} onSaved={() => void refresh()} />
+            </div>
+            <div className="inline">
+              <button type="button" className="primary" onClick={() => window.close()}>
+                Close setup
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => void browser.runtime.openOptionsPage()}
+              >
+                Open options
+              </button>
+            </div>
+          </>
+        )}
+
+        {step < 4 && (
+          <div className="nav">
+            <button
+              type="button"
+              className="ghost"
+              disabled={step === 0}
+              onClick={() => setStep((s) => s - 1)}
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={!canNext}
+              onClick={() => {
+                setStep((s) => s + 1);
+                void refresh();
+              }}
+            >
+              {step === 3 ? 'Finish' : 'Next'}
+            </button>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

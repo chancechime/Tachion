@@ -1,0 +1,104 @@
+# Tachion Build Plan
+
+Logs job applications to Notion's **Job Application Tracker 2025/26** in one click. Context, schema and rules: `CLAUDE.md`.
+
+## Phase 1: Click to log (no AI)
+- [x] Scaffold WXT + React + TypeScript project, MV3, Chrome and Edge builds
+- [x] Options page: Notion token, database ID, display mode (popup / split), follow-up offset, defaults
+- [x] Popup mode
+- [x] Split mode: resize current window to left ~2/3, open form window on right ~1/3, restore on close
+- [x] Split mode uses Chrome's built-in Split View when available (feature-detected, 50/50), window split as fallback
+- [x] Fetch Notion schema, cache in `chrome.storage`, refresh in background
+- [x] Form with dropdowns built from schema: Interview Stage, Base, Tier, Source, Location (work type + city)
+- [x] Position/Role: type-to-filter combobox over existing options, allow new; one role per application (2026-12-18: picking another replaces it; older drafts keep the first)
+- [x] Prefill from page: JSON-LD `JobPosting`, then meta tags and title
+- [x] Prefill defaults: Link, Website, Source from hostname, Date Applied = today, Stage = Applied, Follow-up = today + 7
+- [x] Duplicate check by `Link` before create
+- [x] Create row; show success with a link to the new Notion page
+- [x] Vitest: extract.ts, map.ts, Source mapping, duplicate logic
+- [x] Playwright: one end-to-end form fill and save against a mocked Notion
+- [x] GitHub Actions: lint, test, build on every push
+- [x] README with setup steps and manual QA checklist
+- [x] Popup keeps unsaved edits per posting (session storage) when it closes on blur
+- [ ] Manual QA pass against the real database (`docs/qa-checklist.md`)
+
+## Phase 1.5: Circle on job sites
+- [x] Job site list (`lib/sites.ts`): Greenhouse, Workday, Lever, Ashby, iCIMS, SuccessFactors, Taleo/Oracle, SmartRecruiters, Workable, Jobvite, BambooHR, Rippling, JazzHR, Paylocity, UKG, ADP, Breezy, Teamtailor, Dover, LinkedIn Jobs, Indeed, Handshake
+- [x] Floating circle on postings (LinkedIn/Indeed job pages only; follows single-page navigation); hide per page; options toggle
+- [x] Circle opens the form in an in-page panel (iframe, web-accessible only on job sites); X closes; check mark after save
+- [x] Company name from ATS URLs for the new sites
+- [x] Postings embedded on company sites (Ashby/Greenhouse/Lever iframes): read from the iframe, Link = posting, Website = company site, circle inside the embed placed in view
+- [ ] Manual QA on real postings for each site family
+
+## Phase 2: Claude fills in the details
+Claude is optional (needs API credits). The non-AI items below cover most of it without a key.
+- [x] Options page: Anthropic API key, auto-run toggle, model
+- [x] `claude.ts`: one structured-output call per posting, schema-validated
+- [x] Extract company, role, location, salary when the page lacks structured data
+- [x] Suggest Base (which resume variant to tailor from)
+- [x] Match role and location to existing Notion options to avoid near-duplicates
+- [x] Fill Notes with pay range, benefits, schedule, must-have requirements
+- [x] Show Claude's suggestions in the form, visibly marked, for review before Save
+- [ ] Eval set: ~20 saved job pages + expected fields in `tests/eval/` (3 synthetic starter cases so far; add real pages)
+- [x] `npm run eval`: per-field accuracy score; rerun after prompt changes
+- [x] Eval option lists: real Position/Role and city options from Notion (now in git-ignored `tests/eval/options.local.json`)
+- [x] Playwright: mocked Anthropic endpoint (`WXT_ANTHROPIC_BASE`, e2e build only); covers Claude tags, tag removal on edit, user values never overwritten, 401 key error
+- [x] README: Anthropic key setup, cost note, Phase 2 manual QA; CLAUDE.md "Claude usage" matches the code
+- [x] Base from the job title by rules (`lib/base.ts`); follows role edits until the user picks one
+- [x] Notes from the page without Claude: pay (hourly too), benefits, schedule from JSON-LD; pay from page text
+- [x] Free eval: `npm run eval` scores the built-in extractor + Base rules on the same cases (no key)
+- [x] Read the page body: header line under the title (city as "City, ST", work type, full company name), "Location:" lines, agency client ("on behalf of our client, X" → company X, Source Agency)
+- [x] City resolution offline (`lib/places.ts`): your options ignoring an added state, City ST, bundled US list (Census, 10k+), state/country fallback only to existing options; no map API (network rule)
+- [x] Built-in baseline (3 synthetic pages, 2026-12-17): 12/18 (67%) before body reading; 18/18 after (tuned on these pages, so recheck once real pages are in)
+- [ ] Optional (needs API credits): run `npm run eval` with a real key and record the Claude baseline score
+- [ ] Manual QA pass for Phase 2 (`docs/qa-checklist.md`)
+
+## Any Notion tracker (2026-12-18)
+- [x] Field map per database (`lib/fields.ts`): Tachion fields matched to the user's columns by type and name; Company and Link required; unmatched fields hidden; values written by column type (status/select, url/text, one or two location columns)
+- [x] Several databases: `databases[]` + `activeDb`; migration from one-database settings (no setup needed for an existing install); schema cache and last Base per database; real data source ID removed from code and tests
+- [x] Setup tab on install (`entrypoints/setup/`): token check (`/users/me`), choose a shared database (`/search`), create a tracker (`POST /databases`, `lib/template.ts`), match fields, defaults
+- [x] Options: databases list (default, fields, defaults, remove, add), "Run setup again"
+- [x] Form: database switcher in the header (2+ databases); switching keeps typed values, rechecks duplicates and becomes the default
+- [x] Tick fields on/off per database (kept matched, not shown or saved); a half-width field left without its buddy takes the whole row
+- [x] "Add new…" in dropdowns over select columns (Source, Resume, a select Stage); status columns can't take new options through the API. Created trackers start Resume with "General"
+- [x] Setup moves on by itself after the token check and after connecting a database
+- [x] Setup: step-by-step sharing guide when Notion shows nothing (refreshes when you return to the tab); optional Anthropic key on the last step, checked with a free `GET /v1/models` before it's saved
+- [x] Six-dot drag handles (`components/Sortable.tsx`, no library; mouse, touch and keyboard): reorder databases and form fields
+- [x] Resume version (Base) for everyone: optional, any select name (Base, Resume, CV, Track…), shown under the column's name; title rules pick options named anything ("Data CV"); Claude prompt no longer assumes ADMIN/DATA/…; one-resume users leave it Not used
+- [x] Eval options: real lists moved to git-ignored `tests/eval/options.local.json`; sample `options.json` committed
+- [x] Tests: autoMap (author, foreign, created template), writing by type, migration, drag helpers; e2e for setup + create tracker, foreign database save + switch, reordering by keyboard and by mouse drag
+- [ ] Manual QA (`docs/qa-checklist.md`, "Any tracker") against a real workspace
+
+## Look and feel (2026-12-18)
+- [x] Form and in-page panel redesign: company name as a serif title under the posting link, posting fields first, details below a divider, sentence-case labels, "⌘↵ to save" in the footer
+- [x] Color theme follows the device, no setting: light = white, white, orange (`#c94a0c`); dark = black, black, blue (`#5b8cff`). Shared by the form, options page and in-page panel; no web fonts (network rule); reduced motion respected
+- [ ] Decide the logo color in light mode (the mark and job-site circle are still brand blue next to orange)
+- [ ] Rerun `npm run assets` after updating the form mock in `scripts/build-assets.ts` (store screenshot still shows the old look and several roles); only needed before a store listing
+- [x] Options page in both themes: checkboxes and radios use the accent; section headings in sentence case
+
+## Phase 3: Notice when you've applied
+- [ ] Research and record confirmation-page signals for: Greenhouse, Lever, Ashby, Workday, LinkedIn Easy Apply, Indeed
+- [ ] Content script detects confirmation, including single-page apps (Workday, LinkedIn)
+- [ ] Ask-first toast in the page corner, prefilled, one-click Save
+- [ ] Per-site setting to switch to silent logging (Lever and Greenhouse first): off by default, saves without asking after a detected application, shows "Logged · Undo" (Undo archives the page); duplicate check still applies; never calls Claude
+- [ ] Guard against false positives (e.g. "My applications" list pages)
+- [ ] "Applied?" card and "Logged · Undo" notice use the same theme (white/orange light, black/blue dark)
+
+## Phase 4: Later
+- [ ] Fit check: compare posting to chosen resume variant, list missing keywords
+- [ ] Follow-up email draft when a row's Follow-up date arrives
+- [ ] Keyboard shortcut to open the form
+- [ ] Offline queue: hold saves and retry if Notion is down
+- [ ] "Update stage" button on pages already logged
+- [ ] Local-only application counter (for the resume line)
+
+## Notion cleanup (manual, in Notion)
+- [ ] Fix typo options: `Texass`, `Pamona`, `Virgina`, `Sunnydale` (Sunnyvale?), `Associate Product Manger Recent Grad`
+- [ ] Rename `Redmond WA` and `Redmond Washington` to `Redmond` (merge rows), `Menlo Park CA` to `Menlo Park`: a location is a city or a state, never both
+- [ ] Move `Associate Data Scientist - Marketing` out of `Location ` (it's a role)
+- [ ] Optional: remove trailing spaces from column names (then update `CLAUDE.md`)
+
+## README revamp (2026-12-19)
+- [x] README rewritten for users: what it does, get started (build, load, setup tab, first save), using it, Claude, privacy, troubleshooting, development
+- [x] Fresh light/dark screenshots in `docs/images/` (form, setup), shown by device theme
+- [x] Field-by-field details and brand moved to `docs/how-it-works.md`; QA checklist moved to `docs/qa-checklist.md`

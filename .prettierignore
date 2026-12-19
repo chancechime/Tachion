@@ -1,0 +1,11 @@
+node_modules
+.output
+.wxt
+test-results
+playwright-report
+package-lock.json
+tests/fixtures/*.html
+CLAUDE.md
+PLAN.md
+pnpm-lock.yaml
+lib/data/us-cities.json
