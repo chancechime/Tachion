@@ -4,6 +4,8 @@ import type { FormValues } from './map';
 import { DEFAULT_CLAUDE_MODEL } from './claude';
 import { DEFAULT_ORDER, type FieldKey, type FieldMap } from './fields';
 import type { NormalizedSchema } from './schema';
+import { bumpTally, normalizeTally, type Tally } from './counter';
+import { today } from './dates';
 
 export type DisplayMode = 'popup' | 'split';
 /** Native = Chrome's built-in Split View; window = resize + popup window. Dia accepts the native call but doesn't show the split. */
@@ -110,6 +112,7 @@ const LAST_BASE_KEY = 'lastBase';
 const SPLIT_KEY = 'splitState';
 const NATIVE_SPLIT_KEY = 'nativeSplitState';
 const DRAFTS_KEY = 'drafts';
+const TALLY_KEY = 'tally';
 
 export async function getSettings(): Promise<Settings> {
   const got = await browser.storage.local.get(SETTINGS_KEY);
@@ -252,4 +255,23 @@ export function saveDraft(link: string, values: FormValues): Promise<void> {
 
 export function deleteDraft(link: string): Promise<void> {
   return updateDrafts((d) => removeDraft(d, link));
+}
+
+/** Applications logged today and in all (local storage, this device only). */
+export async function getTally(): Promise<Tally> {
+  const got = await browser.storage.local.get(TALLY_KEY);
+  return normalizeTally(got[TALLY_KEY]);
+}
+
+// Serialized like drafts, so two quick saves both count.
+let tallyQueue: Promise<unknown> = Promise.resolve();
+/** Counts one saved application on today's local date. */
+export function recordApplication(): Promise<Tally> {
+  const next = tallyQueue.then(async () => {
+    const t = bumpTally(await getTally(), today());
+    await browser.storage.local.set({ [TALLY_KEY]: t });
+    return t;
+  });
+  tallyQueue = next.catch(() => {});
+  return next;
 }
