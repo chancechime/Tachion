@@ -37,6 +37,8 @@ import {
   type TrackerDb,
 } from '@/lib/storage';
 import { Combobox } from './Combobox';
+import { ContactForm, type JobRef } from './ContactForm';
+import { Field, Segmented, Select } from './controls';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -105,6 +107,9 @@ export function App() {
   const [error, setError] = useState('');
   const [schemaError, setSchemaError] = useState('');
   const [saved, setSaved] = useState<CreatedPage | null>(null);
+  /** Contacts database, when one is chosen in options, and the job a contact is being added to. */
+  const [contactsDb, setContactsDb] = useState('');
+  const [contactJob, setContactJob] = useState<JobRef | null>(null);
   const [restored, setRestored] = useState(false);
   const companyRef = useRef<HTMLInputElement>(null);
   /** Prefilled values; edits are compared against these to decide whether a draft is needed. */
@@ -203,6 +208,7 @@ export function App() {
       }
       dbRef.current = active;
       setDbs(settings.databases);
+      setContactsDb(settings.contactsDb);
       setDb(active);
       const [cached, lastBase, tabId, cityList] = await Promise.all([
         getCachedSchema(active.dataSourceId),
@@ -401,7 +407,8 @@ export function App() {
       setSaved(page);
       setPhase('saved');
       notifyPage('saved');
-      if (MODE === 'split') {
+      // With contacts on, stay open so one can be added.
+      if (MODE === 'split' && !contactsDb) {
         setTimeout(() => {
           void closeForm();
         }, 1500);
@@ -459,6 +466,19 @@ export function App() {
     );
   }
 
+  if (contactJob && db) {
+    return (
+      <Shell>
+        <ContactForm
+          job={contactJob}
+          contactsDb={contactsDb}
+          trackerId={db.dataSourceId}
+          onBack={() => setContactJob(null)}
+        />
+      </Shell>
+    );
+  }
+
   if (phase === 'saved' && saved) {
     return (
       <Shell switcher={switcher}>
@@ -471,7 +491,23 @@ export function App() {
           <a className="button primary" href={saved.url} target="_blank" rel="noreferrer">
             Open in Notion
           </a>
-          {MODE === 'split' && (
+          {contactsDb && (
+            <div className="row">
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setContactJob({ id: saved.id, company: values?.company ?? '' })}
+              >
+                Add a contact
+              </button>
+              {MODE === 'split' && (
+                <button type="button" className="ghost" onClick={close}>
+                  Done
+                </button>
+              )}
+            </div>
+          )}
+          {MODE === 'split' && !contactsDb && (
             <p className="muted small">{NATIVE_SPLIT ? 'Closing…' : 'Restoring your window…'}</p>
           )}
         </div>
@@ -697,6 +733,23 @@ export function App() {
             <a href={duplicate.url} target="_blank" rel="noreferrer">
               Open in Notion
             </a>
+            {contactsDb && (
+              <>
+                {' · '}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() =>
+                    setContactJob({
+                      id: duplicate.id,
+                      company: duplicate.company ?? values.company,
+                    })
+                  }
+                >
+                  Add a contact
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -864,138 +917,3 @@ const FIELD_NAMES: Partial<Record<keyof FormValues, string>> = {
 };
 
 const SAVE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘↵' : 'Ctrl+Enter';
-
-function Field({
-  label,
-  children,
-  ai,
-  className,
-  wide,
-}: {
-  label: string;
-  children: ReactNode;
-  ai?: boolean;
-  className?: string;
-  wide?: boolean;
-}) {
-  return (
-    <div
-      className={`field${className ? ` ${className}` : ''}${wide ? ' wide' : ''}${ai ? ' ai' : ''}`}
-    >
-      <span className="label">
-        {label}
-        {ai && (
-          <span className="ai-badge" title="Filled by Claude. Check it before saving.">
-            Claude
-          </span>
-        )}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-const ADD_NEW = '\u0000add';
-
-/**
- * Dropdown over the column's options. With `allowNew` (a select column) it ends in "Add new…",
- * which turns into a text box; the typed value is shown as "(new)" and Notion adds it on save.
- */
-function Select({
-  label,
-  options,
-  value,
-  onChange,
-  allowNew,
-}: {
-  label: string;
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-  allowNew?: boolean;
-}) {
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState('');
-  const isNew = !!value && !options.includes(value);
-
-  if (adding) {
-    const finish = (keep: boolean) => {
-      const typed = draft.trim();
-      if (keep && typed) onChange(matchOption(options, typed) ?? typed);
-      setAdding(false);
-      setDraft('');
-    };
-    return (
-      <input
-        aria-label={`New ${label}`}
-        placeholder={`New ${label.toLowerCase()} option`}
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => finish(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            e.stopPropagation();
-            finish(true);
-          } else if (e.key === 'Escape') {
-            // Leave the text box, not the whole form.
-            e.preventDefault();
-            finish(false);
-          }
-        }}
-      />
-    );
-  }
-
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => {
-        if (e.target.value === ADD_NEW) setAdding(true);
-        else onChange(e.target.value);
-      }}
-    >
-      <option value="">—</option>
-      {isNew && <option value={value}>{value.trim()} (new)</option>}
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o.trim()}
-        </option>
-      ))}
-      {allowNew && <option value={ADD_NEW}>Add new…</option>}
-    </select>
-  );
-}
-
-/** Single-choice buttons; clicking the selected one clears it. */
-function Segmented({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  if (!options.length) return <span className="muted small">No options in Notion</span>;
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o}
-          type="button"
-          role="radio"
-          aria-checked={value === o}
-          className={value === o ? 'on' : ''}
-          onClick={() => onChange(value === o ? '' : o)}
-        >
-          {o.trim()}
-        </button>
-      ))}
-    </div>
-  );
-}

@@ -274,10 +274,12 @@ export function normalizeSchema(ds: {
 }): NormalizedSchema {
   const properties: Record<string, NormalizedProperty> = {};
   for (const [name, prop] of Object.entries(ds.properties)) {
-    const typed = prop[prop.type] as { options?: { name: string }[] } | undefined;
+    const typed = prop[prop.type] as
+      { options?: { name: string }[]; data_source_id?: string } | undefined;
     properties[name] = {
       type: prop.type,
       options: (typed?.options ?? []).map((o) => o.name),
+      ...(prop.type === 'relation' && { relatedTo: typed?.data_source_id }),
     };
   }
   return {

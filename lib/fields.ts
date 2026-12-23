@@ -190,7 +190,8 @@ function words(s: string): string {
     .trim();
 }
 
-function score(column: string, synonyms: string[]): number {
+/** How well a column name matches: 3 exact, 2 contains a synonym, 0 no match. */
+export function columnScore(column: string, synonyms: string[]): number {
   const w = words(column);
   let best = 0;
   for (const syn of synonyms) {
@@ -242,7 +243,7 @@ export function autoMap(schema: NormalizedSchema): FieldMap {
     for (const col of columnsFor(key, schema)) {
       if (used.has(col)) continue;
       // There is only one title column: it is the company whatever its name.
-      const s = key === 'company' ? 3 : score(col, def.synonyms);
+      const s = key === 'company' ? 3 : columnScore(col, def.synonyms);
       if (s > bestScore) {
         best = col;
         bestScore = s;

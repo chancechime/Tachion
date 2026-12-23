@@ -71,3 +71,10 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Untick a field (e.g. Resume version / Base): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
 - [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
 - [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.
+
+## Outreach contacts
+
+- [ ] Options → Outreach: a contacts database appears once shared with the integration (••• → Connections); choosing it shows "Linked to your tracker through “Application”".
+- [ ] Save a job, then **Add a contact**: company is filled in; Status Sent fills Sent on (today) and Follow up on (7 days later); the saved row in Notion links to the job, and the job's row links back.
+- [ ] Popup mode: type a name, click the page to copy a LinkedIn link (popup closes), reopen on the same posting, **Add a contact** on the banner: the name is still there.
+- [ ] Split mode: the form stays open after saving a job; **Done** closes it and restores the window.

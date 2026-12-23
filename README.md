@@ -72,6 +72,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
+- **Contacts.** Optional. In options, under **Outreach**, choose a Notion database for people. After saving a job (or on one you've already logged), press **Add a contact** to save a name, job title, LinkedIn link, email, type and message status, linked to that job. Setting the status to **Sent** fills in today and a follow-up 7 days later. You type or paste the details; Tachion doesn't read LinkedIn profiles.
 - **More trackers.** Options → Databases → **Add a database**. Each one has its own fields and defaults. With two or more, a dropdown in the form's header switches between them.
 
 How each field is filled, and the rules behind it: [docs/how-it-works.md](docs/how-it-works.md).

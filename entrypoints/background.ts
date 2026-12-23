@@ -1,5 +1,6 @@
 import { browser, type Browser } from 'wxt/browser';
 import { callClaude, checkClaudeKey, ClaudeError } from '@/lib/claude';
+import { toContactProperties, validateContact } from '@/lib/contacts';
 import type { ExtractedJob } from '@/lib/extract';
 import { toNotionProperties, validateForm } from '@/lib/map';
 import type { ExtractResult, Request, Response } from '@/lib/messages';
@@ -103,6 +104,12 @@ async function target(dataSourceId?: string) {
   return { notion, settings, db };
 }
 
+async function contactsTarget() {
+  const { notion, settings } = await withToken();
+  if (!settings.contactsDb) throw new Error('Choose a contacts database in Tachion’s options.');
+  return { notion, contactsDb: settings.contactsDb };
+}
+
 /**
  * Reads a database's schema, caches it, and matches its fields the first time (stored map
  * empty). Returns the database as stored afterwards.
@@ -193,6 +200,34 @@ async function handle(
     case 'setActiveDb':
       await saveSettings({ activeDb: msg.dataSourceId });
       return { ok: true, data: null };
+    case 'setContactsDb': {
+      if (!msg.dataSourceId) {
+        await saveSettings({ contactsDb: '' });
+        return { ok: true, data: null };
+      }
+      const { notion } = await withToken();
+      const schema = await notion.getSchema(msg.dataSourceId);
+      await setCachedSchema(schema);
+      await saveSettings({ contactsDb: msg.dataSourceId });
+      return { ok: true, data: schema };
+    }
+    case 'getContactsSchema': {
+      const { notion, contactsDb } = await contactsTarget();
+      const schema = await notion.getSchema(contactsDb);
+      await setCachedSchema(schema);
+      return { ok: true, data: schema };
+    }
+    case 'createContact': {
+      const problem = validateContact(msg.values);
+      if (problem) throw new Error(problem);
+      const { notion, contactsDb } = await contactsTarget();
+      const schema = await notion.getSchema(contactsDb);
+      const page = await notion.createPage(
+        contactsDb,
+        toContactProperties(msg.values, schema, msg.trackerId, msg.applicationId),
+      );
+      return { ok: true, data: page };
+    }
     case 'restoreSplit':
       await restoreSplit();
       return { ok: true, data: null };

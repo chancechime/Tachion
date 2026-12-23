@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { ClaudeSuggestion } from './claude';
+import type { ContactValues } from './contacts';
 import type { ExtractedJob } from './extract';
 import type { FormValues } from './map';
 import type { CreatedPage, ExistingRow, NotionItem, TokenInfo } from './notion';
@@ -20,6 +21,11 @@ export type Request =
   | { type: 'addDatabase'; input?: string; dataSourceId?: string }
   | { type: 'createTracker'; parentPageId: string; title: string }
   | { type: 'setActiveDb'; dataSourceId: string }
+  /** Reads the contacts database's columns, then stores it; '' turns contacts off. */
+  | { type: 'setContactsDb'; dataSourceId: string }
+  | { type: 'getContactsSchema' }
+  /** `applicationId`: the job's row in the `trackerId` database. */
+  | { type: 'createContact'; values: ContactValues; applicationId: string; trackerId: string }
   | { type: 'restoreSplit' }
   | { type: 'senderTab' }
   | { type: 'claude'; tabId: number };
@@ -37,6 +43,9 @@ export interface ResponseMap {
   addDatabase: TrackerDb;
   createTracker: TrackerDb;
   setActiveDb: null;
+  setContactsDb: NormalizedSchema | null;
+  getContactsSchema: NormalizedSchema;
+  createContact: CreatedPage;
   restoreSplit: null;
   /** The tab the calling frame lives in (the in-page panel's job tab). */
   senderTab: number | null;
