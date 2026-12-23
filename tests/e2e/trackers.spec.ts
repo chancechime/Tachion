@@ -198,7 +198,7 @@ test('switching to another database keeps the entry and saves with its column na
   await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
 
   await form.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(form.getByRole('heading', { name: 'Saved' })).toBeVisible();
+  await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
   const saved = mock.created.at(-1)!;
   expect(saved.parent).toEqual({ type: 'data_source_id', data_source_id: 'ds-foreign' });
   expect(saved.properties).toMatchObject({
@@ -292,7 +292,7 @@ test('unticking a field hides it, its buddy takes the row, and it is not saved',
   await expect(form.locator('.field', { hasText: 'Salary' })).toHaveClass(/\bwide\b/);
   await expect(form.locator('.field', { hasText: 'Stage' })).not.toHaveClass(/\bwide\b/);
   await form.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(form.getByRole('heading', { name: 'Saved' })).toBeVisible();
+  await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
   expect(mock.created.at(-1)!.properties).not.toHaveProperty('Base');
   expect(mock.created.at(-1)!.properties).toHaveProperty('Salary');
   await form.close();
@@ -316,7 +316,7 @@ test('a select dropdown can add a new option; a status one cannot', async () => 
     'Referral (new)',
   );
   await form.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(form.getByRole('heading', { name: 'Saved' })).toBeVisible();
+  await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
   expect(mock.created.at(-1)!.properties['Source']).toEqual({ select: { name: 'Referral' } });
   await form.close();
 });

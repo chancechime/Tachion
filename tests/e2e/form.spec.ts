@@ -105,7 +105,9 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   await form.getByLabel('Tier').getByRole('radio', { name: '1 Want' }).click();
 
   await form.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(form.getByRole('heading', { name: 'Saved' })).toBeVisible();
+  // The first save of the day is counted and cheered.
+  await expect(form.getByRole('heading', { name: 'First one today. Nice start!' })).toBeVisible();
+  await expect(form.getByText('Saved to Notion')).toBeVisible();
   await expect(form.getByRole('link', { name: 'Open in Notion' })).toHaveAttribute(
     'href',
     'https://www.notion.so/page-1',
@@ -136,6 +138,8 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   await saveAnyway.click();
   await expect(again.getByRole('button', { name: 'Confirm: save duplicate' })).toBeVisible();
   expect(mock.created).toHaveLength(1);
+  // The header shows today's count; the unconfirmed duplicate didn't add to it.
+  await expect(again.locator('.today-chip')).toHaveText('1 today');
 });
 
 test('keeps unsaved edits when the popup closes and restores them on reopen', async () => {
@@ -194,7 +198,7 @@ test('job-site circle opens the form in an in-page panel and saves', async () =>
 
   await panel.getByLabel('Contact').fill('Panel test');
   await panel.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(panel.getByRole('heading', { name: 'Saved' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: /today/ })).toBeVisible();
   expect(mock.created).toHaveLength(before + 1);
   expect(mock.created.at(-1)!.properties['Link']).toEqual({ url: `${E2E_BASE}/job?id=circle` });
 
@@ -231,7 +235,7 @@ test.describe('posting embedded on a company page', () => {
     await expect(form.getByLabel('Website')).toHaveValue('localhost');
 
     await form.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(form.getByRole('heading', { name: 'Saved' })).toBeVisible();
+    await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
     expect(mock.created).toHaveLength(saved + 1);
     const props = mock.created.at(-1)!.properties;
     expect(props['Link']).toEqual({ url: `${E2E_BASE}/job?id=embedded&embed=js` });
@@ -280,7 +284,7 @@ test.describe('posting embedded on a company page', () => {
     const panel = embed.frameLocator('tachion-root iframe');
     await expect(panel.getByLabel('Company', { exact: true })).toHaveValue('Wingtip');
     await panel.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(panel.getByRole('heading', { name: 'Saved' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: /today/ })).toBeVisible();
     expect(mock.created).toHaveLength(saved + 1);
     expect(mock.created.at(-1)!.properties['Link']).toEqual({
       url: `${E2E_BASE}/job?id=embedded-circle&embed=js`,
