@@ -4,6 +4,7 @@ import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
+import { cheer, countToday } from '@/lib/counter';
 import { today } from '@/lib/dates';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
@@ -31,6 +32,7 @@ import {
   getDrafts,
   getLastBase,
   getSettings,
+  getTally,
   saveDraft,
   setLastBase,
   type Settings,
@@ -94,6 +96,25 @@ function formatDate(iso?: string): string {
   });
 }
 
+/** Applications logged today (local date). Follows saves from any form; `refresh` re-reads now. */
+function useTodayCount(): [number, () => Promise<number>] {
+  const [count, setCount] = useState(0);
+  const refresh = useCallback(async () => {
+    const n = countToday(await getTally(), today());
+    setCount(n);
+    return n;
+  }, []);
+  useEffect(() => {
+    void refresh().catch(() => {});
+    const onChange = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && 'tally' in changes) void refresh().catch(() => {});
+    };
+    browser.storage.onChanged.addListener(onChange);
+    return () => browser.storage.onChanged.removeListener(onChange);
+  }, [refresh]);
+  return [count, refresh];
+}
+
 export function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
@@ -106,6 +127,7 @@ export function App() {
   const [schemaError, setSchemaError] = useState('');
   const [saved, setSaved] = useState<CreatedPage | null>(null);
   const [restored, setRestored] = useState(false);
+  const [todayCount, refreshTodayCount] = useTodayCount();
   const companyRef = useRef<HTMLInputElement>(null);
   /** Prefilled values; edits are compared against these to decide whether a draft is needed. */
   const initialRef = useRef<FormValues | null>(null);
@@ -398,6 +420,7 @@ export function App() {
       const page = await send({ type: 'create', values, dataSourceId: db?.dataSourceId });
       await deleteDraft(values.link).catch(() => {});
       if (values.base && db) await setLastBase(db.dataSourceId, values.base);
+      await refreshTodayCount().catch(() => 0);
       setSaved(page);
       setPhase('saved');
       notifyPage('saved');
@@ -463,7 +486,8 @@ export function App() {
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
-          <h2>Saved</h2>
+          <h2>{cheer(todayCount) || 'Saved'}</h2>
+          {todayCount > 0 && <p className="muted small">Saved to Notion</p>}
           <p>
             {values?.company}
             {values?.roles[0] ? ` · ${values.roles[0].trim()}` : ''}
@@ -798,6 +822,7 @@ function withDefaults(
 const MARK_18 = markSvg(18);
 
 function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNode }) {
+  const [todayCount] = useTodayCount();
   return (
     <div className={`shell mode-${MODE}`}>
       <header className="top">
@@ -813,6 +838,11 @@ function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNo
               Tachion
               <span className="brand-sub">Quick note</span>
             </>
+          )}
+          {todayCount > 0 && (
+            <span className="today-chip" title="Applications logged today">
+              {todayCount} today
+            </span>
           )}
         </span>
         <div className="top-actions">

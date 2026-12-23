@@ -71,3 +71,11 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Untick a field (e.g. Resume version / Base): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
 - [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
 - [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.
+
+## Daily counter
+
+- [ ] First save of the day: the Saved screen says "First one today. Nice start!" and the header shows "1 today".
+- [ ] Each later save raises the count by one; at 5 and 10 the wording changes.
+- [ ] Duplicate banner, close without confirming: the count doesn't change.
+- [ ] Next day (or change the computer's date): the header pill is gone until the first save, which shows 1 again.
+- [ ] Two forms open (popup and circle panel): saving in one updates the pill in the other.

@@ -11,6 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-22-daily-counter-design.md`
 
 ## Global Constraints
+
 - Local only: `chrome.storage.local`, no network, no telemetry.
 - "Today" = `today()` from `lib/dates.ts` (local calendar date).
 - Count only after `notion.createPage` resolves.
@@ -18,6 +19,7 @@
 - Copy is encouraging, never guilt-tripping.
 
 ## Review Focus
+
 - Stored tally from yesterday → today reads 0, next bump starts at 1 (total keeps growing).
 - Missing or malformed stored value (`undefined`, `{}`, string) → treated as `{date:'', count:0, total:0}`, no crash.
 - Duplicate shown but not confirmed → no `create`, no bump (covered by bump living in `create` only).
@@ -29,11 +31,13 @@
 ### Task 1: Tally logic and storage
 
 **Files:**
+
 - Create: `lib/counter.ts`
 - Modify: `lib/storage.ts`
 - Test: `tests/counter.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `interface Tally { date: string; count: number; total: number }`
   - `normalizeTally(v: unknown): Tally`
@@ -62,10 +66,12 @@
 ### Task 2: Count saves and show them in the form
 
 **Files:**
+
 - Modify: `entrypoints/background.ts` (`case 'create'`), `entrypoints/form/App.tsx`, `entrypoints/form/form.css`
 - Modify docs: `docs/how-it-works.md`, `docs/qa-checklist.md`, `PLAN.md` (Phase 4 line), `CLAUDE.md` layout (`lib/counter.ts`)
 
 **Interfaces:**
+
 - Consumes: `getTally`, `recordApplication`, `countToday`, `cheer`, `today()`
 
 - [ ] **Step 1:** In background `create`, after `createPage` resolves: `await recordApplication().catch(() => {})`. Return value unchanged.

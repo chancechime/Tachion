@@ -14,6 +14,7 @@ import {
   getCachedSchema,
   getSettings,
   newTrackerDb,
+  recordApplication,
   saveSettings,
   updateTracker,
   getNativeSplitState,
@@ -157,6 +158,8 @@ async function handle(
         db.dataSourceId,
         toNotionProperties(msg.values, map, schema),
       );
+      // The daily count is a nicety: a storage hiccup must not turn a saved page into an error.
+      await recordApplication().catch(() => {});
       return { ok: true, data: page };
     }
     case 'verifyToken': {

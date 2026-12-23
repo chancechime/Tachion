@@ -90,7 +90,8 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [ ] Keyboard shortcut to open the form
 - [ ] Offline queue: hold saves and retry if Notion is down
 - [ ] "Update stage" button on pages already logged
-- [ ] Local-only application counter (for the resume line)
+- [x] Daily counter: today's count (local date) in the form header and a cheer on the Saved screen; local only, keeps an all-time total
+- [ ] Show the all-time total somewhere (for the resume line)
 
 ## Notion cleanup (manual, in Notion)
 - [ ] Fix typo options: `Texass`, `Pamona`, `Virgina`, `Sunnydale` (Sunnyvale?), `Associate Product Manger Recent Grad`
