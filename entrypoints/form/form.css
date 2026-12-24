@@ -103,6 +103,7 @@ body {
 }
 
 .brand {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -111,6 +112,7 @@ body {
 }
 
 .brand-mark {
+  flex-shrink: 0;
   display: flex;
 }
 
@@ -147,6 +149,7 @@ body {
 }
 
 .top-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -627,6 +630,59 @@ a.button {
 
 .field.wide {
   grid-column: 1 / -1;
+}
+
+/* Find jobs */
+.view-button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.view-button:hover {
+  background: var(--accent-soft);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.check input {
+  width: auto;
+  margin: 0;
+}
+
+.site-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+}
+
+.query {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.search-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Database switcher in the header (2+ databases). */

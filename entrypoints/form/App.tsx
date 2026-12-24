@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { browser } from 'wxt/browser';
 import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
@@ -77,7 +86,7 @@ async function closeForm(): Promise<void> {
 
 type Phase = 'loading' | 'setup' | 'ready' | 'saving' | 'saved';
 
-async function targetTabId(): Promise<number | undefined> {
+export async function targetTabId(): Promise<number | undefined> {
   const fromParam = Number(params.get('tabId'));
   if (Number.isInteger(fromParam) && fromParam > 0) return fromParam;
   // In-page panel: the form is an iframe inside the job tab itself.
@@ -821,8 +830,15 @@ function withDefaults(
 /** Static SVG from lib/brand (no user data). */
 const MARK_18 = markSvg(18);
 
-function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNode }) {
+/** Switches between logging a posting and finding jobs (set by Root). */
+export const ViewContext = createContext<{ finding: boolean; toggle: () => void }>({
+  finding: false,
+  toggle: () => {},
+});
+
+export function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNode }) {
   const [todayCount] = useTodayCount();
+  const { finding, toggle } = useContext(ViewContext);
   return (
     <div className={`shell mode-${MODE}`}>
       <header className="top">
@@ -836,7 +852,7 @@ function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNo
           {switcher ?? (
             <>
               Tachion
-              <span className="brand-sub">Quick note</span>
+              <span className="brand-sub">{finding ? 'Find jobs' : 'Quick note'}</span>
             </>
           )}
           {todayCount > 0 && (
@@ -846,6 +862,9 @@ function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNo
           )}
         </span>
         <div className="top-actions">
+          <button type="button" className="view-button" onClick={toggle}>
+            {finding ? 'Log a job' : 'Find jobs'}
+          </button>
           <button
             type="button"
             className="icon-button"
