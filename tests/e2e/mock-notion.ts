@@ -85,6 +85,37 @@ const SCHEMA = {
     'Follow-up': { type: 'date', date: {} },
     Contact: { type: 'rich_text', rich_text: {} },
     'Notes/ Comments/ Benefits': { type: 'rich_text', rich_text: {} },
+    // Columns Tachion can't write: they must never be matched or sent.
+    'Find people': { type: 'formula', formula: { expression: '""' } },
+    Outreach: { type: 'relation', relation: { data_source_id: 'ds-contacts' } },
+    'Outreach status': { type: 'rollup', rollup: { function: 'show_original' } },
+  },
+};
+
+/** A contacts database whose Application column points at the author's tracker. */
+const CONTACTS = {
+  object: 'data_source',
+  id: 'ds-contacts',
+  title: [{ plain_text: 'References & Outreach' }],
+  properties: {
+    Name: { type: 'title', title: {} },
+    'Job title': { type: 'rich_text', rich_text: {} },
+    Company: { type: 'rich_text', rich_text: {} },
+    LinkedIn: { type: 'url', url: {} },
+    Email: { type: 'email', email: {} },
+    Type: {
+      type: 'select',
+      select: { options: ['Hiring manager', 'Recruiter', 'Alumni'].map((name) => ({ name })) },
+    },
+    Status: {
+      type: 'status',
+      status: {
+        options: ['To contact', 'Drafted', 'Sent', 'Replied'].map((name) => ({ name })),
+      },
+    },
+    'Sent on': { type: 'date', date: {} },
+    'Follow up on': { type: 'date', date: {} },
+    Application: { type: 'relation', relation: { data_source_id: 'ds-mock' } },
   },
 };
 
@@ -137,7 +168,7 @@ export function startMockNotion(port: number): Promise<MockNotion> {
   const sources: Record<
     string,
     { id: string; title: { plain_text: string }[]; properties: object }
-  > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN };
+  > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN, 'ds-contacts': CONTACTS };
   const claudeRequests: MockNotion['claudeRequests'] = [];
   const mock = { claude: { status: 200 } as ClaudeReply, shared: true };
   const jobPage = readFileSync(

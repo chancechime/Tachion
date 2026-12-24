@@ -1,0 +1,192 @@
+import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { E2E_BASE, E2E_PORT } from './constants';
+import { startMockNotion, type MockNotion } from './mock-notion';
+
+/** Outreach: choosing a contacts database, and adding people linked to a logged job. */
+const EXT_PATH = resolve(import.meta.dirname, '../../.output/e2e/chrome-mv3');
+
+let context: BrowserContext;
+let worker: Worker;
+let extensionId: string;
+let mock: MockNotion;
+let profileDir: string;
+
+test.beforeAll(async () => {
+  mock = await startMockNotion(E2E_PORT);
+  profileDir = mkdtempSync(join(tmpdir(), 'tachion-e2e-'));
+  context = await chromium.launchPersistentContext(profileDir, {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${EXT_PATH}`, `--load-extension=${EXT_PATH}`],
+  });
+  worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  extensionId = new URL(worker.url()).host;
+});
+
+test.afterAll(async () => {
+  await context?.close();
+  await mock?.close();
+  if (profileDir) rmSync(profileDir, { recursive: true, force: true });
+});
+
+async function setSettings(extra: Record<string, unknown> = {}) {
+  await worker.evaluate(
+    async (settings) => {
+      await chrome.storage.local.clear();
+      await chrome.storage.local.set({ settings });
+    },
+    { notionToken: 'test-token', dataSourceId: 'ds-mock', mode: 'popup', ...extra },
+  );
+}
+
+async function openFormFor(jobUrl: string, query = '') {
+  const job = await context.newPage();
+  await job.goto(jobUrl);
+  const tabId = await worker.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url });
+    return tab?.id;
+  }, jobUrl);
+  const form = await context.newPage();
+  await form.goto(`chrome-extension://${extensionId}/form.html?tabId=${tabId}${query}`);
+  return form;
+}
+
+/** Local calendar date, `days` from now, as YYYY-MM-DD. */
+function day(days = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+}
+
+test('without a contacts database the form offers no contacts', async () => {
+  await setSettings();
+  const form = await openFormFor(`${E2E_BASE}/job?id=plain-save`);
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Add a contact' })).toHaveCount(0);
+  // The tracker's relation, rollup and formula columns are left alone.
+  const props = Object.keys(mock.created.at(-1)!.properties);
+  expect(props).toContain('Company ');
+  for (const col of ['Outreach', 'Outreach status', 'Find people'])
+    expect(props).not.toContain(col);
+});
+
+test('options: choosing the contacts database says how it is linked', async () => {
+  await setSettings();
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const select = page.getByLabel('Contacts database');
+  // A tracker is not offered as a place for contacts.
+  await expect(select.locator('option')).toHaveText([
+    'Not used',
+    'Applications',
+    'References & Outreach',
+  ]);
+  await select.selectOption('ds-foreign');
+  await expect(page.getByText('no relation column to your tracker')).toBeVisible();
+  await select.selectOption('ds-contacts');
+  await expect(page.getByText('Linked to your tracker through “Application”')).toBeVisible();
+  const stored = await worker.evaluate(
+    async () => (await chrome.storage.local.get('settings')).settings as { contactsDb: string },
+  );
+  expect(stored.contactsDb).toBe('ds-contacts');
+});
+
+test('after saving a job, adds a contact linked to it with a follow-up in 7 days', async () => {
+  await setSettings({ contactsDb: 'ds-contacts' });
+  const form = await openFormFor(`${E2E_BASE}/job?id=with-contact`);
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  await form.getByRole('button', { name: 'Add a contact' }).click();
+  const jobPage = `page-${mock.created.length}`;
+
+  await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
+  await expect(form.getByLabel('Status')).toHaveValue('To contact');
+  await expect(form.getByLabel('Sent on')).toHaveValue('');
+
+  await form.getByRole('button', { name: 'Save contact' }).click();
+  await expect(form.getByRole('alert')).toContainText('Name is required.');
+
+  await form.getByLabel('Name').fill('Ada Park');
+  await form.getByLabel('Job title').fill('Recruiter');
+  await form.getByLabel('LinkedIn').fill('linkedin.com/in/ada?trk=x');
+  await form.getByLabel('Type').selectOption('Recruiter');
+  await form.getByLabel('Status').selectOption('Sent');
+  await expect(form.getByLabel('Sent on')).toHaveValue(day());
+  await expect(form.getByLabel('Follow up on')).toHaveValue(day(7));
+  await form.getByRole('button', { name: 'Save contact' }).click();
+  await expect(form.getByRole('heading', { name: 'Contact saved' })).toBeVisible();
+
+  const { parent, properties } = mock.created.at(-1)!;
+  expect(parent).toEqual({ type: 'data_source_id', data_source_id: 'ds-contacts' });
+  expect(properties).toEqual({
+    Name: { title: [{ type: 'text', text: { content: 'Ada Park' } }] },
+    'Job title': { rich_text: [{ type: 'text', text: { content: 'Recruiter' } }] },
+    Company: { rich_text: [{ type: 'text', text: { content: 'Wingtip' } }] },
+    LinkedIn: { url: 'https://linkedin.com/in/ada' },
+    Type: { select: { name: 'Recruiter' } },
+    Status: { status: { name: 'Sent' } },
+    'Sent on': { date: { start: day() } },
+    'Follow up on': { date: { start: day(7) } },
+    Application: { relation: [{ id: jobPage }] },
+  });
+
+  // A second person starts from an empty form.
+  await form.getByRole('button', { name: 'Add another' }).click();
+  await expect(form.getByLabel('Name')).toHaveValue('');
+  await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
+});
+
+test('a job already logged takes contacts too, and a closed popup keeps what was typed', async () => {
+  await setSettings({ contactsDb: 'ds-contacts' });
+  const url = `${E2E_BASE}/job?id=logged-before`;
+  const first = await openFormFor(url);
+  await first.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(first.getByRole('heading', { name: /today/ })).toBeVisible();
+  const jobPage = `page-${mock.created.length}`;
+
+  const second = await openFormFor(url);
+  await second.getByRole('button', { name: 'Add a contact' }).click();
+  await second.getByLabel('Name').fill('Sam Ortiz');
+  await expect
+    .poll(() =>
+      worker.evaluate(async () =>
+        JSON.stringify((await chrome.storage.session.get('contactDrafts')).contactDrafts ?? {}),
+      ),
+    )
+    .toContain('Sam Ortiz');
+  await second.close();
+
+  const third = await openFormFor(url);
+  await third.getByRole('button', { name: 'Add a contact' }).click();
+  await expect(third.getByLabel('Name')).toHaveValue('Sam Ortiz');
+  await third.getByRole('button', { name: 'Save contact' }).click();
+  await expect(third.getByRole('heading', { name: 'Contact saved' })).toBeVisible();
+  expect(mock.created.at(-1)!.properties['Application']).toEqual({ relation: [{ id: jobPage }] });
+});
+
+test('split mode stays open after saving a job so a contact can be added', async () => {
+  await setSettings({ contactsDb: 'ds-contacts', mode: 'split' });
+  const form = await openFormFor(`${E2E_BASE}/job?id=split`, '&mode=split');
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(form.getByRole('button', { name: 'Add a contact' })).toBeVisible();
+  await form.waitForTimeout(2000); // longer than the 1.5 s auto-close
+  await expect(form.getByRole('button', { name: 'Add a contact' })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+});
+
+// Only used inside worker.evaluate() callbacks, which run in the extension.
+declare const chrome: {
+  storage: Record<
+    'local' | 'session',
+    {
+      clear: () => Promise<void>;
+      get: (key: string) => Promise<Record<string, unknown>>;
+      set: (items: Record<string, unknown>) => Promise<void>;
+    }
+  >;
+  tabs: { query: (q: { url: string }) => Promise<{ id?: number }[]> };
+};

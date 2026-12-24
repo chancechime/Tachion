@@ -76,6 +76,13 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [ ] Rerun `npm run assets` after updating the form mock in `scripts/build-assets.ts` (store screenshot still shows the old look and several roles); only needed before a store listing
 - [x] Options page in both themes: checkboxes and radios use the accent; section headings in sentence case
 
+## Outreach contacts (2026-12-23)
+- [x] Options → Outreach: choose a contacts database; says which relation column links it to the tracker
+- [x] **Add a contact** after saving a job and on the "Already logged" banner; saved with a relation to the job's row
+- [x] Status Sent fills Sent on (today) and Follow up on (+7 days); unsaved contacts survive the popup closing
+- [x] Tests: columns, dates, payload; e2e for options, save, already-logged job, split mode
+- [ ] Manual QA against the real database (`docs/qa-checklist.md`, "Outreach contacts")
+
 ## Phase 3: Notice when you've applied
 - [ ] Research and record confirmation-page signals for: Greenhouse, Lever, Ashby, Workday, LinkedIn Easy Apply, Indeed
 - [ ] Content script detects confirmation, including single-page apps (Workday, LinkedIn)

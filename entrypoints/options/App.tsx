@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { ContactsPicker } from '@/components/ContactsPicker';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { SortableList } from '@/components/Sortable';
 import { TokenField } from '@/components/TokenField';
@@ -240,6 +241,18 @@ export function App() {
             </button>
           </div>
         )}
+      </section>
+
+      <section>
+        <h2>Outreach</h2>
+        <p className="muted small">
+          Optional. After you save a job, add the people to contact about it. You type or paste
+          their details; Tachion never reads LinkedIn profiles.
+        </p>
+        <ContactsPicker
+          settings={settings}
+          onSaved={() => void getSettings().then(setSettings).then(flash)}
+        />
       </section>
 
       <section>

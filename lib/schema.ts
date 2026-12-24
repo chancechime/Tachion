@@ -5,6 +5,8 @@ export interface NormalizedProperty {
   type: PropertyType;
   /** Option names exactly as Notion returns them (trailing spaces kept). */
   options: string[];
+  /** Relation columns: data source ID of the database they point at. */
+  relatedTo?: string;
 }
 
 export interface NormalizedSchema {

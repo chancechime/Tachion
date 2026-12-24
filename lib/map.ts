@@ -105,7 +105,7 @@ const FALLBACK_TYPES: Record<FieldKey, string> = {
 };
 
 /** One column's payload for its type; undefined leaves the column out. */
-function propertyValue(type: string, values: string[]): unknown {
+export function propertyValue(type: string, values: string[]): unknown {
   const vals = values.map((v) => v.trim()).filter(Boolean);
   switch (type) {
     case 'title':

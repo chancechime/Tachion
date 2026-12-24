@@ -1,4 +1,5 @@
 import { browser, type Browser } from 'wxt/browser';
+import type { ContactValues } from './contacts';
 import { putDraft, removeDraft, type Drafts } from './drafts';
 import type { FormValues } from './map';
 import { DEFAULT_CLAUDE_MODEL } from './claude';
@@ -33,6 +34,8 @@ export interface Settings {
   databases: TrackerDb[];
   /** Data source ID of the database the form logs to. */
   activeDb: string;
+  /** Data source ID of the contacts (outreach) database; empty when not used. */
+  contactsDb: string;
   mode: DisplayMode;
   splitStyle: SplitStyle;
   followUpDays: number;
@@ -49,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notionToken: '',
   databases: [],
   activeDb: '',
+  contactsDb: '',
   mode: 'popup',
   splitStyle: 'native',
   followUpDays: 7,
@@ -113,6 +117,7 @@ const SPLIT_KEY = 'splitState';
 const NATIVE_SPLIT_KEY = 'nativeSplitState';
 const DRAFTS_KEY = 'drafts';
 const TALLY_KEY = 'tally';
+const CONTACT_DRAFTS_KEY = 'contactDrafts';
 
 export async function getSettings(): Promise<Settings> {
   const got = await browser.storage.local.get(SETTINGS_KEY);
@@ -274,4 +279,32 @@ export function recordApplication(): Promise<Tally> {
   });
   tallyQueue = next.catch(() => {});
   return next;
+}
+
+type ContactDrafts = Record<string, ContactValues>;
+
+async function contactDrafts(): Promise<ContactDrafts> {
+  const got = await browser.storage.session.get(CONTACT_DRAFTS_KEY);
+  return (got[CONTACT_DRAFTS_KEY] as ContactDrafts | undefined) ?? {};
+}
+
+function updateContactDrafts(fn: (d: ContactDrafts) => ContactDrafts): Promise<void> {
+  const next = draftQueue.then(async () => {
+    await browser.storage.session.set({ [CONTACT_DRAFTS_KEY]: fn(await contactDrafts()) });
+  });
+  draftQueue = next.catch(() => {});
+  return next;
+}
+
+/** An unsaved contact, per job row. Session storage: gone when the browser quits. */
+export async function getContactDraft(jobId: string): Promise<ContactValues | null> {
+  return (await contactDrafts())[jobId] ?? null;
+}
+
+export function saveContactDraft(jobId: string, values: ContactValues): Promise<void> {
+  return updateContactDrafts((d) => ({ ...d, [jobId]: values }));
+}
+
+export function deleteContactDraft(jobId: string): Promise<void> {
+  return updateContactDrafts(({ [jobId]: _gone, ...rest }) => rest);
 }
