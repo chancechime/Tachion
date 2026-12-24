@@ -2,6 +2,12 @@
 
 Run this after each phase, with a real Notion token and database. Unit and end-to-end tests run against a mock; this list covers what only a real browser and workspace can show.
 
+## Find jobs
+
+- [ ] Icon on a Google page and on a new tab: the form opens on **Find jobs**; on a posting it opens the entry form.
+- [ ] Search a position and location: results open in a new tab, from the ticked job sites only, with Google's date filter set.
+- [ ] Open a result and log it; Source matches the job site.
+
 ## Phase 1
 
 - [ ] Options: **Check token** with a wrong token shows "Notion rejected the token"; pasting a link to a database the integration isn't connected to shows the Connections hint.

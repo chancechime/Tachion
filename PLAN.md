@@ -84,6 +84,12 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [ ] Guard against false positives (e.g. "My applications" list pages)
 - [ ] "Applied?" card and "Logged · Undo" notice use the same theme (white/orange light, black/blue dark)
 
+## Find jobs (2026-12-24)
+- [x] Find jobs view: positions, locations, remote, keywords, posted, job sites → Google search over applicant systems, opened in a new tab
+- [x] Opens by itself on Google and new tabs; header button elsewhere; last search remembered; split over several searches at Google's 32-word limit
+- [x] Tests: query building, search-page detection; e2e for the search and for switching without losing edits
+- [ ] Manual QA in a real browser (`docs/qa-checklist.md`, "Find jobs")
+
 ## Phase 4: Later
 - [ ] Fit check: compare posting to chosen resume variant, list missing keywords
 - [ ] Follow-up email draft when a row's Follow-up date arrives
