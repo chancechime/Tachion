@@ -1,6 +1,6 @@
 # Tile layout: resize and arrange the form on the form itself
 
-Status: draft, waiting for approval. Mockup: "A. Live previews" on the Tachion tile size picker canvas.
+Status: built 2026-12-31. Mockup: "A. Live previews" on the Tachion tile size picker canvas.
 
 **Intent.** Let people shape the form around their own tracker, the way Apple widgets work: move a field, change its size, and choose the Notion column it writes to, without leaving the form.
 

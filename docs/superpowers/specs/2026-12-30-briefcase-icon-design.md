@@ -1,6 +1,6 @@
 # Briefcase icon
 
-Status: mark chosen (D on the Tachion icon canvas). On-blue version waiting for approval.
+Status: built 2026-12-31 (mark D on the Tachion icon canvas).
 
 **Intent.** The current mark, a T in a blue circle, doesn't say what Tachion is for. The new one should say "job applications" at a glance and stay as simple as Notion's logo in drawing style.
 

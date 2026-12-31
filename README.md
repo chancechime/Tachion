@@ -6,6 +6,17 @@
 
 Open a job posting, click the Tachion icon, check the form, press **Save**. Tachion reads the company, role, city, pay and notes from the page, warns you if you've already logged that posting, and adds the row to your Notion database. It works with the tracker you already have (your column names) or creates one for you.
 
+<!-- Main video: in GitHub's editor, drag media/tachion-main-wide-dark.mp4 onto the line below this one. -->
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/save-dark.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/save-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/save-dark.gif">
+    <img src="docs/media/save-light.gif" width="800" alt="A job posting with Tachion's circle in the corner. Clicking it opens the form with company, role, city, pay and notes filled in; pressing Save shows First one today, and the circle turns into a green check.">
+  </picture>
+</p>
+
 - **Works on any job page**, with extra support for LinkedIn, Indeed, Handshake, Greenhouse, Lever, Ashby, Workday and about 15 other applicant systems.
 - **Your tracker, your columns.** Setup matches its fields to your columns; turn off what you don't track, and move and resize the rest right on the form.
 - **Find jobs too.** Type a position and a location, and Tachion opens the matching Google search over Greenhouse, Lever, Ashby, Workday and more.
@@ -14,6 +25,8 @@ Open a job posting, click the Tachion icon, check the form, press **Save**. Tach
 - **Nothing saves without you.** Every value is editable, and Notion only changes when you press Save, unless you turn on _Save without asking_ for a site.
 - **Claude (optional, experimental).** Add an Anthropic API key and Claude suggests what the page doesn't say clearly, for well under a cent a posting.
 - **Private.** Your tokens stay in your browser. Tachion talks only to Notion and, if you add a key, Anthropic. No analytics.
+
+**How it was planned and built:** [project overview](docs/overview.md) · [board](https://github.com/users/chancechime/projects/2/views/2) · [build plan and progress](PLAN.md) · [how each field works](docs/how-it-works.md)
 
 ## Get started
 
@@ -58,13 +71,6 @@ You can run setup again any time from the options page.
 
 Open a job posting and click the Tachion icon, or the blue circle in the corner of job sites. Check the form, then press **Save** (or ⌘↵ / Ctrl+Enter). **Open in Notion** takes you to the new row.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/form-dark.png">
-    <img src="docs/images/form-light.png" width="380" alt="The Tachion form for a job posting: company, role, city, stage, salary and notes already filled in, with a Save button.">
-  </picture>
-</p>
-
 ## Using Tachion
 
 - **Find jobs.** Click the Tachion icon on Google or a new tab, or press **Find jobs** in the form's header. Enter positions and locations (separate several with commas), pick the job sites and how recent, and press **Search Google**. Open a result and log it as usual.
@@ -76,9 +82,39 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **Notes suggestions.** As you type in Notes, Tachion offers to finish the line from the posting. Press **Tab** or click to add it, or keep typing.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Edit layout.** Press **Edit layout** under the last field to arrange the form. Drag a tile to move it or pull its corner to resize it, or pick **Half**, **Full row** or **Tall** from the previews below; bigger sizes show more, like the pay range beside Salary. You can also change the Notion column a field writes to, or hide it and add it back. With the keyboard, arrows move the focused tile, 1–3 resize it and Esc finishes. Changes are kept as you make them, per tracker; **Reset layout** goes back to the default, and **Undo** (or ⌘Z) takes back a reset or a hidden field.
+
+  <p align="center">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/layout-dark.png">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/layout-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/media/layout-dark.gif">
+      <img src="docs/media/layout-light.gif" width="720" alt="Edit layout: the Salary tile is dragged to the top of the form, then its corner is pulled wider, and it shows the posting's pay range.">
+    </picture>
+  </p>
+
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
 - **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the states you're looking in to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there and press **Add to Notion**. Unchecking a state never removes anything from Notion.
+
+  <p align="center">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/places-dark.png">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/places-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/media/places-dark.gif">
+      <img src="docs/media/places-light.gif" width="720" alt="Typing spok in City suggests Spokane. In options, two Washington cities are checked and added to Notion.">
+    </picture>
+  </p>
+
 - **Contacts.** Optional. In options, under **Outreach**, choose a Notion database for people, or press **Create a contacts database** to get one that's ready to use and linked to your tracker. After saving a job (or on one you've already logged), press **Add a contact** to save a name, job title, LinkedIn, email, type and message status, linked to that job. It starts from what you typed in the form's **Contact** field: "Ana Ruiz, recruiter, ana@wingtip.com" fills in the name, type and email. For LinkedIn, paste the link or type just its ending (`anaruiz`). Setting the status to **Sent** fills in today and a follow-up 7 days later. You type or paste the details; Tachion doesn't read LinkedIn profiles.
+
+  <p align="center">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/contact-dark.png">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/contact-light.png">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.gif">
+      <img src="docs/media/contact-light.gif" width="720" alt="Add Ana Ruiz to contacts opens a contact with the name and type filled in. Typing anaruiz in LinkedIn becomes the full link, and the contact is saved.">
+    </picture>
+  </p>
+
 - **Your count.** The form's header shows how many applications you logged today; hover it, or look at the Saved screen, for the all-time total. It counts saves made with Tachion in this browser.
 - **More trackers.** Options → Databases → **Add a database**. Each one has its own fields and defaults. With two or more, a dropdown in the form's header switches between them.
 
@@ -148,6 +184,7 @@ CI runs lint, unit tests, both builds and the end-to-end tests on every push.
 
 **More docs**
 
+- [Project overview](docs/overview.md): goals, architecture, timeline, specs and decisions.
 - [How it works](docs/how-it-works.md): how each field is read and filled.
 - [Manual QA checklist](docs/qa-checklist.md): what to check in a real browser before a release.
 - [Accuracy test](docs/accuracy-test.md): how to measure the reader on real postings.

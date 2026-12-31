@@ -1,6 +1,25 @@
 # Tachion Build Plan
 
-Logs job applications to Notion's **Job Application Tracker 2025/26** in one click. Context, schema and rules: `CLAUDE.md`.
+The working checklist: what's built (ticked) and what's open (unticked), phase by phase. For the goals, design and timeline, start with the [project overview](docs/overview.md). Open work is also on the [board](https://github.com/users/chancechime/projects/2/views/2).
+
+| Phase | Done | Open |
+| --- | --- | --- |
+| Phase 1: Click to log (no AI) | 17 | 1 |
+| Phase 1.5: Circle on job sites | 5 | 1 |
+| Phase 2: Claude fills in the details (experimental) | 18 | 3 |
+| Any Notion tracker (2026-12-18) | 13 | 1 |
+| Look and feel (2026-12-18) | 3 | 2 |
+| Outreach contacts (2026-12-23) | 4 | 1 |
+| 0.2 (planned 2026-12-31) | 5 | 3 |
+| 1.0.0 (2026-12-31) | 6 | 1 |
+| Phase 3: Notice when you've applied | 6 | 2 |
+| Find jobs (2026-12-24) | 3 | 1 |
+| Phase 4: Later | 4 | 3 |
+| Videos and overview (started 2026-12-31) | 3 | 1 |
+| README revamp (2026-12-19) | 3 | 0 |
+| **Total** | **90** | **20** |
+
+Counted on 2026-12-31.
 
 ## Phase 1: Click to log (no AI)
 - [x] Scaffold WXT + React + TypeScript project, MV3, Chrome and Edge builds
@@ -50,6 +69,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] Read the page body: header line under the title (city as "City, ST", work type, full company name), "Location:" lines, agency client ("on behalf of our client, X" → company X, Source Agency)
 - [x] City resolution offline (`lib/places.ts`): your options ignoring an added state, City ST, bundled US list (Census, 10k+), state/country fallback only to existing options; no map API (network rule)
 - [x] Built-in baseline (3 synthetic pages, 2026-12-17): 12/18 (67%) before body reading; 18/18 after (tuned on these pages, so recheck once real pages are in)
+- [x] Review of the Claude request against Anthropic's reference (2026-12-31): time limit, clearer errors, half emoji and repeated options removed, late answers ignored
 - [ ] Before dropping the "experimental" label (needs API credits): run `npm run eval` with a real key, record the Claude baseline score, and try it on real postings
 - [ ] Manual QA pass for Phase 2 (`docs/qa-checklist.md`)
 
@@ -129,11 +149,11 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Daily counter: today's count (local date) in the form header and a cheer on the Saved screen; local only, keeps an all-time total
 - [x] Show the all-time total somewhere (for the resume line)
 
-## Notion cleanup (manual, in Notion)
-- [ ] Fix typo options: `Texass`, `Pamona`, `Virgina`, `Sunnydale` (Sunnyvale?), `Associate Product Manger Recent Grad`
-- [ ] Rename `Redmond WA` and `Redmond Washington` to `Redmond` (merge rows), `Menlo Park CA` to `Menlo Park`: a location is a city or a state, never both
-- [ ] Move `Associate Data Scientist - Marketing` out of `Location ` (it's a role)
-- [ ] Optional: remove trailing spaces from column names (then update `CLAUDE.md`)
+## Videos and overview (started 2026-12-31)
+- [x] Recorder that films the real extension on a made-up posting (`npm run video`)
+- [x] Project overview with timeline, specs and decisions (`docs/overview.md`)
+- [x] Main video and four clips in three shapes, light and dark; loops in the README
+- [ ] Upload the main video to the README on GitHub
 
 ## README revamp (2026-12-19)
 - [x] README rewritten for users: what it does, get started (build, load, setup tab, first save), using it, Claude, privacy, troubleshooting, development
