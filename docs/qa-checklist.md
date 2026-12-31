@@ -148,3 +148,10 @@ No confirmation has been watched after a real application yet, so the first thre
 - [ ] Greenhouse ticked, network off when the confirmation shows: the card asks instead; Save works once you're back online.
 - [ ] Light and dark: white with orange, black with blue. The card doesn't cover the circle and hides while the panel is open.
 - [ ] VoiceOver reads the card when it appears; Tab reaches its buttons.
+
+## Release ZIPs (GitHub Releases)
+
+- [ ] Chromium ZIP, unzipped, loads in Chrome and Dia; Edge ZIP loads in Edge. The ID is `inggoplijmejjdmjoalodknmnkppcafc` in each.
+- [ ] Replace the folder's contents with a newer ZIP and click reload: the token and trackers are still there.
+- [ ] Firefox: load `manifest.json` from `about:debugging`; setup opens. Save a job from the popup, the circle's panel and Split window; closing the form restores the window.
+- [ ] Firefox: Options → **Change shortcut** opens the add-on shortcuts page.

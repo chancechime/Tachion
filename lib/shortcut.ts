@@ -1,3 +1,5 @@
+import { browser } from 'wxt/browser';
+
 /**
  * Keyboard shortcut for the form. `_execute_action` is the browser's reserved command for
  * "click the toolbar icon": it opens the popup, or fires action.onClicked when the popup is
@@ -12,7 +14,20 @@ export const SHORTCUT_COMMANDS = {
 };
 
 /** Where the browser lets the user change it (Edge turns chrome:// into edge://). */
-export const SHORTCUTS_PAGE = 'chrome://extensions/shortcuts';
+const SHORTCUTS_PAGE = 'chrome://extensions/shortcuts';
+
+/** Finishes "Change it …" on the options page. */
+export const SHORTCUTS_PLACE = import.meta.env.FIREFOX
+  ? 'in Firefox’s add-on shortcuts'
+  : `at ${SHORTCUTS_PAGE}`;
+
+/** Firefox doesn't let extensions open its settings pages by address; it has a call for this one. */
+export async function openShortcutSettings(): Promise<void> {
+  if (import.meta.env.FIREFOX) {
+    const commands = browser.commands as { openShortcutSettings?: () => Promise<void> };
+    await commands.openShortcutSettings?.();
+  } else await browser.tabs.create({ url: SHORTCUTS_PAGE });
+}
 
 /** The form's current shortcut as the browser writes it, '' when none is assigned. */
 export function formShortcut(commands: { name?: string; shortcut?: string }[]): string {

@@ -17,20 +17,51 @@ Open a job posting, click the Tachion icon, check the form, press **Save**. Tach
 
 ## Get started
 
-You need **Chrome, Edge or another Chromium-based browser** (such as Dia), a **Notion** account, and **[Node.js](https://nodejs.org) 22 or newer** to build the extension. It isn't in the Chrome Web Store yet.
+You need a **Notion** account and **Chrome, Edge, Firefox (140 or newer)** or another Chromium-based browser such as Brave, Opera or Dia. Tachion isn't in any browser's store; you install it from this repository.
 
-### 1. Build and load it
+### 1. Install
+
+#### Install from release (recommended)
+
+Download the ZIP for your browser from the [latest release](https://github.com/chancechime/Tachion/releases/latest) and unzip it into a folder you'll keep: the browser loads Tachion from there every time.
+
+**Chrome, Chromium, Brave, Opera, Dia** (`tachion-chromium-vX.Y.Z.zip`)
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` in it).
+3. Pin Tachion from the puzzle-piece menu so its icon stays in the toolbar.
+
+**Microsoft Edge** (`tachion-edge-vX.Y.Z.zip`)
+
+1. Open `edge://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the unzipped folder, then pin Tachion.
+
+**Firefox** (`tachion-firefox-vX.Y.Z.zip`)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and choose `manifest.json` in the unzipped folder.
+
+Firefox removes a temporary add-on when it restarts, so you'd load it again each time. If the release also has a `.xpi` file, that one is signed and stays: open it with Firefox instead.
+
+#### Install from source
+
+You need [Node.js](https://nodejs.org) 22 or newer, because the extension has to be built first.
 
 ```sh
 git clone https://github.com/chancechime/Tachion.git tachion
 cd tachion
 npm install
-npm run build        # Chrome and other Chromium browsers; for Edge: npm run build:edge
+npm run build        # Edge: npm run build:edge, Firefox: npm run build:firefox
 ```
 
-1. Open your browser's extensions page, `chrome://extensions` (Edge: `edge://extensions`), and turn on **Developer mode**.
-2. Click **Load unpacked** and choose `.output/chrome-mv3` (Edge: `.output/edge-mv3`).
-3. Pin Tachion from the puzzle-piece menu so its icon stays in the toolbar.
+Then load it as above, choosing `.output/chrome-mv3` (Edge: `.output/edge-mv3`, Firefox: `.output/firefox-mv3/manifest.json`).
+
+#### Updating
+
+1. Download the new ZIP and replace the contents of your Tachion folder with it. (From source: `git pull`, `npm install`, and build again.)
+2. On the extensions page, click the **reload** arrow on Tachion's card. In Firefox, load the temporary add-on again, or open the new `.xpi`.
+
+Your settings are kept in Chromium browsers and Edge, even if the folder moves, because Tachion has a fixed extension ID. **Coming from a copy built before the first release?** Its ID was different, so it shows up as a second Tachion with empty settings: go through setup again, then remove the old one.
 
 The browser asks for access to the job sites Tachion shows its circle on; everywhere else it only reads a page when you click the icon.
 
@@ -69,7 +100,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 
 - **Find jobs.** Click the Tachion icon on Google or a new tab, or press **Find jobs** in the form's header. Enter positions and locations (separate several with commas), pick the job sites and how recent, and press **Search Google**. Open a result and log it as usual.
 - **Popup or split.** In options, choose whether the form opens as a popup or beside the posting. Split uses Chrome's built-in Split View when your browser has it, and otherwise moves the window to the left and opens the form on the right.
-- **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts`.
+- **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts` (Firefox: the button there opens the right page).
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **Update stage.** On a posting you've already logged, the same banner shows its current stage. Pick a new one and press **Update stage**; only that column changes in Notion.
 - **After you apply.** On Greenhouse, Lever and Ashby, an "Applied?" card appears when your application goes through, if you had that posting open in the same tab. **Save** adds the row; **Edit first** opens the form. In options, under **Job sites**, you can turn the card off, or turn on **Save without asking** for Greenhouse and Lever (off by default), which adds the row at once and shows **Undo**. This is new and hasn't been confirmed on real applications yet, so check that the row is there.
@@ -110,7 +141,8 @@ With an Anthropic API key, Claude reads the posting when the form opens and sugg
 | Your database isn't in the list                  | Share it with the integration: open it in Notion → **•••** → **Connections** → your integration. For a database inside another page, share that page. |
 | "column … is gone"                               | A matched column was renamed or deleted in Notion. Click **Fix in options** and pick the new column.                                                  |
 | A dropdown has no **Add new…**                   | It's a status column. Notion doesn't let apps add status options; add it in Notion first.                                                             |
-| Split opens a separate window instead of a split | Your browser doesn't have Chrome's Split View (Dia, Edge, older Chrome). In Dia, set **Split style** to **Window split** in options.                  |
+| Split opens a separate window instead of a split | Your browser doesn't have Chrome's Split View (Dia, Edge, Firefox, older Chrome). In Dia, set **Split style** to **Window split** in options.         |
+| Tachion disappeared after restarting Firefox     | Temporary add-ons last until Firefox closes. Load it again, or use the signed `.xpi` if the release has one.                                          |
 | Split does nothing in fullscreen                 | macOS fullscreen windows can't be resized. Leave fullscreen, or use popup mode.                                                                       |
 | "Anthropic rejected the API key"                 | Create a new key in the Claude Console and check there's credit under Billing.                                                                        |
 
@@ -131,6 +163,7 @@ npm run eval         # extraction accuracy on saved pages; add ANTHROPIC_API_KEY
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev` / `dev:edge`     | WXT dev mode with a fresh browser profile                                                                                                     |
 | `npm run build` / `build:edge` | Production builds in `.output/`                                                                                                               |
+| `npm run build:firefox`        | Firefox build in `.output/firefox-mv3`                                                                                                        |
 | `npm run zip`                  | Store-ready zip                                                                                                                               |
 | `npm run lint`                 | `tsc --noEmit` and the Prettier check                                                                                                         |
 | `npm test`                     | Unit tests                                                                                                                                    |
@@ -142,7 +175,19 @@ npm run eval         # extraction accuracy on saved pages; add ANTHROPIC_API_KEY
 
 </details>
 
-CI runs lint, unit tests, both builds and the end-to-end tests on every push.
+CI runs lint, unit tests, all three builds and the end-to-end tests on every push.
+
+### Releasing (maintainers)
+
+```sh
+git tag vX.Y.Z && git push origin vX.Y.Z
+```
+
+The [release workflow](.github/workflows/release.yml) builds that commit, sets the version from the tag, and publishes a GitHub Release with the three ZIPs and generated notes. A tag with a suffix, like `v1.2.0-rc.1`, becomes a pre-release.
+
+**Signed Firefox add-on (optional).** With two repository secrets, each release also gets a `.xpi` that Firefox keeps after a restart. Create API credentials at [addons.mozilla.org/developers/addon/api/key](https://addons.mozilla.org/developers/addon/api/key/), then add them under **Settings** → **Secrets and variables** → **Actions** as `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. The add-on is signed as unlisted, so it doesn't appear in Mozilla's store. Pre-releases aren't signed.
+
+**Extension ID.** The `key` in [`wxt.config.ts`](wxt.config.ts) keeps the Chromium ID the same on every computer. Don't change it: a new key means a new ID, and everyone's settings start empty.
 
 **Built with** TypeScript, React and [WXT](https://wxt.dev), calling the Notion and Claude APIs with plain `fetch`, with no other runtime dependencies.
 

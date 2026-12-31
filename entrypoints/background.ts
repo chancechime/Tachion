@@ -16,7 +16,7 @@ import {
   DEFAULT_STAGE,
   TRACKER_PROPERTIES,
 } from '@/lib/template';
-import { computeSplitBounds, pickDisplay } from '@/lib/split';
+import { computeSplitBounds, pickDisplay, type Rect } from '@/lib/split';
 import {
   activeTracker,
   addTracker,
@@ -442,10 +442,9 @@ async function openSplit(tab: Browser.tabs.Tab): Promise<void> {
   }
 
   const win = await browser.windows.get(tab.windowId);
-  const displays = await browser.system.display.getInfo();
-  const display = pickDisplay(displays, win);
-  if (!display) return;
-  const { left, right } = computeSplitBounds(display.workArea);
+  const workArea = await workAreaFor(win);
+  if (!workArea) return;
+  const { left, right } = computeSplitBounds(workArea);
 
   if (win.state === 'fullscreen') {
     // Resizing does not work in macOS fullscreen; open the form without touching the window.
@@ -466,6 +465,15 @@ async function openSplit(tab: Browser.tabs.Tab): Promise<void> {
   const formWin = await browser.windows.create({ type: 'popup', url: formUrl(), ...right });
   if (formWin?.id === undefined) return;
   await setSplitState({ browserWindowId: win.id!, formWindowId: formWin.id, original });
+}
+
+/** The usable area of the display `win` is on. */
+async function workAreaFor(win: Browser.windows.Window): Promise<Rect | undefined> {
+  if (import.meta.env.FIREFOX) {
+    // Firefox has no system.display, but its background is a page and can read the main screen.
+    return { left: 0, top: 0, width: screen.availWidth, height: screen.availHeight };
+  }
+  return pickDisplay(await browser.system.display.getInfo(), win)?.workArea;
 }
 
 /**

@@ -25,6 +25,8 @@ jobs:
         run: npm run build
       - name: Build Edge
         run: npm run build:edge
+      - name: Build Firefox
+        run: npm run build:firefox
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end test (mocked Notion)

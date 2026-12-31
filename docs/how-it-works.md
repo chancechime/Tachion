@@ -68,7 +68,8 @@ The details behind each part of the form. For setup, see the [README](../README.
 - **Keyboard shortcut:** Alt+J, or ⌃⇧J (Control+Shift+J) on a Mac. It uses the browser's own "click the icon" command, so it follows the popup or split setting. The browser leaves it unset when another extension already uses those keys; options then says so. Only the browser can change it, at `chrome://extensions/shortcuts`.
 - **Split mode:**
   - When the browser has Chrome's Split View API (announced for Chrome 155; detected at runtime, not by version), the form opens as a tab in the built-in **Split View**, to the right of the posting. The split always starts at 50/50 (extensions can't set the ratio); drag the divider to resize. Saving or Cancel closes the form tab and ends the split.
-  - Elsewhere (Dia, Edge, older Chrome), or if the posting tab is already in a split, it falls back to a window split: the window moves to the left two thirds of its display, the form opens in its own window on the right third, and the window is restored when you save or close the form. In macOS fullscreen the window is left alone and the form shows a note.
+  - Elsewhere (Dia, Edge, Firefox, older Chrome), or if the posting tab is already in a split, it falls back to a window split: the window moves to the left two thirds of its display, the form opens in its own window on the right third, and the window is restored when you save or close the form. In macOS fullscreen the window is left alone and the form shows a note.
+  - Firefox can't tell extensions about the displays (`system.display` is Chrome-only), so the window split always uses the main screen's size there.
 
 ## Brand
 
