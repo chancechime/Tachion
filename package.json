@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "eval": "vitest run --config vitest.eval.config.ts",
+    "eval:import": "node scripts/import-captures.ts",
     "assets": "node scripts/build-assets.ts",
     "cities": "node scripts/build-cities.ts"
   },

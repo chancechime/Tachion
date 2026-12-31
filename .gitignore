@@ -17,5 +17,5 @@ tests/eval/options.local.json
 
 # Accuracy test: captured pages and their answers (personal, copyrighted). Never commit.
 tests/eval/real/
-tests/eval/cases.local.json
+tests/eval/cases.local.json*
 tachion-capture-*.json
