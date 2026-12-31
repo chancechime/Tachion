@@ -1,3 +1,4 @@
+import type { FieldMap } from './fields';
 import { formatSalary, type FormValues } from './map';
 import { matchOption, WORK_TYPES } from './schema';
 
@@ -16,6 +17,14 @@ export const PAGE_TEXT_LIMIT = 15_000;
 const NOTES_LIMIT = 800;
 const TEXT_LIMIT = 150;
 const UNKNOWN = 'Unknown';
+/** Chrome stops the background worker when an answer takes over 30 s; give up before that. */
+export const CLAUDE_TIMEOUT_MS = 25_000;
+
+/**
+ * Drops halves of emoji (a cut can split one, and some pages contain them): Anthropic and
+ * Notion both refuse the whole request over one.
+ */
+const wellFormed = (text: string) => text.replace(/\p{Surrogate}/gu, '');
 
 /** What the extension already knows plus the option lists Claude should reuse. */
 export interface ClaudeContext {
@@ -58,7 +67,10 @@ Rules:
 
 /** JSON schema for output_config.format. All fields required, so no union types are needed. */
 export function outputSchema(baseOptions: string[]) {
-  const bases = baseOptions.map((b) => b.trim()).filter(Boolean);
+  // No repeats: "DATA" and "DATA " are the same choice, and an option may itself be "Unknown".
+  const bases = [...new Set(baseOptions.map((b) => wellFormed(b).trim()))].filter(
+    (b) => b && b !== UNKNOWN,
+  );
   return {
     type: 'object',
     properties: {
@@ -85,6 +97,11 @@ export function cleanPageText(text: string): string {
     .slice(0, PAGE_TEXT_LIMIT);
 }
 
+/** The address without its query and #part, which can hold personal or tracking codes. */
+function plainUrl(url: string): string {
+  return url.replace(/[?#].*$/s, '');
+}
+
 export function buildRequest(ctx: ClaudeContext, model: string) {
   const list = (xs: string[]) =>
     xs
@@ -92,7 +109,7 @@ export function buildRequest(ctx: ClaudeContext, model: string) {
       .filter(Boolean)
       .join('\n') || '(none)';
   const user = [
-    `URL: ${ctx.url}`,
+    `URL: ${plainUrl(ctx.url)}`,
     `EXISTING ROLES:\n${list(ctx.roleOptions)}`,
     `EXISTING CITIES:\n${list(ctx.cityOptions)}`,
     `PAGE TEXT:\n${cleanPageText(ctx.pageText)}`,
@@ -102,7 +119,7 @@ export function buildRequest(ctx: ClaudeContext, model: string) {
     // Haiku 5.5 thinks by default and thinking counts toward max_tokens; only used tokens are billed.
     max_tokens: 4096,
     system: SYSTEM,
-    messages: [{ role: 'user', content: user }],
+    messages: [{ role: 'user', content: wellFormed(user) }],
     output_config: { format: { type: 'json_schema', schema: outputSchema(ctx.baseOptions) } },
   };
 }
@@ -111,7 +128,7 @@ const str = (v: unknown, limit = TEXT_LIMIT): string | undefined => {
   if (typeof v !== 'string') return undefined;
   const t = v.replace(/\s+/g, ' ').trim();
   if (!t || t.toLowerCase() === UNKNOWN.toLowerCase()) return undefined;
-  return t.slice(0, limit);
+  return wellFormed(t.slice(0, limit)).trim();
 };
 
 /**
@@ -167,7 +184,7 @@ export function parseSuggestion(
 
   const notes = typeof raw.notes === 'string' ? raw.notes.trim() : '';
   if (notes && notes.toLowerCase() !== UNKNOWN.toLowerCase())
-    out.notes = notes.slice(0, NOTES_LIMIT);
+    out.notes = wellFormed(notes.slice(0, NOTES_LIMIT)).trim();
 
   return out;
 }
@@ -179,6 +196,41 @@ export class ClaudeError extends Error {
   ) {
     super(message);
     this.name = 'ClaudeError';
+  }
+}
+
+/** Headers for Anthropic. A key pasted with stray characters would make fetch itself fail. */
+function headers(apiKey: string): Record<string, string> {
+  if (!/^[\x21-\x7e]+$/.test(apiKey))
+    throw new ClaudeError('That API key has a space or symbol keys don’t have. Paste it again.');
+  return {
+    'x-api-key': apiKey,
+    'anthropic-version': ANTHROPIC_VERSION,
+    // Requests from an extension carry a chrome-extension:// Origin header.
+    'anthropic-dangerous-direct-browser-access': 'true',
+  };
+}
+
+/** Sends a request and reads its JSON, with a time limit and messages people can act on. */
+async function request(
+  path: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ res: Response; body: MessagesResponse }> {
+  const signal = AbortSignal.timeout(CLAUDE_TIMEOUT_MS);
+  try {
+    const res = await fetchImpl(`${anthropicBase()}${path}`, { ...init, signal });
+    const body = (await res.json().catch((err: unknown) => {
+      if (signal.aborted) throw err;
+      return null;
+    })) as MessagesResponse | null;
+    return { res, body: body ?? {} };
+  } catch {
+    throw new ClaudeError(
+      signal.aborted
+        ? 'Claude took too long to answer. Try again.'
+        : 'Couldn’t reach Anthropic. Check your connection and try again.',
+    );
   }
 }
 
@@ -194,13 +246,7 @@ interface MessagesResponse {
  */
 export async function checkClaudeKey(apiKey: string, fetchImpl?: typeof fetch): Promise<void> {
   if (!apiKey) throw new ClaudeError('Paste the key first.');
-  const res = await (fetchImpl ?? fetch)(`${anthropicBase()}/v1/models?limit=1`, {
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': ANTHROPIC_VERSION,
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-  });
+  const { res } = await request('/v1/models?limit=1', { headers: headers(apiKey) }, fetchImpl);
   if (res.ok) return;
   if (res.status === 401 || res.status === 403)
     throw new ClaudeError('Anthropic rejected the API key.', res.status);
@@ -213,31 +259,42 @@ export async function callClaude(
 ): Promise<ClaudeSuggestion> {
   if (!opts.apiKey) throw new ClaudeError('Add your Anthropic API key on the options page.');
   if (!ctx.pageText.trim()) throw new ClaudeError('Couldn’t read any text on this page.');
-  const doFetch = opts.fetchImpl ?? fetch;
-  const res = await doFetch(`${anthropicBase()}/v1/messages`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': opts.apiKey,
-      'anthropic-version': ANTHROPIC_VERSION,
-      // Requests from an extension carry a chrome-extension:// Origin header.
-      'anthropic-dangerous-direct-browser-access': 'true',
+  const model = opts.model || DEFAULT_CLAUDE_MODEL;
+  const { res, body } = await request(
+    '/v1/messages',
+    {
+      method: 'POST',
+      headers: { ...headers(opts.apiKey), 'content-type': 'application/json' },
+      body: JSON.stringify(buildRequest(ctx, model)),
     },
-    body: JSON.stringify(buildRequest(ctx, opts.model || DEFAULT_CLAUDE_MODEL)),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as MessagesResponse;
+    opts.fetchImpl,
+  );
   if (!res.ok) {
     const detail = body.error?.message ?? res.statusText;
     if (res.status === 401)
       throw new ClaudeError('Anthropic rejected the API key. Check it on the options page.', 401);
     if (res.status === 429)
       throw new ClaudeError('Anthropic rate limit hit. Try again in a minute.', 429);
+    if (res.status === 402)
+      throw new ClaudeError(
+        'Your Anthropic account has a billing problem. Check its credits.',
+        402,
+      );
+    if (res.status === 404)
+      throw new ClaudeError(
+        `Anthropic doesn’t know the model “${model}”. Check it on the options page.`,
+        404,
+      );
+    if (res.status >= 500)
+      throw new ClaudeError('Claude is busy or down right now. Try again in a minute.', res.status);
     throw new ClaudeError(`Claude request failed (${res.status}): ${detail}`, res.status);
   }
   if (body.stop_reason === 'refusal') throw new ClaudeError('Claude declined to read this page.');
   if (body.stop_reason === 'max_tokens') throw new ClaudeError('Claude’s answer was cut off.');
-  const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
+  if (body.stop_reason === 'schema_enforcement_failed')
+    throw new ClaudeError('Claude’s answer didn’t fit the form. Try again.');
+  // Thinking can come first, so the answer is the last text block.
+  const text = body.content?.findLast((c) => c.type === 'text')?.text ?? '';
   return parseSuggestion(text, ctx);
 }
 
@@ -247,14 +304,20 @@ export async function callClaude(
  * - notes: when empty or still the prefilled notes from the page (Claude's are fuller)
  * - role, city: when empty, or when the current value is new and Claude found an existing option
  * - base: when the user hasn't changed it from the prefilled default
+ * - fields that aren't in the form (`shown`): never
  * Returns the new values and the fields Claude filled.
  */
 export function applySuggestion(
   values: FormValues,
   initial: FormValues | null,
-  s: ClaudeSuggestion,
-  options: { roleOptions: string[]; cityOptions: string[] },
+  suggestion: ClaudeSuggestion,
+  options: { roleOptions: string[]; cityOptions: string[]; shown?: FieldMap },
 ): { values: FormValues; filled: (keyof FormValues)[] } {
+  const { shown } = options;
+  const s: ClaudeSuggestion = { ...suggestion };
+  if (shown)
+    for (const key of ['role', 'city', 'workType', 'salary', 'base', 'notes'] as const)
+      if (!shown[key]) delete s[key];
   const v: FormValues = { ...values, roles: [...values.roles], cities: [...values.cities] };
   const filled: (keyof FormValues)[] = [];
 

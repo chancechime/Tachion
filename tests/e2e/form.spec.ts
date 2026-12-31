@@ -399,6 +399,23 @@ test.describe('Claude suggestions', () => {
     await form.close();
   });
 
+  test('an answer that arrives after Save changes nothing', async () => {
+    mock.claude = { status: 200, output: SUGGESTION, delayMs: 2500 };
+    const link = `${E2E_BASE}/job-plain?id=claude-late`;
+    const form = await openFormFor(link);
+    await form.getByLabel('Company', { exact: true }).fill('Contoso Ltd');
+    const saved = mock.created.length;
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
+    await form.waitForTimeout(2800);
+    expect(mock.created).toHaveLength(saved + 1);
+    await expect(form.getByText('Product Manager')).toHaveCount(0);
+    // And no draft of a job that is already saved.
+    const drafts = await form.evaluate(() => chrome.storage.local.get(null));
+    expect(JSON.stringify(drafts)).not.toContain('claude-late');
+    await form.close();
+  });
+
   test('a rejected API key shows the key error and leaves the form usable', async () => {
     mock.claude = { status: 401 };
     const form = await openFormFor(`${E2E_BASE}/job-plain?id=claude-401`);
@@ -415,7 +432,10 @@ test.describe('Claude suggestions', () => {
 // Types for the service-worker callbacks above (they run in the extension, not in Node).
 declare const chrome: {
   storage: {
-    local: { set: (items: Record<string, unknown>) => Promise<void> };
+    local: {
+      set: (items: Record<string, unknown>) => Promise<void>;
+      get: (key: null) => Promise<Record<string, unknown>>;
+    };
     session: { get: (key: string) => Promise<Record<string, unknown>> };
   };
   tabs: { query: (q: { url: string }) => Promise<{ id?: number }[]> };

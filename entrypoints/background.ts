@@ -308,6 +308,9 @@ async function askClaude(tabId: number) {
   const map = shownMap(resolveMap(db?.map, schema), db?.hidden);
   const url = tab.url ?? '';
   if (!/^https?:/.test(url)) throw new ClaudeError('Claude can only read web pages.');
+  // A confirmation page has the person's details on it, not the job's.
+  if (await applied.remembered(tabId, url))
+    throw new ClaudeError('This page no longer shows the posting, so Claude can’t read it.');
   const pageText = await readPageText(tabId);
   return callClaude(
     {
@@ -369,7 +372,8 @@ async function readPageText(tabId: number): Promise<string> {
 async function extract(tabId: number): Promise<ExtractResult> {
   const result = await extractPage(tabId);
   // A confirmation page no longer shows the job: use what was read on the posting.
-  return (await applied.remembered(tabId, result.url)) ?? result;
+  const before = await applied.remembered(tabId, result.url);
+  return before ? { ...before, remembered: true } : result;
 }
 
 async function extractPage(tabId: number): Promise<ExtractResult> {

@@ -6,6 +6,7 @@ import {
   callClaude,
   cleanPageText,
   outputSchema,
+  CLAUDE_TIMEOUT_MS,
   PAGE_TEXT_LIMIT,
   parseSuggestion,
   type ClaudeContext,
@@ -80,6 +81,41 @@ describe('buildRequest', () => {
   });
 });
 
+describe('what is sent', () => {
+  const user = (patch: Partial<ClaudeContext>) =>
+    buildRequest({ ...ctx, ...patch }, 'm').messages[0]!.content;
+
+  it('sends only fields the 2026-10-21 API accepts', () => {
+    expect(Object.keys(buildRequest(ctx, 'm')).sort()).toEqual([
+      'max_tokens',
+      'messages',
+      'model',
+      'output_config',
+      'system',
+    ]);
+  });
+
+  it('never sends half an emoji, which Anthropic refuses', () => {
+    const cut = user({ pageText: 'x'.repeat(PAGE_TEXT_LIMIT - 1) + '🚀 more' });
+    expect(cut).not.toMatch(/\p{Surrogate}/u);
+    expect(user({ pageText: 'Hi \ud83d there 🚀' })).toContain('there 🚀');
+    expect(user({ pageText: 'Hi \ud83d there' })).not.toMatch(/\p{Surrogate}/u);
+  });
+
+  it('leaves the query and #part out of the address', () => {
+    expect(user({ url: 'https://a.example/job/1?email=me@x.example&t=abc#top' })).toContain(
+      'URL: https://a.example/job/1\n',
+    );
+  });
+
+  it('lists each resume once', () => {
+    expect(outputSchema(['DATA', 'DATA ', 'Unknown']).properties.base).toEqual({
+      type: 'string',
+      enum: ['DATA', 'Unknown'],
+    });
+  });
+});
+
 describe('parseSuggestion', () => {
   it('maps role, city and base to existing options', () => {
     const s = parseSuggestion(
@@ -132,6 +168,11 @@ describe('parseSuggestion', () => {
     expect(() => parseSuggestion('[1]', opts)).toThrow(/valid JSON/);
   });
 
+  it('never cuts an emoji in half', () => {
+    const s = parseSuggestion(JSON.stringify({ notes: 'a'.repeat(799) + '🚀' }), opts);
+    expect(s.notes).toBe('a'.repeat(799));
+  });
+
   it('caps notes length', () => {
     const s = parseSuggestion(JSON.stringify({ notes: 'a'.repeat(5000) }), opts);
     expect(s.notes!.length).toBe(800);
@@ -169,6 +210,67 @@ describe('callClaude', () => {
     await expect(
       callClaude(ctx, { apiKey: 'k', fetchImpl: reply({}, { stop_reason: 'max_tokens' }) }),
     ).rejects.toThrow(/cut off/);
+  });
+
+  it('reads the answer after any thinking', async () => {
+    const answer = JSON.stringify({ company: 'Acme' });
+    const content = [
+      { type: 'thinking', thinking: '', signature: 'x' },
+      { type: 'text', text: answer },
+    ];
+    const fetchImpl = async () =>
+      new Response(JSON.stringify({ content, stop_reason: 'end_turn' }), { status: 200 });
+    expect(await callClaude(ctx, { apiKey: 'k', fetchImpl })).toEqual({ company: 'Acme' });
+  });
+
+  it.each([
+    [402, /billing/],
+    [404, /model “m”/],
+    [429, /rate limit/],
+    [500, /busy or down/],
+    [529, /busy or down/],
+    [400, /\(400\): nope/],
+  ])('explains a %i', async (status, message) => {
+    await expect(
+      callClaude(ctx, { apiKey: 'k', model: 'm', fetchImpl: reply({}, { status }) }),
+    ).rejects.toThrow(message);
+  });
+
+  it.each([
+    ['refusal', /declined/],
+    ['schema_enforcement_failed', /didn’t fit/],
+  ])('drops an answer that stopped with %s', async (stop_reason, message) => {
+    const fetchImpl = reply({ company: 'Acme' }, { stop_reason });
+    await expect(callClaude(ctx, { apiKey: 'k', fetchImpl })).rejects.toThrow(message);
+  });
+
+  it('survives an answer that is empty, null or a web page', async () => {
+    for (const body of ['', 'null', '<html>'])
+      await expect(
+        callClaude(ctx, { apiKey: 'k', fetchImpl: async () => new Response(body) }),
+      ).rejects.toThrow(/valid JSON/);
+  });
+
+  it('says when Anthropic can’t be reached, and never shows the key', async () => {
+    const fetchImpl = async () => Promise.reject(new TypeError('Failed to fetch'));
+    await expect(callClaude(ctx, { apiKey: 'k', fetchImpl })).rejects.toThrow(/connection/);
+    const sent = vi.fn();
+    const bad = callClaude(ctx, { apiKey: 'sk-ant-“x”', fetchImpl: sent });
+    await expect(bad).rejects.toThrow(/Paste it again/);
+    await expect(bad).rejects.not.toThrow(/sk-ant/);
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('gives up before Chrome stops the background worker at 30 s', async () => {
+    expect(CLAUDE_TIMEOUT_MS).toBeLessThan(30_000);
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    const fetchImpl = async (_: unknown, init?: RequestInit) => {
+      init!.signal!.throwIfAborted();
+      return new Response('{}');
+    };
+    await expect(callClaude(ctx, { apiKey: 'k', fetchImpl })).rejects.toThrow(/too long/);
+    expect(timeout).toHaveBeenCalledWith(CLAUDE_TIMEOUT_MS);
+    timeout.mockRestore();
   });
 
   it('needs a key and page text before calling', async () => {
@@ -240,6 +342,13 @@ describe('applySuggestion', () => {
     const { values, filled } = applySuggestion(v, v, { role: 'Associate Product Manager' }, o);
     expect(values.roles).toEqual(['Associate Product Manager']);
     expect(filled).toEqual(['roles']);
+  });
+
+  it('leaves fields that aren’t in the form alone', () => {
+    const shown = { role: 'Position/Role', notes: 'Notes' };
+    const { values, filled } = applySuggestion(form(), form(), s, { ...o, shown });
+    expect(filled.sort()).toEqual(['company', 'notes', 'roles']);
+    expect(values.salary).toBe('');
   });
 
   it('does not swap when Claude also returns a new role', () => {

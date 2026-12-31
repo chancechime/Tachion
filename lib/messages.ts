@@ -84,4 +84,6 @@ export interface ExtractResult {
   url: string;
   pageUrl?: string;
   job: ExtractedJob | null;
+  /** The tab now shows a confirmation page; `job` is what the posting said before it. */
+  remembered?: boolean;
 }

@@ -194,6 +194,7 @@ export function App() {
   const valuesRef = useRef<FormValues | null>(null);
   const schemaRef = useRef<NormalizedSchema | null>(null);
   const tabIdRef = useRef<number | undefined>(undefined);
+  const phaseRef = useRef(phase);
   const [hasClaudeKey, setHasClaudeKey] = useState(false);
   const [claude, setClaude] = useState<{ kind: 'idle' | 'busy' | 'done' | 'error'; text: string }>({
     kind: 'idle',
@@ -258,6 +259,9 @@ export function App() {
     valuesRef.current = values;
   }, [values]);
   useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+  useEffect(() => {
     schemaRef.current = schema;
   }, [schema]);
   useEffect(() => {
@@ -292,12 +296,17 @@ export function App() {
       const suggestion = await send({ type: 'claude', tabId });
       setNoteSource((s) => ({ ...s, facts: factLines(suggestion.notes, ...s.facts) }));
       const current = valuesRef.current;
-      if (!current) return;
+      // Already saved (or being saved): the form must keep showing what Notion got.
+      if (!current || phaseRef.current !== 'ready') {
+        setClaude({ kind: 'idle', text: '' });
+        return;
+      }
       const sc = schemaRef.current;
       const m = mapRef.current;
       const { values: next, filled } = applySuggestion(current, initialRef.current, suggestion, {
         roleOptions: fieldOptions(sc, m, 'role'),
         cityOptions: locationOptions(sc, m).cities,
+        shown: m,
       });
       setValues(reconcile(next, sc, m));
       setAiFilled((f) => new Set([...f, ...filled]));
@@ -427,7 +436,13 @@ export function App() {
       }
       setPhase('ready');
       // A restored draft already has what Claude found last time; don't pay for it twice.
-      if (settings.anthropicKey && settings.claudeAuto && !restoredDraft && extracted.url) {
+      if (
+        settings.anthropicKey &&
+        settings.claudeAuto &&
+        !restoredDraft &&
+        extracted.url &&
+        !extracted.remembered
+      ) {
         void runClaude();
       }
       requestAnimationFrame(() => {
