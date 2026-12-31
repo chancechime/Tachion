@@ -84,11 +84,12 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [ ] Manual QA against the real database (`docs/qa-checklist.md`, "Outreach contacts")
 
 ## 0.2 (planned 2026-12-31)
-In this order. Plans and specs: `docs/superpowers/`.
-- [ ] Briefcase icon and README fixes
-- [ ] Ollama as a free, local AI option beside Claude (access trial first, then the spec)
-- [ ] Accuracy test on 20 real postings: right, blank and wrong per field; results published
+Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); Claude autofill stays as it is.
+- [x] Briefcase icon and README fixes (still to check by eye in Dia's toolbar)
 - [ ] Tile layout: move, resize, re-map and hide fields on the form
+- [ ] Keyboard shortcut, all-time total, "Update stage" on jobs already logged
+- [ ] Accuracy test of the built-in reader on 20 real postings: right, blank and wrong per field; results published
+- [ ] On hold: Ollama. Access works, but the models that fit 8 GB get too much wrong (`specs/2026-12-31-ollama-trial.md`). Revisit if real postings often leave company, role or work type blank.
 
 ## Phase 3: Notice when you've applied
 - [ ] Research and record confirmation-page signals for: Greenhouse, Lever, Ashby, Workday, LinkedIn Easy Apply, Indeed
