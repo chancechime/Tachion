@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
-import { BRAND, MARK_16_SVG, markOnBlueSvg, markSvg } from '../lib/brand.ts';
+import { BRAND, GLYPH_SVG, MARK_16_SVG, markOnBlueSvg, markSvg } from '../lib/brand.ts';
 
 const root = join(import.meta.dirname, '..');
 const iconDir = join(root, 'public', 'icon');
@@ -18,8 +18,7 @@ const page = (body: string, css = '') =>
   `<!doctype html><html><head><style>html,body{margin:0;background:transparent}
   body{font-family:${FONT};-webkit-font-smoothing:antialiased}${css}</style></head><body>${body}</body></html>`;
 
-const onBlue = (size: number) =>
-  `<span style="display:flex;border-radius:50%;box-shadow:0 8px 20px rgb(8 20 60/.3)">${markOnBlueSvg(size)}</span>`;
+const onBlue = (size: number) => `<span style="display:flex">${markOnBlueSvg(size)}</span>`;
 
 const formCard = `
 <div class="card">
@@ -91,7 +90,7 @@ const jobs: { file: string; w: number; h: number; html: string }[] = [
           <div style="margin-top:28px;font-size:18px;opacity:.8">Prefilled from the page · Claude fills the gaps · One click to save</div>
         </div>
         <div style="position:absolute;right:120px;top:44px;z-index:1;transform:rotate(-2deg)">${formCard}</div>
-        <div style="position:absolute;right:86px;bottom:40px;z-index:2;border-radius:50%;box-shadow:0 10px 24px rgb(0 0 0/.35)">${markSvg(64)}</div>
+        <div style="position:absolute;right:86px;bottom:40px;z-index:2;width:64px;height:64px;display:grid;place-items:center;background:${BRAND.blue};border-radius:50%;box-shadow:0 10px 24px rgb(0 0 0/.35)">${GLYPH_SVG}</div>
       </div>`,
       heroCss(1400, 560) + cardCss,
     ),
