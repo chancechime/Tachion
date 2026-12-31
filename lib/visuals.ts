@@ -1,0 +1,132 @@
+import { optionKey } from './schema';
+
+/** Drawing data for the tiles: pure functions from form values to positions, steps and text. */
+
+export interface PayRange {
+  min: number;
+  max: number;
+}
+
+const FOREIGN_MONEY =
+  /[€£¥₹₩]|\b(?:CAD|AUD|NZD|SGD|HKD|EUR|GBP|INR|JPY|CHF|MXN|BRL|SEK|NOK|DKK|PLN|ILS|KRW|CNY)\b|(?:^|[^A-Z])(?:CA|AU|NZ|SG|HK|MX|C|A|R)\$/i;
+const SHORT_UNIT =
+  /(?:\/|\bper|\ban?)\s*(?:hour|hr|h|day|week|wk|month|mo)\b|\b(?:hourly|daily|weekly|monthly)\b/i;
+const NUMBER = String.raw`(\d[\d,]*(?:\.\d+)?)\s*(k)?(?![\w%])`;
+const PER_YEAR = String.raw`(?:\s*(?:usd|\/\s*(?:yr|year)|(?:per|a)\s+year|annually))?`;
+const MAX_PAY = 10_000_000;
+
+/** Yearly US pay in a Pay line ("$95k-$120k"); null for other units, currencies or no amount. */
+export function payRange(text: string): PayRange | null {
+  if (FOREIGN_MONEY.test(text) || SHORT_UNIT.test(text)) return null;
+  const between = /\bbetween\b/i.test(text) ? '|and' : '';
+  const amounts = (sign: string) =>
+    new RegExp(
+      `${sign}${NUMBER}${PER_YEAR}(?:\\s*(?:-|–|—|to${between})\\s*\\$?\\s*${NUMBER})?`,
+      'i',
+    );
+  const signed = text.includes('$');
+  const m = text.match(amounts(signed ? String.raw`\$\s*` : String.raw`(?<![\w.,])`));
+  if (!m) return null;
+  const amount = (digits: string, k: boolean) => Number(digits.replace(/,/g, '')) * (k ? 1000 : 1);
+  const second = m[3] ? amount(m[3], !!m[4]) : 0;
+  let first = amount(m[1]!, !!m[2]);
+  // "$95-120k": the k counts for both.
+  if (first < 1000 && m[4]) first *= 1000;
+  // Without a dollar sign a small number is more likely a year or a count.
+  if (first < (signed ? 1000 : 10_000) || first > MAX_PAY) return null;
+  const other = second >= 1000 && second <= MAX_PAY ? second : first;
+  return { min: Math.min(first, other), max: Math.max(first, other) };
+}
+
+const oneDecimal = (n: number) => Math.round(n * 10) / 10;
+
+/** Where the range sits between $0 and `end`, in percent. `width` is 0 for one amount. */
+export function payBar({ min, max }: PayRange): { left: number; width: number; end: number } {
+  const step = 50_000;
+  const end = Math.max(150_000, (Math.floor(max / step) + 1) * step);
+  return {
+    left: oneDecimal((min / end) * 100),
+    width: oneDecimal(((max - min) / end) * 100),
+    end,
+  };
+}
+
+/** "$95k", "$72.5k", "$1.2M". */
+export function shortMoney(n: number): string {
+  if (n < 1000) return `$${Math.round(n)}`;
+  const k = oneDecimal(n / 1000);
+  return k < 1000 ? `$${k}k` : `$${oneDecimal(n / 1_000_000)}M`;
+}
+
+/** "$95k to $120k", or one amount. */
+export function rangeText({ min, max }: PayRange): string {
+  return min === max ? shortMoney(min) : `${shortMoney(min)} to ${shortMoney(max)}`;
+}
+
+/** A real YYYY-MM-DD date as a day number (clock changes don't count); null while half typed. */
+function dayNumber(iso: string): number | null {
+  const m = iso.match(/^([1-9]\d{3})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return null;
+  return date.getTime() / 86_400_000;
+}
+
+/** Calendar days from `today` to `iso`; negative in the past, null without a full date. */
+export function daysFrom(iso: string, today: string): number | null {
+  const a = dayNumber(iso);
+  const b = dayNumber(today);
+  return a === null || b === null ? null : a - b;
+}
+
+export function relativeDay(days: number): string {
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  return days > 0 ? `In ${days} days` : `${-days} days ago`;
+}
+
+export interface StageTrack {
+  /** A step per stage, a step per Notion status group, or no track to draw. */
+  kind: 'steps' | 'groups' | 'none';
+  /** `value` is the exact option name; groups have none and can't be picked. */
+  steps: { label: string; value?: string }[];
+  /** Index of the current step; -1 when the stage is empty, new or Rejected. */
+  at: number;
+  /** The application is over. */
+  ended: boolean;
+}
+
+const MAX_STEPS = 5;
+
+/** Only this stage ends an application; it isn't a step on the way to an offer. */
+const isRejected = (stage: string) => optionKey(stage) === 'rejected';
+
+export function stageTrack(
+  stage: string,
+  options: string[],
+  groups?: { name: string; options: string[] }[],
+): StageTrack {
+  const ended = isRejected(stage);
+  const stages = options.filter((o) => !isRejected(o));
+  if (stages.length > 0 && stages.length <= MAX_STEPS)
+    return {
+      kind: 'steps',
+      steps: stages.map((value) => ({ label: value.trim(), value })),
+      at: stages.indexOf(stage),
+      ended,
+    };
+  if (stages.length && groups?.length)
+    return {
+      kind: 'groups',
+      steps: groups.map((g) => ({ label: g.name.trim() })),
+      at: ended ? -1 : groups.findIndex((g) => g.options.includes(stage)),
+      ended,
+    };
+  return { kind: 'none', steps: [], at: -1, ended };
+}
+
+/** Bars filled for the tier at `index`: the first tier fills all of them. */
+export function tierBars(index: number, count: number): number {
+  return index < 0 ? 0 : Math.max(0, count - index);
+}

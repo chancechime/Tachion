@@ -125,7 +125,12 @@ test('sizes from settings shape the form', async () => {
   await expect(field(form, 'Salary')).toHaveClass(/\bwide\b/);
   await expect(field(form, 'Salary')).toHaveClass(/\btall\b/);
   const stage = form.getByRole('radiogroup', { name: 'Stage' });
-  await expect(stage.getByRole('radio')).toHaveText(['Not Applied', 'Applied', 'Offer']);
+  await expect(stage.getByRole('radio')).toHaveText([
+    'Not Applied',
+    'Applied',
+    'Offer',
+    'Rejected',
+  ]);
   await expect(form.getByRole('combobox', { name: 'Stage' })).toHaveCount(0);
 
   // Salary shows the Pay line from Notes, read only.

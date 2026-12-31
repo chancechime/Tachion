@@ -38,6 +38,10 @@ const PLAIN_JOB = `<!doctype html><html><head><title>Open role</title></head><bo
 <p>Pay: $120,000 - $140,000 per year. Benefits: medical, 401(k). Must-haves: 2+ years in product.</p>
 </body></html>`;
 
+/** Options with a color each, as Notion returns them. */
+const COLORS = ['orange', 'blue', 'purple', 'green', 'yellow', 'pink'];
+const colored = (names: string[]) => names.map((name, i) => ({ name, color: COLORS[i] }));
+
 const SCHEMA = {
   object: 'data_source',
   id: 'ds-mock',
@@ -59,14 +63,24 @@ const SCHEMA = {
     'Date Applied ': { type: 'date', date: {} },
     'Interview Stage ': {
       type: 'status',
-      status: { options: [{ name: 'Not Applied ' }, { name: 'Applied ' }, { name: 'Offer ' }] },
+      status: {
+        options: [
+          { id: 'st-1', name: 'Not Applied ', color: 'default' },
+          { id: 'st-2', name: 'Applied ', color: 'blue' },
+          { id: 'st-3', name: 'Offer ', color: 'green' },
+          { id: 'st-4', name: 'Rejected ', color: 'red' },
+        ],
+        groups: [
+          { id: 'g-1', name: 'To-do', option_ids: ['st-1'] },
+          { id: 'g-2', name: 'In progress', option_ids: ['st-2'] },
+          { id: 'g-3', name: 'Complete', option_ids: ['st-3', 'st-4'] },
+        ],
+      },
     },
     Source: {
       type: 'select',
       select: {
-        options: ['Feed', 'LinkedIn', 'Indeed', 'Handshake', 'Direct', 'Agency'].map((name) => ({
-          name,
-        })),
+        options: colored(['Feed', 'LinkedIn', 'Indeed', 'Handshake', 'Direct', 'Agency']),
       },
     },
     'Location ': {
@@ -79,12 +93,12 @@ const SCHEMA = {
     Base: {
       type: 'select',
       select: {
-        options: ['ADMIN', 'DATA', 'PRODUCT', 'SUPPORT', 'GENERAL'].map((name) => ({ name })),
+        options: colored(['ADMIN', 'DATA', 'PRODUCT', 'SUPPORT', 'GENERAL']),
       },
     },
     Tier: {
       type: 'select',
-      select: { options: ['1 Want', '2 Reachable', '3 Stretch'].map((name) => ({ name })) },
+      select: { options: colored(['1 Want', '2 Reachable', '3 Stretch']) },
     },
     'Follow-up': { type: 'date', date: {} },
     Contact: { type: 'rich_text', rich_text: {} },

@@ -92,7 +92,12 @@ test('changes only the stage, only on the button; a failure can be retried', asy
   const button = form.getByRole('button', { name: 'Update stage' });
   await expect(banner).toContainText('Stage: Applied');
   await expect(button).toBeDisabled();
-  await expect(choose.locator('option')).toHaveText(['Change to…', 'Not Applied', 'Offer']);
+  await expect(choose.locator('option')).toHaveText([
+    'Change to…',
+    'Not Applied',
+    'Offer',
+    'Rejected',
+  ]);
 
   await form.getByLabel('Contact').fill('Sam, recruiter');
   await choose.selectOption('Offer ');
