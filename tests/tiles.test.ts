@@ -4,6 +4,7 @@ import { closestOptions, type NormalizedSchema } from '@/lib/schema';
 import { EMPTY_FORM } from '@/lib/map';
 import {
   addText,
+  editPay,
   fieldLabel,
   choiceStyle,
   editFirstLine,
@@ -319,5 +320,16 @@ describe('fieldLabel', () => {
     expect(fieldLabel('base', { base: 'CV ' })).toBe('CV');
     expect(addText('base', { base: 'CV ' })).toBe('Add CV');
     expect(addText('salary', { salary: 'Pay' })).toBe('Add salary');
+  });
+});
+
+describe('editPay', () => {
+  it('changes only the amounts in the first Pay line', () => {
+    const range = { min: 100000, max: 130000 };
+    expect(editPay('Good team\nPay: $95k–$120k/year\nBenefits: $5,000 stipend', range)).toBe(
+      'Good team\nPay: $100,000–$130,000/year\nBenefits: $5,000 stipend',
+    );
+    expect(editPay('Pay: $24–$28/hour', range)).toBe('Pay: $24–$28/hour');
+    expect(editPay('No pay listed', range)).toBe('No pay listed');
   });
 });

@@ -15,27 +15,61 @@ const NUMBER = String.raw`(\d[\d,]*(?:\.\d+)?)\s*(k)?(?![\w%])`;
 const PER_YEAR = String.raw`(?:\s*(?:usd|\/\s*(?:yr|year)|(?:per|a)\s+year|annually))?`;
 const MAX_PAY = 10_000_000;
 
-/** Yearly US pay in a Pay line ("$95k-$120k"); null for other units, currencies or no amount. */
-export function payRange(text: string): PayRange | null {
+/** The yearly US amounts in a Pay line, and where they're written. */
+function findPay(text: string) {
   if (FOREIGN_MONEY.test(text) || SHORT_UNIT.test(text)) return null;
   const between = /\bbetween\b/i.test(text) ? '|and' : '';
   const amounts = (sign: string) =>
     new RegExp(
-      `${sign}${NUMBER}${PER_YEAR}(?:\\s*(?:-|–|—|to${between})\\s*\\$?\\s*${NUMBER})?`,
+      `(${sign}${NUMBER})(${PER_YEAR})(?:(\\s*(?:-|–|—|to${between})\\s*)\\$?\\s*${NUMBER})?`,
       'i',
     );
   const signed = text.includes('$');
   const m = text.match(amounts(signed ? String.raw`\$\s*` : String.raw`(?<![\w.,])`));
   if (!m) return null;
   const amount = (digits: string, k: boolean) => Number(digits.replace(/,/g, '')) * (k ? 1000 : 1);
-  const second = m[3] ? amount(m[3], !!m[4]) : 0;
-  let first = amount(m[1]!, !!m[2]);
+  const second = m[6] ? amount(m[6], !!m[7]) : 0;
+  let first = amount(m[2]!, !!m[3]);
   // "$95-120k": the k counts for both.
-  if (first < 1000 && m[4]) first *= 1000;
+  if (first < 1000 && m[7]) first *= 1000;
   // Without a dollar sign a small number is more likely a year or a count.
   if (first < (signed ? 1000 : 10_000) || first > MAX_PAY) return null;
-  const other = second >= 1000 && second <= MAX_PAY ? second : first;
-  return { min: Math.min(first, other), max: Math.max(first, other) };
+  const pair = second >= 1000 && second <= MAX_PAY;
+  const other = pair ? second : first;
+  const one = m[1]!.trimEnd();
+  const start = m.index!;
+  return {
+    range: { min: Math.min(first, other), max: Math.max(first, other) },
+    start,
+    end: start + (pair ? m[0].trimEnd() : one).length,
+    /** What's written between the two amounts. */
+    between: pair ? m[1]!.slice(one.length) + m[4] + m[5] : '–',
+  };
+}
+
+/** Yearly US pay in a Pay line ("$95k-$120k"); null for other units, currencies or no amount. */
+export function payRange(text: string): PayRange | null {
+  return findPay(text)?.range ?? null;
+}
+
+/** "$95,000". */
+export const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** Whether a yearly amount is one the pay bar and the Pay line can hold. */
+export const isYearlyPay = (n: number | null): n is number =>
+  n !== null && n >= 1000 && n <= MAX_PAY;
+
+/** Writes other amounts into a Pay line that has yearly pay, and keeps the rest of its words. */
+export function writePay(text: string, { min, max }: PayRange): string {
+  const pay = findPay(text);
+  if (!pay) return text;
+  const one = min === max;
+  const before = text.slice(0, pay.start);
+  return (
+    (one ? before.replace(/\bbetween\s*$/i, '') : before) +
+    (one ? dollars(min) : dollars(min) + pay.between + dollars(max)) +
+    text.slice(pay.end)
+  );
 }
 
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;

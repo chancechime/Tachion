@@ -1,9 +1,16 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { FieldKey } from '@/lib/fields';
 import { today } from '@/lib/dates';
 import { parseSalary, type FormValues } from '@/lib/map';
 import { payFacts, tileExtras, type TileSize } from '@/lib/tiles';
-import { daysFrom, rangeText, relativeDay } from '@/lib/visuals';
+import {
+  daysFrom,
+  dollars,
+  isYearlyPay,
+  rangeText,
+  relativeDay,
+  type PayRange,
+} from '@/lib/visuals';
 import { play } from './motion';
 import { DayStrip } from './visuals/DayStrip';
 import { PayBar } from './visuals/PayBar';
@@ -22,6 +29,70 @@ export function Facts({ items }: { items: string[] }) {
   );
 }
 
+type PayEnd = 'min' | 'max';
+
+/**
+ * The posting's lowest and highest pay as two amounts to type in. Changes apply while typing, as
+ * soon as they're a plausible amount; crossing the other end swaps them.
+ */
+function PayEnds({ range, onChange }: { range: PayRange; onChange: (range: PayRange) => void }) {
+  const [edit, setEdit] = useState<{ end: PayEnd; text: string; other: number | null } | null>(
+    null,
+  );
+  const one = range.min === range.max;
+  const written = { min: dollars(range.min), max: one ? '' : dollars(range.max) };
+
+  const apply = (text: string, other: number | null, done: boolean) => {
+    const typed = parseSalary(text);
+    let next: PayRange | null = null;
+    if (!text.trim()) next = other === null ? null : { min: other, max: other };
+    // Far below the other end is an amount still being typed.
+    else if (isYearlyPay(typed) && (done || typed >= (other ?? typed) / 4))
+      next = { min: Math.min(typed, other ?? typed), max: Math.max(typed, other ?? typed) };
+    if (next && (next.min !== range.min || next.max !== range.max)) onChange(next);
+  };
+
+  const end = (which: PayEnd) => {
+    const other = which === 'min' ? (one ? null : range.max) : range.min;
+    const editing = edit?.end === which;
+    return (
+      <input
+        aria-label={which === 'min' ? 'Posting’s lowest pay' : 'Posting’s highest pay'}
+        inputMode="decimal"
+        placeholder="max"
+        value={
+          editing
+            ? edit.text
+            : edit
+              ? edit.other === null
+                ? ''
+                : dollars(edit.other)
+              : written[which]
+        }
+        onFocus={() => setEdit({ end: which, text: written[which], other })}
+        onChange={(e) => {
+          const from = editing ? edit.other : other;
+          setEdit({ end: which, text: e.target.value, other: from });
+          apply(e.target.value, from, false);
+        }}
+        onBlur={() => {
+          if (editing) apply(edit.text, edit.other, true);
+          setEdit(null);
+        }}
+      />
+    );
+  };
+
+  return (
+    <span className="pay-range">
+      <span className="muted">Posting </span>
+      {end('min')}
+      <span className="muted"> to </span>
+      {end('max')}
+    </span>
+  );
+}
+
 /**
  * Beside or below the amount at Full row and Tall: the posting's pay (from Notes) as a range on a
  * bar that also marks the amount, or as it's written.
@@ -30,10 +101,13 @@ export function PayView({
   notes,
   salary,
   size,
+  onRange,
 }: {
   notes: string;
   salary: string;
   size: TileSize;
+  /** Makes the range editable (previews leave it out). */
+  onRange?: (range: PayRange) => void;
 }) {
   const { range, pay, chips } = payFacts(notes);
   const tall = size === 'tall';
@@ -42,11 +116,15 @@ export function PayView({
     <span className="pay-view">
       {range ? (
         <>
-          {/* The bar's name has the amounts for screen readers. */}
-          <span className="pay-range" aria-hidden="true">
-            <span className="muted">Posting </span>
-            {rangeText(range)}
-          </span>
+          {onRange ? (
+            <PayEnds range={range} onChange={onRange} />
+          ) : (
+            // The bar's name has the amounts for screen readers.
+            <span className="pay-range" aria-hidden="true">
+              <span className="muted">Posting </span>
+              {rangeText(range)}
+            </span>
+          )}
           <PayBar range={range} amount={parseSalary(salary)} />
         </>
       ) : (

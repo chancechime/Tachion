@@ -18,6 +18,7 @@ import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
 import { cheer, countToday, todayTitle, totalLine, celebrates } from '@/lib/counter';
 import { today } from '@/lib/dates';
+import { factLines, type NoteSource } from '@/lib/note-suggest';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
 import type { CreatedPage, ExistingRow } from '@/lib/notion';
@@ -41,6 +42,7 @@ import {
   addText,
   choiceStyle,
   editFirstLine,
+  editPay,
   fieldLabel,
   fullRowFields,
   linesNote,
@@ -77,6 +79,7 @@ import { LayoutEditor, type LayoutPatch, type LayoutUndo } from './LayoutEditor'
 import { leaveEditor, play, revealFilled } from './motion';
 import { SavedMark } from './SavedMark';
 import { StageUpdate } from './StageUpdate';
+import { NotesField } from './NotesField';
 import { Facts, PayView, SoonView, TileExtras, whenText } from './TileExtras';
 import { optionMark } from './visuals/marks';
 import { StageTrackView } from './visuals/StageTrackView';
@@ -222,6 +225,8 @@ export function App() {
   /** Fields Claude filled a moment ago, until they've faded in. */
   const justFilled = useRef<(keyof FormValues)[]>([]);
   /** The posting's pay is on the bar (or was when the form opened): it draws only once. */
+  /** What the posting says, offered while typing Notes. Claude's lines come first. */
+  const [noteSource, setNoteSource] = useState<NoteSource>({ facts: [], bullets: [] });
   const payKnown = useRef<boolean | null>(null);
   useLayoutEffect(() => {
     if (!values || phase !== 'ready') return;
@@ -279,6 +284,7 @@ export function App() {
     setClaude({ kind: 'busy', text: 'Claude is reading the posting…' });
     try {
       const suggestion = await send({ type: 'claude', tabId });
+      setNoteSource((s) => ({ ...s, facts: factLines(suggestion.notes, ...s.facts) }));
       const current = valuesRef.current;
       if (!current) return;
       const sc = schemaRef.current;
@@ -380,6 +386,10 @@ export function App() {
           : { url: '', job: null };
       const alt = [extracted.url, ...(extracted.pageUrl ? [extracted.pageUrl] : [])];
       setAltLinks(alt);
+      setNoteSource({
+        facts: factLines(extracted.job?.notes),
+        bullets: extracted.job?.bullets ?? [],
+      });
       // With no cache yet (first run), wait for the schema so dropdowns are not empty.
       const schemaNow = cached ?? (await fresh);
       const mapNow = resolveMap(dbRef.current?.map, schemaNow);
@@ -868,10 +878,11 @@ export function App() {
           </Field>
         );
       case 'salary': {
-        // The amount is the only part to edit, so a click anywhere on the tile goes to it.
+        // A click anywhere else on the tile goes to the amount.
         const edit = (e: MouseEvent<HTMLElement>) => {
           const input = e.currentTarget.querySelector('input');
-          if (!input || e.target === input) return;
+          // The posting's lowest and highest pay have boxes of their own.
+          if (!input || e.target instanceof HTMLInputElement) return;
           input.focus();
           input.select();
         };
@@ -886,7 +897,12 @@ export function App() {
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
-            <PayView notes={values.notes} salary={values.salary} size={size} />
+            <PayView
+              notes={values.notes}
+              salary={values.salary}
+              size={size}
+              onRange={(range) => set('notes', editPay(values.notes, range))}
+            />
           </Field>
         );
       }
@@ -939,22 +955,15 @@ export function App() {
             {...tile}
           >
             {size === 'tall' && <Facts items={noteChips(values.notes).chips} />}
-            {size === 'tall' ? (
-              <textarea
-                aria-label="Notes"
-                rows={3}
-                placeholder={addText('notes', map)}
-                value={values.notes}
-                onChange={(e) => set('notes', e.target.value)}
-              />
-            ) : (
-              <input
-                aria-label="Notes"
-                placeholder={addText('notes', map)}
-                value={values.notes.split('\n')[0]}
-                onChange={(e) => set('notes', editFirstLine(values.notes, e.target.value))}
-              />
-            )}
+            <NotesField
+              notes={values.notes}
+              source={noteSource}
+              tall={size === 'tall'}
+              placeholder={addText('notes', map)}
+              onChange={(text) =>
+                set('notes', size === 'tall' ? text : editFirstLine(values.notes, text))
+              }
+            />
           </Field>
         );
       default:

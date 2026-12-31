@@ -15,6 +15,8 @@ export interface ExtractedJob {
   website?: string;
   /** Pay, schedule and benefits lines for the Notes field (same shape as Claude's notes). */
   notes?: string;
+  /** The posting's bullet points, offered while typing Notes. */
+  bullets?: string[];
   /** Raw location text from the page (JSON-LD, location lines, the line under the title), for lib/places.ts. */
   locationHints?: string[];
   /** Posted by a staffing agency ("on behalf of our client …"); the agency's name when known. */
@@ -251,6 +253,21 @@ export function pageText(doc: Document, limit = 60_000): string {
     }
   }
   return out.join(' ').replace(/\s+/g, ' ').slice(0, limit);
+}
+
+const PAGE_CHROME =
+  'nav, header, footer, aside, menu, [role="navigation"], [role="menu"], [role="listbox"]';
+
+/** Bullet points in the page's text: not menus, lists of links or controls. */
+export function bulletPoints(doc: Document, limit = 60): string[] {
+  const out = new Set<string>();
+  for (const li of doc.querySelectorAll('li')) {
+    if (out.size >= limit) break;
+    if (li.closest(PAGE_CHROME) || li.querySelector('li, a, button, input, select, img')) continue;
+    const text = clean(li.textContent)?.replace(/[.;,]$/, '');
+    if (text && text.length >= 12 && text.length <= 160) out.add(text);
+  }
+  return [...out];
 }
 
 interface LdResult extends Partial<ExtractedJob> {
@@ -660,6 +677,8 @@ export function extractFromDocument(doc: Document, pageUrl: string): ExtractedJo
     schedule: ld.schedule,
   });
   if (notes) result.notes = notes;
+  const bullets = bulletPoints(doc);
+  if (bullets.length) result.bullets = bullets;
 
   const locationHints = [
     ...new Set(hints.map((h) => h.trim()).filter((h) => h && h.length <= 160)),

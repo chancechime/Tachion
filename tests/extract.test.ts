@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bulletPoints,
   cityFromLocationText,
   companyFromAtsUrl,
   detectWorkType,
@@ -149,4 +150,16 @@ describe('companyFromAtsUrl', () => {
     expect(companyFromAtsUrl(new URL('https://careers.icims.com/jobs/1'))).toBeUndefined();
     expect(companyFromAtsUrl(new URL('https://jobs.lever.co/'))).toBeUndefined();
   });
+});
+
+it('bulletPoints keeps the posting’s own points, not menus, links or controls', () => {
+  const doc = new DOMParser().parseFromString(
+    `<nav><ul><li>Products and services</li></ul></nav>
+     <ul><li><a href="/x">Another job you might like</a></li><li>Short</li>
+     <li>3+ years of <b>SQL</b>\n and Python.</li><li>3+ years of SQL and Python</li>
+     <li>Benefits we offer <ul><li>Medical, dental and vision</li></ul></li>
+     <li>${'long '.repeat(40)}</li></ul>`,
+    'text/html',
+  );
+  expect(bulletPoints(doc)).toEqual(['3+ years of SQL and Python', 'Medical, dental and vision']);
 });

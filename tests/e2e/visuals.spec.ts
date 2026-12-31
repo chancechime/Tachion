@@ -59,7 +59,8 @@ test('Salary: a pay bar for yearly dollars, plain text for anything else', async
   await form.getByLabel('Salary').fill('95000');
   await notes.fill('Pay: $95k–$120k');
   await expect(salary.getByRole('img', { name: '$95,000 to $120,000 a year' })).toBeVisible();
-  await expect(salary).toContainText('$95k to $120k');
+  await expect(form.getByLabel('Posting’s lowest pay')).toHaveValue('$95,000');
+  await expect(form.getByLabel('Posting’s highest pay')).toHaveValue('$120,000');
   await expect(salary).toContainText('$75k');
   // A narrow range is a bar too, not a dot.
   await form.getByLabel('Salary').fill('72000');
@@ -109,7 +110,7 @@ test('Salary: the amount is the headline, and a click anywhere on the tile edits
     await expect(amount).toHaveValue('$105,000');
 
     if (size !== 'half') {
-      await expect(salary).toContainText('$95k to $120k');
+      await expect(form.getByLabel('Posting’s highest pay')).toHaveValue('$120,000');
       const mark = salary.locator('.pay-mark');
       await expect(mark).toHaveAttribute('style', /left: 60%/);
       await amount.fill('180000');

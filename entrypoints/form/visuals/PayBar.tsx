@@ -1,6 +1,4 @@
-import { payBar, shortMoney, type PayRange } from '@/lib/visuals';
-
-const dollars = (n: number) => `$${n.toLocaleString('en-US')}`;
+import { dollars, payBar, shortMoney, type PayRange } from '@/lib/visuals';
 
 /**
  * Where the posting's pay sits between round amounts just outside it, with a mark at the amount you save.

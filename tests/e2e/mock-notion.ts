@@ -321,6 +321,18 @@ export function startMockNotion(port: number): Promise<MockNotion> {
         res.end(PLAIN_JOB);
         return;
       }
+      // A posting with bullet points, beside a menu that isn't part of it.
+      if (req.method === 'GET' && url.startsWith('/job-bullets')) {
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end(
+          jobPage.replace(
+            '</body>',
+            `<nav><ul><li>Experienced hires start here</li></ul></nav><ul>
+             <li>3+ years of experience with SQL and Python.</li>
+             <li>Comfortable presenting to executives</li></ul></body>`,
+          ),
+        );
+      }
       if (req.method === 'GET' && url.startsWith('/job')) {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(jobPage);

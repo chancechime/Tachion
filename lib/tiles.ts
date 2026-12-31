@@ -10,7 +10,7 @@ import { addDays } from './dates';
 import type { FormValues } from './map';
 import { closestOptions, optionKey, type NormalizedSchema } from './schema';
 import { move } from './sortable';
-import { payRange, type PayRange } from './visuals';
+import { payRange, writePay, type PayRange } from './visuals';
 
 /** How much room a field takes in the form: half a row, the full row, or the full row and more. */
 export type TileSize = 'half' | 'full' | 'tall';
@@ -170,6 +170,14 @@ export function payFacts(notes: string): { range: PayRange | null; pay?: string;
     ...(pay && { pay }),
     chips: [benefits, schedule].filter((t) => t !== undefined),
   };
+}
+
+/** Changes the yearly amounts in the notes' Pay line. */
+export function editPay(notes: string, range: PayRange): string {
+  return notes.replace(
+    /^([^\S\n]*pay:\s*)(.*\S)/im,
+    (_line, label: string, pay: string) => label + writePay(pay, range),
+  );
 }
 
 /** Replaces the first line of the notes (all a one-line Notes tile shows) and keeps the rest. */

@@ -1020,6 +1020,51 @@ a.button {
   font-weight: 400;
 }
 
+/* The posting's amounts read as text until you point at them. */
+.fields > .field .pay-range input {
+  field-sizing: content;
+  width: auto;
+  min-width: 26px;
+  padding: 0;
+  border-bottom: 1px dashed var(--border-strong);
+  font-size: 12px;
+  cursor: text;
+}
+
+.fields > .field .pay-range input:is(:hover, :focus) {
+  border-bottom: 1px solid var(--accent);
+}
+
+.note-suggestion {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.note-suggestion span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-suggestion kbd {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+
 /* The amount you save, on the posting's range. The outline keeps it visible on either color. */
 .pay-mark {
   position: absolute;

@@ -9,6 +9,7 @@ import {
   shortMoney,
   stageTrack,
   tierBars,
+  writePay,
 } from '@/lib/visuals';
 
 describe('payRange', () => {
@@ -43,6 +44,30 @@ describe('payRange', () => {
     '',
   ])('no yearly dollars in "%s"', (text) => {
     expect(payRange(text)).toBeNull();
+  });
+});
+
+describe('writePay', () => {
+  const to = { min: 100000, max: 130000 };
+  it.each([
+    ['$95k-$120k', '$100,000-$130,000'],
+    ['$95,000–$120,000/year, plus bonus', '$100,000–$130,000/year, plus bonus'],
+    ['$95,000/year - $120,000/year', '$100,000/year - $130,000/year'],
+    ['between $95,000 and $120,000', 'between $100,000 and $130,000'],
+    ['$95-120k', '$100,000-$130,000'],
+    ['95k to 120k USD', '$100,000 to $130,000 USD'],
+    ['$95,000/year', '$100,000–$130,000/year'],
+    ['$95,000 and a $5,000 bonus', '$100,000–$130,000 and a $5,000 bonus'],
+    ['$24–$28/hour', '$24–$28/hour'],
+  ])('%s', (text, out) => {
+    expect(writePay(text, to)).toBe(out);
+    if (out.includes('100,000')) expect(payRange(out)).toEqual(to);
+  });
+
+  it('writes one amount when both are the same', () => {
+    const one = { min: 100000, max: 100000 };
+    expect(writePay('$95k–$120k/year', one)).toBe('$100,000/year');
+    expect(writePay('between $95,000 and $120,000 a year', one)).toBe('$100,000 a year');
   });
 });
 

@@ -132,9 +132,10 @@ test('sizes from settings shape the form', async () => {
   ]);
   await expect(form.getByRole('combobox', { name: 'Stage' })).toHaveCount(0);
 
-  // Salary shows the Pay line from Notes, read only.
+  // Salary shows the Pay line from Notes.
   await form.getByLabel('Notes').fill('Pay: $70k–$90k\nBenefits: medical\nGood team');
-  await expect(field(form, 'Salary')).toContainText('$70k to $90k');
+  await expect(form.getByLabel('Posting’s lowest pay')).toHaveValue('$70,000');
+  await expect(form.getByLabel('Posting’s highest pay')).toHaveValue('$90,000');
   await expect(field(form, 'Salary')).toContainText('medical');
 
   // Role offers the closest saved roles; picking one replaces the role and moves Base along.
