@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { AppliedSettings } from '@/components/AppliedSettings';
 import { ContactsPicker } from '@/components/ContactsPicker';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { SortableList } from '@/components/Sortable';
@@ -379,6 +380,7 @@ export function App() {
             </span>
           </span>
         </label>
+        <AppliedSettings settings={settings} onChange={(patch) => void update(patch)} />
       </section>
 
       <section>

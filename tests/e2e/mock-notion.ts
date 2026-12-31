@@ -20,6 +20,10 @@ export interface MockNotion {
   claude: ClaudeReply;
   /** Bodies and API keys of the requests the extension sent to /v1/messages. */
   claudeRequests: { apiKey: string; body: { model?: string; messages?: unknown[] } }[];
+  /** IDs of pages moved to the trash (PATCH /v1/pages). */
+  archived: string[];
+  /** True: the duplicate check (query) answers 500. */
+  failQuery: boolean;
   /** Databases Tachion created through POST /v1/databases (title + properties). */
   databases: { title: string; properties: Record<string, Record<string, unknown>> }[];
   /** False: /v1/search finds nothing, as before anything is shared with the integration. */
@@ -33,6 +37,60 @@ const PLAIN_JOB = `<!doctype html><html><head><title>Open role</title></head><bo
 <p>Contoso is hiring a Product Manager in Seattle. This role is remote-friendly.</p>
 <p>Pay: $120,000 - $140,000 per year. Benefits: medical, 401(k). Must-haves: 2+ years in product.</p>
 </body></html>`;
+
+const APPLY_JOB = `<title>Data Analyst | Wingtip</title>
+<script type="application/ld+json">{ "@context": "https://schema.org", "@type": "JobPosting", "title": "Data Analyst",
+"hiringOrganization": { "@type": "Organization", "name": "Wingtip" },
+"jobLocation": { "@type": "Place", "address": { "addressLocality": "Austin", "addressRegion": "TX" } } }</script>`;
+
+/**
+ * Stand-ins for the three sites' postings and confirmations, under /job-greenhouse, /job-lever
+ * and /job-ashby (see E2E_HOSTS in lib/applied.ts). Markup follows the live pages; every
+ * posting also says "thank you for applying", which must never count.
+ */
+function applyPage(url: string): string | null {
+  const [path = ''] = url.split('?');
+  const page = (head: string, body: string) =>
+    `<!doctype html><html><head>${head}</head><body>${body}</body></html>`;
+  const text =
+    '<h1>Data Analyst</h1><p>Thank you for applying at Wingtip. Application submitted!</p>';
+  const greenhouse =
+    '<div class="confirmation"><h1>Thank you for applying.</h1><p>Your application has been received.</p></div>';
+  // What candidates' own lists look like: the right words, even the right element.
+  if (path === '/job-my-applications')
+    return page('<title>My applications</title>', `<h1>My applications</h1>${greenhouse}`);
+  if (path.startsWith('/job-greenhouse/'))
+    return path.endsWith('/confirmation')
+      ? page('<title>Thank you for applying</title>', greenhouse)
+      : page(
+          APPLY_JOB,
+          // Like the real board: the address changes without a reload, then the page is redrawn.
+          `${text}<button id="submit" onclick="history.pushState(null, '', location.pathname + '/confirmation');
+            setTimeout(() => { document.title = 'Thank you for applying'; document.body.innerHTML = document.getElementById('done').innerHTML; }, 100)">Submit application</button>
+            <template id="done">${greenhouse}</template>`,
+        );
+  if (path.startsWith('/job-lever/')) {
+    const job = path.replace(/\/(apply|thanks)$/, '');
+    if (path.endsWith('/thanks'))
+      return page(
+        '<title>Wingtip - Data Analyst</title>',
+        '<h2>Data Analyst</h2><h3 data-qa="msg-submit-success">Application submitted!</h3>',
+      );
+    if (path.endsWith('/apply'))
+      return page(
+        '<title>Wingtip - Data Analyst</title>',
+        `<form action="${job}/thanks"><button id="submit">Submit application</button></form>`,
+      );
+    return page(APPLY_JOB, `${text}<a id="apply" href="${job}/apply">Apply for this job</a>`);
+  }
+  if (path.startsWith('/job-ashby/'))
+    return page(
+      APPLY_JOB,
+      `${text}<div id="form"><button id="submit" onclick="document.getElementById('form').innerHTML =
+        '<div class=&quot;ashby-application-form-success-container&quot;><div role=&quot;status&quot;>Success</div></div>'">Submit application</button></div>`,
+    );
+  return null;
+}
 
 const SCHEMA = {
   object: 'data_source',
@@ -164,13 +222,14 @@ function withPlainText(props: Record<string, unknown>): Record<string, unknown> 
 export function startMockNotion(port: number): Promise<MockNotion> {
   const created: MockNotion['created'] = [];
   const databases: MockNotion['databases'] = [];
+  const archived: string[] = [];
   /** Data sources by ID: the author's tracker, a foreign one, and any created. */
   const sources: Record<
     string,
     { id: string; title: { plain_text: string }[]; properties: object }
   > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN, 'ds-contacts': CONTACTS };
   const claudeRequests: MockNotion['claudeRequests'] = [];
-  const mock = { claude: { status: 200 } as ClaudeReply, shared: true };
+  const mock = { claude: { status: 200 } as ClaudeReply, shared: true, failQuery: false };
   const jobPage = readFileSync(
     join(import.meta.dirname, '..', 'fixtures', 'job-page.html'),
     'utf8',
@@ -193,14 +252,22 @@ export function startMockNotion(port: number): Promise<MockNotion> {
       if (req.method === 'GET' && url.startsWith('/company')) {
         // A company careers page (served as http://localhost) embedding a posting from the
         // "job site" origin (127.0.0.1), sized to its content like Ashby's embed script does.
-        const job = new URL(url, 'http://x').searchParams.get('job') ?? 'embedded';
+        const params = new URL(url, 'http://x').searchParams;
+        const job = params.get('job') ?? 'embedded';
+        const src = params.get('frame') ?? `/job?id=${job}&embed=js`;
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(`<!doctype html><html><head><title>Careers | Wingtip</title></head>
 <body style="margin:0;font-family:sans-serif">
 <h1>Join Wingtip</h1><div style="height:1200px">Company intro</div>
-<iframe id="ashby_embed_iframe" title="Job Board" src="http://127.0.0.1:${port}/job?id=${job}&embed=js"
+<iframe id="ashby_embed_iframe" title="Job Board" src="http://127.0.0.1:${port}${src}"
   width="100%" height="1600" frameborder="0" scrolling="no"></iframe>
 <div style="height:1500px">Footer</div></body></html>`);
+        return;
+      }
+      const applying = req.method === 'GET' ? applyPage(url) : null;
+      if (applying) {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(applying);
         return;
       }
       if (req.method === 'GET' && url.startsWith('/job-plain')) {
@@ -305,13 +372,16 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           : json(404, { object: 'error', status: 404, code: 'object_not_found', message: 'nope' });
       }
       if (req.method === 'POST' && ds?.[2]) {
+        if (mock.failQuery)
+          return json(500, { object: 'error', status: 500, code: 'internal', message: 'Down.' });
         const body = JSON.parse(raw || '{}');
         const conditions: { property: string; url?: { equals?: string } }[] = body.filter?.or ?? [
           body.filter,
         ];
         // Same link in the same database, read from whichever column the filter names.
         const hit = created.findIndex(
-          (p) =>
+          (p, i) =>
+            !archived.includes(`page-${i + 1}`) &&
             (p.parent as { data_source_id?: string }).data_source_id === ds[1] &&
             conditions.some(
               (c) =>
@@ -342,6 +412,11 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           created_time: new Date().toISOString(),
         });
       }
+      const patched = url.match(/^\/v1\/pages\/([\w-]+)$/);
+      if (req.method === 'PATCH' && patched) {
+        if (JSON.parse(raw || '{}').in_trash === true) archived.push(patched[1]!);
+        return json(200, { object: 'page', id: patched[1] });
+      }
       json(404, {
         object: 'error',
         status: 404,
@@ -356,6 +431,7 @@ export function startMockNotion(port: number): Promise<MockNotion> {
       resolve({
         server,
         created,
+        archived,
         databases,
         claudeRequests,
         get claude() {
@@ -363,6 +439,12 @@ export function startMockNotion(port: number): Promise<MockNotion> {
         },
         set claude(reply: ClaudeReply) {
           mock.claude = reply;
+        },
+        get failQuery() {
+          return mock.failQuery;
+        },
+        set failQuery(v: boolean) {
+          mock.failQuery = v;
         },
         get shared() {
           return mock.shared;

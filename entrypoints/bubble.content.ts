@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { watchApplied } from '@/lib/applied-watch';
 import { extractFromDocument } from '@/lib/extract';
 import { isEmbeddedPosting, isJobSiteOrigin, jobSiteFor, JOB_SITE_MATCHES } from '@/lib/sites';
 import { BRAND, GLYPH_SVG } from '@/lib/brand';
@@ -63,10 +64,19 @@ export default defineContentScript({
     // Inside an embed: the on-screen part of this frame (null when scrolled out of view).
     let area: Area | null = null;
 
+    const applied = watchApplied(ctx, ui.root, {
+      openForm: () => ui.onOpen(),
+      logged: (done) => {
+        loggedHref = done ? location.href : '';
+        update();
+      },
+    });
+
     const update = () => {
       const show =
         enabled && isJobPage() && dismissedHref !== location.href && (!framed || area !== null);
       ui.setBubbleVisible(show && !ui.panelOpen());
+      applied.layout({ bubble: show, panel: ui.panelOpen() });
       ui.setLogged(loggedHref === location.href);
     };
 
@@ -85,6 +95,7 @@ export default defineContentScript({
       const kind = (e.data as { tachion?: string } | null)?.tachion;
       if (kind === 'close') ui.closePanel();
       if (kind === 'saved') {
+        applied.formSaved();
         loggedHref = location.href;
         update();
       }
@@ -103,6 +114,7 @@ export default defineContentScript({
       const stop = watchVisibleArea(ui.root, (a) => {
         area = a;
         ui.place(a);
+        if (a) applied.place(a);
         update();
       });
       ctx.onInvalidated(stop);
