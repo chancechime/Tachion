@@ -40,8 +40,8 @@ The details behind each part of the form. For setup, see the [README](../README.
 
 ## Brand
 
-- **Mark:** a blue circle with a white **T** and a yellow dot, a note just jotted down. The same mark is the toolbar icon, the circle on job pages, and the form and options headers.
-- **Colors:** blue `#2f5bd3` (deep `#1f3f9e`, soft `#e8eefc`), jot yellow `#ffcf4a`. On blue backgrounds the mark flips to a white circle with a blue T.
+- **Mark:** a blue briefcase with a **T** on its white front and a yellow dot, a note just jotted down. Below 24px (toolbar, form header) a simpler drawing without the dot is used. The same mark is the toolbar icon, the circle on job pages, and the form, options and setup headers.
+- **Colors:** blue `#2f5bd3` (deep `#1f3f9e`, soft `#e8eefc`), jot yellow `#ffcf4a`. On blue backgrounds the briefcase has a white front and a pale blue side (`#b9cbf8`).
 - **Theme:** follows the device's light or dark mode; there is no setting. Light is white with orange accents (`#c94a0c`), dark is black with blue accents (`#5b8cff`). Tokens live at the top of `entrypoints/form/form.css` (the options page imports them); the in-page panel frame in `entrypoints/bubble.content.ts` matches.
 - **Voice:** quick noting. "Quick-note every job application to Notion, right from the posting."
 - **Files:** source in `lib/brand.ts`. `npm run assets` writes `public/icon/{16,32,48,128}.png` (the 16px one is redrawn to sit on whole pixels) and `assets/store/` (440×280 promo tile, 1400×560 marquee, 1280×800 screenshot, for a Chrome Web Store listing if you ever publish).
