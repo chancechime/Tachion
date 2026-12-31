@@ -108,6 +108,7 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   // The first save of the day is counted and cheered.
   await expect(form.getByRole('heading', { name: 'First one today. Nice start!' })).toBeVisible();
   await expect(form.getByText('Saved to Notion')).toBeVisible();
+  await expect(form.getByText('1 application in all')).toBeVisible();
   await expect(form.getByRole('link', { name: 'Open in Notion' })).toHaveAttribute(
     'href',
     'https://www.notion.so/page-1',
@@ -140,6 +141,10 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   expect(mock.created).toHaveLength(1);
   // The header shows today's count; the unconfirmed duplicate didn't add to it.
   await expect(again.locator('.today-chip')).toHaveText('1 today');
+  await expect(again.locator('.today-chip')).toHaveAttribute(
+    'title',
+    '1 application logged today, 1 in all',
+  );
 });
 
 test('keeps unsaved edits when the popup closes and restores them on reopen', async () => {

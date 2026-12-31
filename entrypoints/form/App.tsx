@@ -13,7 +13,7 @@ import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
-import { cheer, countToday } from '@/lib/counter';
+import { cheer, countToday, todayTitle, totalLine } from '@/lib/counter';
 import { today } from '@/lib/dates';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
@@ -107,13 +107,17 @@ function formatDate(iso?: string): string {
   });
 }
 
-/** Applications logged today (local date). Follows saves from any form; `refresh` re-reads now. */
-function useTodayCount(): [number, () => Promise<number>] {
-  const [count, setCount] = useState(0);
+interface Counts {
+  today: number;
+  total: number;
+}
+
+/** Applications logged today (local date) and in all. Follows saves from any form; `refresh` re-reads now. */
+function useCounts(): [Counts, () => Promise<void>] {
+  const [counts, setCounts] = useState<Counts>({ today: 0, total: 0 });
   const refresh = useCallback(async () => {
-    const n = countToday(await getTally(), today());
-    setCount(n);
-    return n;
+    const t = await getTally();
+    setCounts({ today: countToday(t, today()), total: t.total });
   }, []);
   useEffect(() => {
     void refresh().catch(() => {});
@@ -123,7 +127,7 @@ function useTodayCount(): [number, () => Promise<number>] {
     browser.storage.onChanged.addListener(onChange);
     return () => browser.storage.onChanged.removeListener(onChange);
   }, [refresh]);
-  return [count, refresh];
+  return [counts, refresh];
 }
 
 export function App() {
@@ -141,7 +145,7 @@ export function App() {
   const [contactsDb, setContactsDb] = useState('');
   const [contactJob, setContactJob] = useState<JobRef | null>(null);
   const [restored, setRestored] = useState(false);
-  const [todayCount, refreshTodayCount] = useTodayCount();
+  const [counts, refreshCounts] = useCounts();
   const companyRef = useRef<HTMLInputElement>(null);
   /** Prefilled values; edits are compared against these to decide whether a draft is needed. */
   const initialRef = useRef<FormValues | null>(null);
@@ -435,7 +439,7 @@ export function App() {
       const page = await send({ type: 'create', values, dataSourceId: db?.dataSourceId });
       await deleteDraft(values.link).catch(() => {});
       if (values.base && db) await setLastBase(db.dataSourceId, values.base);
-      await refreshTodayCount().catch(() => 0);
+      await refreshCounts().catch(() => {});
       setSaved(page);
       setPhase('saved');
       notifyPage('saved');
@@ -515,8 +519,8 @@ export function App() {
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
-          <h2>{cheer(todayCount) || 'Saved'}</h2>
-          {todayCount > 0 && <p className="muted small">Saved to Notion</p>}
+          <h2>{cheer(counts.today) || 'Saved'}</h2>
+          {counts.today > 0 && <p className="muted small">Saved to Notion</p>}
           <p>
             {values?.company}
             {values?.roles[0] ? ` · ${values.roles[0].trim()}` : ''}
@@ -524,6 +528,7 @@ export function App() {
           <a className="button primary" href={saved.url} target="_blank" rel="noreferrer">
             Open in Notion
           </a>
+          {counts.total > 0 && <p className="muted small">{totalLine(counts.total)}</p>}
           {contactsDb && (
             <div className="row">
               <button
@@ -890,7 +895,7 @@ export const ViewContext = createContext<{ finding: boolean; toggle: () => void 
 });
 
 export function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNode }) {
-  const [todayCount] = useTodayCount();
+  const [counts] = useCounts();
   const { finding, toggle } = useContext(ViewContext);
   return (
     <div className={`shell mode-${MODE}`}>
@@ -908,9 +913,9 @@ export function Shell({ children, switcher }: { children: ReactNode; switcher?: 
               <span className="brand-sub">{finding ? 'Find jobs' : 'Quick note'}</span>
             </>
           )}
-          {todayCount > 0 && (
-            <span className="today-chip" title="Applications logged today">
-              {todayCount} today
+          {counts.today > 0 && (
+            <span className="today-chip" title={todayTitle(counts.today, counts.total)}>
+              {counts.today} today
             </span>
           )}
         </span>
