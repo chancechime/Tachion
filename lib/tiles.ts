@@ -111,6 +111,13 @@ export function fieldLabel(key: FieldKey, map: FieldMap): string {
   return key === 'base' ? map.base?.trim() || 'Base' : FIELD_BY_KEY[key].label;
 }
 
+/** What an empty tile says: "Add salary". */
+export function addText(key: FieldKey, map: FieldMap): string {
+  if (key === 'role') return 'Add role';
+  // Resume version goes by the column's own name ("CV"), so its capitals stay.
+  return `Add ${key === 'base' ? fieldLabel(key, map) : fieldLabel(key, map).toLowerCase()}`;
+}
+
 /** The Pay, Benefits and Schedule lines of the notes, for the Salary tile. */
 export function notesLines(notes: string): { pay?: string; benefits?: string; schedule?: string } {
   const out: { pay?: string; benefits?: string; schedule?: string } = {};

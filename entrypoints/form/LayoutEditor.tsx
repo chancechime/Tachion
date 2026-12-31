@@ -9,7 +9,9 @@ import {
 } from 'react';
 import {
   DEFAULT_ORDER,
+  fieldColors,
   fieldOptions,
+  isColumnGone,
   locationOptions,
   normalizeOrder,
   shownMap,
@@ -20,6 +22,7 @@ import type { FormValues } from '@/lib/map';
 import type { NormalizedSchema } from '@/lib/schema';
 import type { TrackerDb } from '@/lib/storage';
 import {
+  addText,
   defaultLayout,
   fieldLabel,
   freeColumns,
@@ -119,6 +122,11 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
         ? location.cities
         : fieldOptions(schema, map, key);
   const label = (key: FieldKey) => fieldLabel(key, map);
+  const look = (key: FieldKey) => ({
+    colors: key === 'workType' || key === 'tier' ? undefined : fieldColors(schema, map, key),
+    empty: addText(key, map),
+    gone: isColumnGone(schema, map, key),
+  });
 
   const resize = (key: FieldKey, size: TileSize) => {
     setPicked(key);
@@ -212,6 +220,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                   values={values}
                   label={label(key)}
                   options={optionsFor(key)}
+                  {...look(key)}
                 />
                 <span className="tile-grip">
                   <GripIcon />
@@ -247,6 +256,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                     values={values}
                     label={label(selected)}
                     options={optionsFor(selected)}
+                    {...look(selected)}
                   />
                   <span className="size-name">{SIZE_NAMES[size]}</span>
                 </button>

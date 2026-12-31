@@ -77,7 +77,7 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
   await expect(form.locator('.chip', { hasText: 'IT Specialist' })).toBeVisible();
   await expect(form.locator('.chip', { hasText: 'Austin' })).toBeVisible();
-  await expect(form.getByLabel('Salary')).toHaveValue('$70,000.00');
+  await expect(form.getByLabel('Salary')).toHaveValue('$70,000');
   await expect(form.getByLabel('Source')).toHaveValue('Direct');
   await expect(form.getByLabel('Stage')).toHaveValue('Applied ');
   // "IT Specialist" matches the SUPPORT title rule (lib/base.ts).
@@ -350,7 +350,7 @@ test.describe('Claude suggestions', () => {
       'true',
     );
     // Salary came from the page text before Claude answered, so Claude left it alone.
-    await expect(form.getByLabel('Salary')).toHaveValue('$120,000.00');
+    await expect(form.getByLabel('Salary')).toHaveValue('$120,000');
     await expect(fieldOf(form, 'Salary').getByLabel('Filled by Claude')).toHaveCount(0);
     await expect(form.getByLabel('Base')).toHaveValue('PRODUCT');
     // Claude's notes replace the pay line prefilled from the page (untouched by the user).
@@ -388,7 +388,7 @@ test.describe('Claude suggestions', () => {
     await expect(form.getByRole('status')).toHaveText('Claude didn’t find anything to add.');
     await expect(form.getByLabel('Company', { exact: true })).toHaveValue('Wingtip');
     await expect(form.locator('.chip')).toContainText(['IT Specialist', 'Austin']);
-    await expect(form.getByLabel('Salary')).toHaveValue('$70,000.00');
+    await expect(form.getByLabel('Salary')).toHaveValue('$70,000');
     await expect(form.getByLabel('Notes')).toHaveValue('My own notes');
     await expect(form.getByRole('radio', { name: 'Hybrid' })).toHaveAttribute(
       'aria-checked',

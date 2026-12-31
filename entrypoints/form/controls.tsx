@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { matchOption } from '@/lib/schema';
 import type { TileSize } from '@/lib/tiles';
+import { OptionDot } from './FieldIcon';
 
 /** Who fills fields automatically. One place to change when there's another provider. */
 export const AI_PROVIDER = 'Claude';
@@ -31,6 +32,8 @@ export function Field({
   className,
   wide,
   size,
+  icon,
+  note,
 }: {
   label: string;
   children: ReactNode;
@@ -39,13 +42,18 @@ export function Field({
   /** Takes the whole row (a Half tile without a neighbor does too). */
   wide?: boolean;
   size?: TileSize;
+  icon?: ReactNode;
+  /** Small text at the right end of the label line ("In 7 days"). */
+  note?: string;
 }) {
   const classes = ['field', className, size, wide && 'wide', ai && 'ai'];
   return (
     <div className={classes.filter(Boolean).join(' ')}>
       <span className="label">
+        {icon}
         <span className="label-text">{label}</span>
         {ai && <Sparkle />}
+        {note && <span className="label-note">{note}</span>}
       </span>
       {children}
     </div>
@@ -103,12 +111,18 @@ export function Select({
   value,
   onChange,
   allowNew,
+  colors,
+  empty = '—',
 }: {
   label: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
   allowNew?: boolean;
+  /** Option name -> Notion color, shown as a dot beside the current value. */
+  colors?: Record<string, string>;
+  /** Shown while nothing is chosen. */
+  empty?: string;
 }) {
   const [adding, setAdding] = useState(false);
   const isNew = !!value && !options.includes(value);
@@ -127,23 +141,27 @@ export function Select({
   }
 
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => {
-        if (e.target.value === ADD_NEW) setAdding(true);
-        else onChange(e.target.value);
-      }}
-    >
-      <option value="">—</option>
-      {isNew && <option value={value}>{value.trim()} (new)</option>}
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o.trim()}
-        </option>
-      ))}
-      {allowNew && <option value={ADD_NEW}>Add new…</option>}
-    </select>
+    <div className="select-row">
+      <OptionDot color={colors?.[value]} />
+      <select
+        aria-label={label}
+        className={value ? undefined : 'empty'}
+        value={value}
+        onChange={(e) => {
+          if (e.target.value === ADD_NEW) setAdding(true);
+          else onChange(e.target.value);
+        }}
+      >
+        <option value="">{value ? '—' : empty}</option>
+        {isNew && <option value={value}>{value.trim()} (new)</option>}
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o.trim()}
+          </option>
+        ))}
+        {allowNew && <option value={ADD_NEW}>Add new…</option>}
+      </select>
+    </div>
   );
 }
 
@@ -158,6 +176,7 @@ export function Segmented({
   onChange,
   allowNew,
   wrap,
+  colors,
 }: {
   label: string;
   options: string[];
@@ -166,6 +185,7 @@ export function Segmented({
   allowNew?: boolean;
   /** Buttons keep their own width and run over several lines (Tall tiles). */
   wrap?: boolean;
+  colors?: Record<string, string>;
 }) {
   const [adding, setAdding] = useState(false);
   if (!options.length && !allowNew)
@@ -194,6 +214,7 @@ export function Segmented({
           className={value === o ? 'on' : ''}
           onClick={() => onChange(value === o ? '' : o)}
         >
+          <OptionDot color={colors?.[o]} />
           {o.trim()}
           {isNew && o === value && ' (new)'}
         </button>

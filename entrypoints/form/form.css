@@ -8,6 +8,17 @@
   --surface: #ffffff;
   --field: #ffffff;
   --tile: #f3f3f3;
+  --tile-hover: #ebebeb;
+  /* The option colors Notion uses, dark enough to see as 9px dots on a tile. */
+  --notion-gray: #82807b;
+  --notion-brown: #9f6b53;
+  --notion-orange: #cc6b14;
+  --notion-yellow: #b08114;
+  --notion-green: #3f8062;
+  --notion-blue: #337ea9;
+  --notion-purple: #9065b0;
+  --notion-pink: #c14c8a;
+  --notion-red: #d44c47;
   --border: #e3e3e3;
   --border-strong: #bdbdbd;
   --text: #111111;
@@ -42,6 +53,16 @@
     --surface: #000000;
     --field: #000000;
     --tile: #1c1c1c;
+    --tile-hover: #262626;
+    --notion-gray: #9b9b9b;
+    --notion-brown: #ba856f;
+    --notion-orange: #d9883a;
+    --notion-yellow: #ca984d;
+    --notion-green: #529e72;
+    --notion-blue: #5e9fd8;
+    --notion-purple: #a97fd0;
+    --notion-pink: #d15796;
+    --notion-red: #df5452;
     --border: #2a2a2a;
     --border-strong: #4a4a4a;
     --text: #f2f2f2;
@@ -202,6 +223,79 @@ form > * {
   font-size: 12px;
   font-weight: 550;
   color: var(--muted);
+}
+
+.field-icon {
+  flex-shrink: 0;
+  margin-right: 5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.label-note {
+  margin-left: auto;
+  padding-left: 6px;
+  white-space: nowrap;
+  font-weight: 450;
+}
+
+/* An option's color in Notion. Its name is always beside it. */
+.dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.dot-gray {
+  background: var(--notion-gray);
+}
+
+.dot-brown {
+  background: var(--notion-brown);
+}
+
+.dot-orange {
+  background: var(--notion-orange);
+}
+
+.dot-yellow {
+  background: var(--notion-yellow);
+}
+
+.dot-green {
+  background: var(--notion-green);
+}
+
+.dot-blue {
+  background: var(--notion-blue);
+}
+
+.dot-purple {
+  background: var(--notion-purple);
+}
+
+.dot-pink {
+  background: var(--notion-pink);
+}
+
+.dot-red {
+  background: var(--notion-red);
+}
+
+.select-row {
+  display: flex;
+  align-items: center;
+}
+
+.gone .label,
+.gone .field-icon {
+  color: var(--warn);
 }
 
 .row {
@@ -666,8 +760,36 @@ a.button {
   padding: 8px 12px;
   border-radius: 14px;
   background: var(--tile);
-  /* Chrome sets extension pages' body to 75%, which would leave controls under 10px. */
   font-size: 13px;
+}
+
+@media (hover: hover) {
+  .fields > .field:hover,
+  .tile:hover {
+    background: var(--tile-hover);
+  }
+}
+
+/* The value is what you read first. Notes at Tall are running text, so they stay small. */
+.fields > .field :is(input, select, .chip) {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fields > .field input::placeholder {
+  font-weight: 400;
+}
+
+.fields > .field select.empty {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.fields > .field select option {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
 }
 
 .fields > .field:has(input:focus, select:focus, textarea:focus) {
@@ -687,9 +809,9 @@ a.button {
 }
 
 /* The arrow stays at the edge; the text lines up with the label. */
-.fields > .field > select {
-  width: calc(100% + 4px);
-  margin-left: -4px;
+.fields > .field .select-row > select {
+  flex: 1;
+  margin: 0 0 0 -4px;
   padding: 3px 0;
 }
 
@@ -725,6 +847,17 @@ a.button {
   left: -12px;
   right: -12px;
   top: calc(100% + 9px);
+}
+
+/* In a tile the value is plain text; only a new one keeps its outline. */
+.fields .chip {
+  padding-left: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.fields .chip-new {
+  padding-left: 7px;
 }
 
 .fields .chip-new,
@@ -874,6 +1007,7 @@ form:has(> .layout-editor) {
   border-radius: 14px;
   background: var(--tile);
   color: var(--text);
+  font-size: 13px;
   text-align: left;
   cursor: grab;
   user-select: none;
@@ -983,8 +1117,18 @@ form:has(> .layout-editor) {
   flex-shrink: 0;
 }
 
-.tile-preview .label {
-  display: block;
+.tile .preview-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tile .preview-value.muted {
+  font-weight: 400;
+}
+
+.tile .tall.notes .preview-value {
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .tile-preview.full .preview-value {
@@ -992,7 +1136,7 @@ form:has(> .layout-editor) {
   max-width: 100%;
 }
 
-.tile-preview .label,
+.tile-preview .label-text,
 .preview-value,
 .preview-line {
   overflow: hidden;

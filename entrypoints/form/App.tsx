@@ -22,7 +22,9 @@ import { buildInitialValues, reconcile } from '@/lib/prefill';
 import { normalizeLink } from '@/lib/url';
 import {
   FIELD_BY_KEY,
+  fieldColors,
   fieldOptions,
+  isColumnGone,
   locationOptions,
   mapProblems,
   resolveMap,
@@ -31,6 +33,7 @@ import {
   type FieldMap,
 } from '@/lib/fields';
 import {
+  addText,
   choiceStyle,
   editFirstLine,
   fieldLabel,
@@ -57,6 +60,7 @@ import {
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
+import { FieldIcon, WarningIcon } from './FieldIcon';
 import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
 import { StageUpdate } from './StageUpdate';
 import { TileExtras } from './TileExtras';
@@ -673,9 +677,11 @@ export function App() {
       value: values[key],
       onChange: (v: string) => set(key, v),
       allowNew,
+      // Tier draws bars and work type icons instead.
+      colors: key === 'workType' || key === 'tier' ? undefined : fieldColors(schema, map, key),
     };
     return choiceStyle(key, size, options.length) === 'dropdown' ? (
-      <Select {...props} />
+      <Select {...props} empty={addText(key, map)} />
     ) : (
       <Segmented {...props} wrap={size === 'tall'} />
     );
@@ -683,7 +689,27 @@ export function App() {
 
   const fieldFor = (key: FieldKey): ReactNode => {
     const size = sizeOf(key, db?.sizes);
-    const tile = { size, wide: fullRow.has(key) };
+    const gone = isColumnGone(schema, map, key);
+    const tile = {
+      size,
+      wide: fullRow.has(key),
+      icon: gone ? <WarningIcon /> : <FieldIcon fieldKey={key} />,
+    };
+    if (gone)
+      return (
+        <Field key={key} label={fieldLabel(key, map)} className="gone" {...tile}>
+          <span>
+            Column is gone.{' '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => void browser.runtime.openOptionsPage()}
+            >
+              Fix in options
+            </button>
+          </span>
+        </Field>
+      );
     const extras = { fieldKey: key, size, values };
     switch (key) {
       case 'role':
@@ -695,7 +721,7 @@ export function App() {
               value={values.roles}
               multiple={false}
               onChange={setRoles}
-              placeholder="Type to search roles"
+              placeholder={addText('role', map)}
               isNew={isText('role') ? undefined : isNewRole}
             />
             <TileExtras {...extras} options={roleOptions} onPick={(v) => setRoles([v])} />
@@ -715,7 +741,7 @@ export function App() {
               options={loc.cities}
               value={values.cities}
               onChange={(v) => set('cities', v)}
-              placeholder="Type to search cities"
+              placeholder={values.cities.length ? 'Add another' : addText('city', map)}
               isNew={isText('city') ? undefined : isNewCity}
             />
             {/* Suggestions resemble the last city, so picking one replaces it. */}
@@ -745,7 +771,7 @@ export function App() {
             <input
               aria-label="Salary"
               inputMode="decimal"
-              placeholder="$"
+              placeholder={addText('salary', map)}
               value={values.salary}
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
@@ -778,6 +804,7 @@ export function App() {
           <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               aria-label={FIELD_BY_KEY[key].label}
+              placeholder={addText(key, map)}
               value={values[key]}
               onChange={(e) => set(key, e.target.value)}
             />
@@ -790,12 +817,14 @@ export function App() {
               <textarea
                 aria-label="Notes"
                 rows={3}
+                placeholder={addText('notes', map)}
                 value={values.notes}
                 onChange={(e) => set('notes', e.target.value)}
               />
             ) : (
               <input
                 aria-label="Notes"
+                placeholder={addText('notes', map)}
                 value={values.notes.split('\n')[0]}
                 onChange={(e) => set('notes', editFirstLine(values.notes, e.target.value))}
               />

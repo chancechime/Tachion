@@ -1,6 +1,7 @@
 import { today } from '@/lib/dates';
 import type { FieldKey } from '@/lib/fields';
 import type { FormValues } from '@/lib/map';
+import { FieldIcon, OptionDot, WarningIcon } from './FieldIcon';
 import { CHOICE_FIELDS, choiceStyle, tileExtras, type TileSize } from '@/lib/tiles';
 
 /** A field's value as text; '' when it's empty. */
@@ -36,6 +37,9 @@ export function TilePreview({
   values,
   label,
   options,
+  colors,
+  empty,
+  gone,
 }: {
   fieldKey: FieldKey;
   size: TileSize;
@@ -43,6 +47,12 @@ export function TilePreview({
   label: string;
   /** Options of the field's column. */
   options: string[];
+  /** Option name -> Notion color. */
+  colors?: Record<string, string>;
+  /** Shown without a value ("Add salary"). */
+  empty: string;
+  /** The field's column isn't in Notion any more. */
+  gone?: boolean;
 }) {
   const text = valueText(fieldKey, values);
   const { lines, picks } = tileExtras(fieldKey, size, values, options, today());
@@ -50,13 +60,31 @@ export function TilePreview({
   const buttons = isChoice && choiceStyle(fieldKey, size, options.length) === 'buttons';
   const shown = text && !options.some((o) => o.trim() === text) ? [...options, text] : options;
 
+  const dot = (option: string) => (
+    <OptionDot color={colors?.[options.find((o) => o.trim() === option.trim()) ?? '']} />
+  );
+  const heading = (
+    <span className="label">
+      {gone ? <WarningIcon /> : <FieldIcon fieldKey={fieldKey} />}
+      <span className="label-text">{label}</span>
+    </span>
+  );
+  if (gone)
+    return (
+      <span className={`tile-preview ${size} gone`}>
+        {heading}
+        <span>Column is gone</span>
+      </span>
+    );
+
   return (
-    <span className={`tile-preview ${size}`}>
-      <span className="label">{label}</span>
+    <span className={`tile-preview ${size} ${fieldKey}`}>
+      {heading}
       {buttons && shown.length > 0 ? (
         <span className="preview-row">
           {shown.map((o) => (
             <span key={o} className={`preview-option${o.trim() === text ? ' on' : ''}`}>
+              {dot(o)}
               {o.trim()}
             </span>
           ))}
@@ -65,7 +93,8 @@ export function TilePreview({
         <span className="preview-body">
           <span className={`preview-value${isChoice ? ' dropdown' : ''}${text ? '' : ' muted'}`}>
             {/* Only a Tall Notes tile shows more than the first line. */}
-            {(size === 'tall' ? text : text.split('\n')[0]) || 'Empty'}
+            {isChoice && dot(text)}
+            {(size === 'tall' ? text : text.split('\n')[0]) || empty}
           </span>
           {lines.map((l) => (
             <span key={l.name} className="preview-line">
