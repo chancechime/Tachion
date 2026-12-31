@@ -6,33 +6,21 @@ The details behind each part of the form. For setup, see the [README](../README.
 - **Layout:** each field below the company is a tile: **Half**, **Full row** or **Tall**. A new database starts with Role, Work type, City, Tier, Salary and Stage at Full row, Notes and Follow-up at Tall, and the rest at Half. Databases added before tiles had visuals keep the sizes they had; their form offers **Try the visual layout** once, which only changes sizes and can be undone. **Edit layout** swaps the fields for read-only tiles, so arranging can't change a value. Changes are stored as you make them, separately for each database, and never touch Notion; picking another column changes where the next save writes. Only free columns of a type the field accepts are offered; only Work type and City may share one. Values are then matched to the new column's options, as when you switch databases. Company stays on top. A Half tile with no neighbor shows its true size while editing and fills the row afterwards, still with its Half content. **Reset layout** restores order, sizes and hidden fields, and keeps the column matches. After Reset or **Hide**, **Undo** is there for 5 seconds (longer while the pointer or keyboard focus is on it), also with ⌘Z / Ctrl+Z. The options page edits the same order, matches and hidden fields as a list.
 - **What each size shows:** every value can be edited at every size.
 
-  | Field            | Half                         | Full row                              | Tall                                                              |
-  | ---------------- | ---------------------------- | ------------------------------------- | ----------------------------------------------------------------- |
-  | Salary           | Amount                       | Amount and pay bar                    | Pay range in large text, bar, benefits and schedule, saved amount |
-  | Stage            | Dropdown with Notion's color | Track of steps                        | Track, and every stage as a button                                |
-  | Follow-up        | Date and how soon            | Date, how soon and weekday            | How soon in large text, the next two weeks, date, quick picks     |
-  | Date applied     | Date and how long ago        | Date, how long ago and weekday        | Date, Today and Yesterday                                         |
-  | Work type, Tier  | Dropdown                     | Buttons (dropdown above 4 options)    | Buttons for every option; Work type adds the city                 |
-  | Source, Base     | Dropdown                     | Dropdown                              | Buttons for every option                                          |
-  | Role, City       | Value                        | Value, marked when it's new to Notion | The same, and the closest saved options                           |
-  | Notes            | First line                   | First line and how many more          | Pay, benefits and schedule, then the full text                    |
-  | Website, Contact | Value                        | Value                                 | Not offered                                                       |
+  | Field            | Half                         | Full row                              | Tall                                                          |
+  | ---------------- | ---------------------------- | ------------------------------------- | ------------------------------------------------------------- |
+  | Salary           | Amount                       | Amount and pay bar                    | Amount in large text, pay bar, benefits and schedule          |
+  | Stage            | Dropdown with Notion's color | Track of steps                        | Track, and every stage as a button                            |
+  | Follow-up        | Date and how soon            | Date, how soon and weekday            | How soon in large text, the next two weeks, date, quick picks |
+  | Date applied     | Date and how long ago        | Date, how long ago and weekday        | Date, Today and Yesterday                                     |
+  | Work type, Tier  | Dropdown                     | Buttons (dropdown above 4 options)    | Buttons for every option; Work type adds the city             |
+  | Source, Base     | Dropdown                     | Dropdown                              | Buttons for every option                                      |
+  | Role, City       | Value                        | Value, marked when it's new to Notion | The same, and the closest saved options                       |
+  | Notes            | First line                   | First line and how many more          | Pay, benefits and schedule, then the full text                |
+  | Website, Contact | Value                        | Value                                 | Not offered                                                   |
 
-- **Pay bar:** drawn from the Pay line in Notes, from $0 to a round number above the top of the range. One amount is a dot. Hourly, monthly and non-US pay is shown as written, without a bar. The bar never changes the saved Salary.
+- **Pay bar:** drawn from the Pay line in Notes, from $0 to a round number above the top of the range. One amount is a dot. A line marks the amount you're saving and moves as you type. Hourly, monthly and non-US pay is shown as written, without a bar. Only the amount is saved; click anywhere on the tile to change it.
 - **Stage track:** follows the order of the options in Notion. With more than 5 stages it shows Notion's status groups, or the dropdown when there are none. A stage named "Rejected" ends the application: the track turns gray.
 - **Motion:** animations only show what you just changed, and never delay typing or saving. Opening the form animates nothing. The check on the Saved screen draws itself on the 1st, 5th and 10th save of the day. With the system's "Reduce motion" on, nothing slides, grows or draws; short fades stay.
-
-  | Field                  | Half       | Full row                               | Tall                                              |
-  | ---------------------- | ---------- | -------------------------------------- | ------------------------------------------------- |
-  | Role                   | Value      | Value                                  | Value and up to 3 saved roles with similar names  |
-  | Work type, Tier, Stage | Dropdown   | Buttons (a dropdown if over 4 options) | All options as buttons                            |
-  | Source, Resume version | Dropdown   | Dropdown                               | All options as buttons                            |
-  | City                   | Value      | Value                                  | Value and up to 3 saved cities with similar names |
-  | Salary                 | Amount     | Amount and pay range                   | Amount, pay range, benefits, schedule             |
-  | Date applied           | Date       | Date and weekday                       | Date, with Today and Yesterday                    |
-  | Follow-up              | Date       | Date and weekday                       | Date, with 3, 7 and 14 days from today            |
-  | Website, Contact       | Value      | Value                                  | Not offered                                       |
-  | Notes                  | First line | First line                             | Full text                                         |
 
   The pay range, benefits and schedule are read from the `Pay:`, `Benefits:` and `Schedule:` lines in Notes and are display only. Editing Notes at Half or Full row changes its first line and keeps the others.
 

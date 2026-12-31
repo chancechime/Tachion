@@ -72,20 +72,53 @@ test('Salary: a pay bar for yearly dollars, plain text for anything else', async
   await form.close();
 });
 
-test('Salary at Tall: large range and chips; the typed amount still saves', async () => {
-  await setDatabases([db({ sizes: { salary: 'tall' } })]);
-  const form = await openForm('/job?id=pay-tall');
-  await form.getByLabel('Notes').fill('Pay: $95k–$120k\nBenefits: medical\nSchedule: Full-time');
-  const salary = field(form, 'Salary');
-  await expect(salary.locator('.big')).toHaveText('$95k to $120k');
-  await expect(salary.locator('.big')).toHaveCSS('font-size', '26px');
-  await expect(salary.locator('.fact')).toHaveText(['medical', 'Full-time']);
-  await expect(salary).toContainText('Saved amount');
-  await form.getByLabel('Salary').fill('97000');
-  await form.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(form.getByRole('link', { name: 'Open in Notion' })).toBeVisible();
-  expect(env.mock.created.at(-1)!.properties.Salary).toEqual({ number: 97000 });
-  await form.close();
+test('Salary: the amount is the headline, and a click anywhere on the tile edits it', async () => {
+  for (const size of ['half', 'full', 'tall']) {
+    await setDatabases([db({ sizes: { salary: size } })]);
+    const form = await openForm(`/job?id=pay-${size}`);
+    await form.getByLabel('Notes').fill('Pay: $95k–$120k\nBenefits: medical\nSchedule: Full-time');
+    const salary = field(form, 'Salary');
+    const amount = form.getByLabel('Salary');
+    await salary.scrollIntoViewIfNeeded();
+    const box = (await salary.boundingBox())!;
+    const spots = [
+      [0.2, 0.15],
+      [0.5, 0.5],
+      [0.85, 0.6],
+      [0.3, 0.92],
+    ] as const;
+    for (const [i, [x, y]] of spots.entries()) {
+      await amount.blur();
+      await salary.click({ position: { x: box.width * x, y: box.height * y } });
+      await expect(amount, `${size}, spot ${i}`).toBeFocused();
+    }
+    // Outside the amount itself, a click selects it, so typing replaces it.
+    await amount.blur();
+    await salary.locator('.label-text').click();
+    await form.keyboard.type('105000');
+    await expect(amount).toHaveValue('105000');
+    await form.keyboard.press('Tab');
+    await expect(amount).toHaveValue('$105,000');
+
+    if (size !== 'half') {
+      await expect(salary).toContainText('$95k to $120k');
+      const mark = salary.locator('.pay-mark');
+      await expect(mark).toHaveAttribute('style', /left: 70%/);
+      await amount.fill('180000');
+      await expect(mark).toHaveAttribute('style', /left: 90%/);
+      await amount.fill('');
+      await expect(mark).toHaveCount(0);
+    }
+    if (size === 'tall') {
+      await expect(amount).toHaveCSS('font-size', '26px');
+      await expect(salary.locator('.fact')).toHaveText(['medical', 'Full-time']);
+    }
+    await amount.fill('97000');
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(form.getByRole('link', { name: 'Open in Notion' })).toBeVisible();
+    expect(env.mock.created.at(-1)!.properties.Salary).toEqual({ number: 97000 });
+    await form.close();
+  }
 });
 
 test('Stage at Full row is a track to press or use by keyboard', async () => {

@@ -30,7 +30,7 @@ const formCard = `
   <div class="tiles">
     <div class="tile wide"><label>Position/Role</label><span class="chip">Associate Product Manager</span></div>
     <div class="tile wide"><label>Work type</label><div class="seg"><span class="on">Hybrid</span><span>Remote</span><span>On-site</span></div></div>
-    <div class="tile wide"><label>Salary</label><div class="pay"><b>$95k to $110k</b><div class="axis"><i></i></div></div></div>
+    <div class="tile wide"><label>Salary</label><div class="pay"><b>$95,000</b><div class="axis"><i></i></div></div></div>
     <div class="tile wide"><label>Stage</label><div class="track"><span class="done">Not Applied</span><span class="done now">Applied</span><span>Interview</span><span>Offer</span></div></div>
     <div class="tile wide"><label>Notes ${spark}</label>Pay: $95k–$110k · Benefits: medical, 401(k)<br>Schedule: hybrid, 3 days in office</div>
   </div>

@@ -53,6 +53,15 @@ describe('payBar', () => {
     expect(payBar({ min: 140000, max: 200000 }).end).toBe(250000);
     expect(payBar({ min: 95000, max: 95000 })).toEqual({ left: 63.3, width: 0, end: 150000 });
   });
+
+  it('marks your amount, and grows to fit it', () => {
+    const range = { min: 95000, max: 120000 };
+    expect(payBar(range, 105000)).toEqual({ left: 63.3, width: 16.7, end: 150000, mark: 70 });
+    expect(payBar(range, 180000)).toMatchObject({ end: 200000, mark: 90 });
+    // Half typed, hourly or absurd amounts don't move anything.
+    for (const other of [null, 9, 45, 10_000_001])
+      expect(payBar(range, other)).toEqual(payBar(range));
+  });
 });
 
 describe('money text', () => {

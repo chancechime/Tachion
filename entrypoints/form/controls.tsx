@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { matchOption } from '@/lib/schema';
 import type { TileSize } from '@/lib/tiles';
 
@@ -34,6 +34,7 @@ export function Field({
   icon,
   note,
   fieldKey,
+  onClick,
 }: {
   label: string;
   children: ReactNode;
@@ -47,10 +48,11 @@ export function Field({
   note?: string;
   /** The field's key, so motion can match it with its tile. */
   fieldKey?: string;
+  onClick?: (e: MouseEvent<HTMLElement>) => void;
 }) {
   const classes = ['field', className, size, wide && 'wide', ai && 'ai'];
   return (
-    <div className={classes.filter(Boolean).join(' ')} data-field={fieldKey}>
+    <div className={classes.filter(Boolean).join(' ')} data-field={fieldKey} onClick={onClick}>
       <span className="label">
         {icon}
         <span className="label-text">{label}</span>

@@ -1016,6 +1016,26 @@ a.button {
   border-radius: 50%;
 }
 
+.pay-range .muted {
+  font-weight: 400;
+}
+
+/* The amount you save, on the posting's range. The outline keeps it visible on either color. */
+.pay-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--tile);
+}
+
+.field[data-field='salary']:has(> input) {
+  cursor: text;
+}
+
 .pay-ends {
   display: flex;
   justify-content: space-between;
@@ -1039,12 +1059,6 @@ a.button {
   background: var(--surface);
   font-size: 12px;
   overflow-wrap: anywhere;
-}
-
-.saved-label {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .stage-track {
@@ -1464,6 +1478,11 @@ form:has(> .layout-editor) {
   font-weight: 600;
 }
 
+.tile .preview-value.big {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
 .tile .preview-value.muted {
   font-weight: 400;
 }
@@ -1687,8 +1706,14 @@ form:has(> .layout-editor) {
   gap: 2px;
 }
 
-.size-options .pay-ends {
+.size-options :is(.pay-ends, .pay-range .muted) {
   display: none;
+}
+
+.size-options .pay-mark {
+  width: 2px;
+  margin-left: -1px;
+  box-shadow: 0 0 0 1px var(--tile);
 }
 
 /* Steps without their names; the current one is written below. */

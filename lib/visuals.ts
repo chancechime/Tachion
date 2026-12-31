@@ -40,14 +40,22 @@ export function payRange(text: string): PayRange | null {
 
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 
-/** Where the range sits between $0 and `end`, in percent. `width` is 0 for one amount. */
-export function payBar({ min, max }: PayRange): { left: number; width: number; end: number } {
+/**
+ * Where the range sits between $0 and `end`, in percent. `width` is 0 for one amount. `mark` is
+ * where your own yearly amount sits; the bar grows to fit it.
+ */
+export function payBar(
+  { min, max }: PayRange,
+  amount?: number | null,
+): { left: number; width: number; end: number; mark?: number } {
+  const yours = amount && amount >= 1000 && amount <= MAX_PAY ? amount : 0;
   const step = 50_000;
-  const end = Math.max(150_000, (Math.floor(max / step) + 1) * step);
+  const end = Math.max(150_000, (Math.floor(Math.max(max, yours) / step) + 1) * step);
   return {
     left: oneDecimal((min / end) * 100),
     width: oneDecimal(((max - min) / end) * 100),
     end,
+    ...(yours && { mark: oneDecimal((yours / end) * 100) }),
   };
 }
 

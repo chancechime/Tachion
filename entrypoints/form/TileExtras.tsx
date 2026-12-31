@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { FieldKey } from '@/lib/fields';
 import { today } from '@/lib/dates';
-import type { FormValues } from '@/lib/map';
+import { parseSalary, type FormValues } from '@/lib/map';
 import { payFacts, tileExtras, type TileSize } from '@/lib/tiles';
 import { daysFrom, rangeText, relativeDay } from '@/lib/visuals';
 import { play } from './motion';
@@ -22,8 +22,19 @@ export function Facts({ items }: { items: string[] }) {
   );
 }
 
-/** Salary at Full row and Tall: the pay in Notes as a range on a bar, or as it's written. */
-export function PayView({ notes, size }: { notes: string; size: TileSize }) {
+/**
+ * Beside or below the amount at Full row and Tall: the posting's pay (from Notes) as a range on a
+ * bar that also marks the amount, or as it's written.
+ */
+export function PayView({
+  notes,
+  salary,
+  size,
+}: {
+  notes: string;
+  salary: string;
+  size: TileSize;
+}) {
   const { range, pay, chips } = payFacts(notes);
   const tall = size === 'tall';
   if (size === 'half' || (!pay && !(tall && chips.length))) return null;
@@ -32,10 +43,11 @@ export function PayView({ notes, size }: { notes: string; size: TileSize }) {
       {range ? (
         <>
           {/* The bar's name has the amounts for screen readers. */}
-          <span className={tall ? 'big' : 'pay-range'} aria-hidden="true">
+          <span className="pay-range" aria-hidden="true">
+            <span className="muted">Posting </span>
             {rangeText(range)}
           </span>
-          <PayBar range={range} />
+          <PayBar range={range} amount={parseSalary(salary)} />
         </>
       ) : (
         pay && (

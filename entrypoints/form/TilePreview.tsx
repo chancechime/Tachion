@@ -150,19 +150,19 @@ export function TilePreview({
 
   if (fieldKey === 'salary' && size !== 'half') {
     const { range } = payFacts(values.notes);
-    if (mini && range) return frame(<PayView notes={values.notes} size={size} />);
+    const pay = <PayView notes={values.notes} salary={values.salary} size={size} />;
+    if (mini && range && size === 'full') return frame(pay);
     if (size === 'full')
       return frame(
         <span className="preview-body">
           {value(text)}
-          <PayView notes={values.notes} size={size} />
+          {pay}
         </span>,
       );
     return frame(
       <>
-        <PayView notes={values.notes} size={size} />
-        {range && <span className="saved-label">Saved amount</span>}
-        {value(text, range ? '' : 'big')}
+        {value(text, 'big')}
+        {pay}
       </>,
     );
   }

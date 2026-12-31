@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
@@ -867,22 +868,25 @@ export function App() {
           </Field>
         );
       case 'salary': {
-        const range = size === 'half' ? null : payFacts(values.notes).range;
-        const large = size === 'tall' && !range;
+        // The amount is the only part to edit, so a click anywhere on the tile goes to it.
+        const edit = (e: MouseEvent<HTMLElement>) => {
+          const input = e.currentTarget.querySelector('input');
+          if (!input || e.target === input) return;
+          input.focus();
+          input.select();
+        };
         return (
-          <Field key={key} label="Salary" ai={aiFilled.has('salary')} {...tile}>
-            {size === 'tall' && <PayView notes={values.notes} size={size} />}
-            {size === 'tall' && range && <span className="saved-label">Saved amount</span>}
+          <Field key={key} label="Salary" ai={aiFilled.has('salary')} onClick={edit} {...tile}>
             <input
               aria-label="Salary"
-              className={large ? 'big' : undefined}
+              className={size === 'tall' ? 'big' : undefined}
               inputMode="decimal"
               placeholder={addText('salary', map)}
               value={values.salary}
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
-            {size === 'full' && <PayView notes={values.notes} size={size} />}
+            <PayView notes={values.notes} salary={values.salary} size={size} />
           </Field>
         );
       }

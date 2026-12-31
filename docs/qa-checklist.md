@@ -102,7 +102,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] **Reset layout** and **Hide**: Undo works by mouse and with ⌘Z / Ctrl+Z, and leaves after 5 seconds.
 - [ ] Drag a tile and let go, then grab it again before it settles: it follows from where it is, without a jump.
 - [ ] Press **Done** and type at once: nothing gets in the way while the panel leaves.
-- [ ] Salary at Full row and Tall on a posting with a pay range: the bar matches the Pay line in Notes, and changing the amount doesn't change the bar.
+- [ ] Salary at Full row and Tall on a posting with a pay range: the bar matches the Pay line in Notes. Click anywhere on the tile and type: the amount is replaced, and the line on the bar moves to it.
 - [ ] Stage at Full row: click steps, use the arrow keys, and check the stage saved in Notion. Rejected turns the track gray.
 - [ ] VoiceOver: Stage at Full row reads as a group of radio buttons; the pay bar reads as its amounts.
 - [ ] On a touch screen: steps, chips and corners are easy to hit.
