@@ -33,7 +33,7 @@ export interface FieldDef {
   required?: boolean;
   /** Column names that mean this field (compared as lowercase words). */
   synonyms: string[];
-  /** Takes the full row in the form (otherwise half). */
+  /** Takes the full row in the form unless resized (otherwise half; see lib/tiles.ts). */
   wide?: boolean;
 }
 
@@ -319,21 +319,4 @@ export function shownMap(map: FieldMap, hidden: FieldKey[] = []): FieldMap {
   const out: FieldMap = { ...map };
   for (const key of hidden) if (!FIELD_BY_KEY[key]?.required) delete out[key];
   return out;
-}
-
-/**
- * Fields that take the full row in the form: the wide ones, and a half-width field left without
- * a partner beside it (e.g. Salary when Base is ticked off), so no row has an empty half.
- */
-export function fullRowFields(order: FieldKey[]): Set<FieldKey> {
-  const full = new Set<FieldKey>();
-  for (let i = 0; i < order.length; i++) {
-    const key = order[i]!;
-    const next = order[i + 1];
-    if (FIELD_BY_KEY[key].wide) full.add(key);
-    else if (next && !FIELD_BY_KEY[next].wide)
-      i++; // pairs with the next one
-    else full.add(key);
-  }
-  return full;
 }

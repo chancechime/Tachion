@@ -25,13 +25,13 @@ import {
   fieldOptions,
   locationOptions,
   mapProblems,
-  fullRowFields,
   normalizeOrder,
   resolveMap,
   shownMap,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
+import { fullRowFields } from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
 import { findDraft, sameValues } from '@/lib/drafts';
 import {

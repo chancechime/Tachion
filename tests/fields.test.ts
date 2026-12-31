@@ -3,7 +3,6 @@ import {
   autoMap,
   columnsFor,
   DEFAULT_ORDER,
-  fullRowFields,
   locationOptions,
   mapProblems,
   normalizeOrder,
@@ -253,6 +252,7 @@ describe('migrateSettings', () => {
         map: {},
         fieldOrder: DEFAULT_ORDER,
         hidden: [],
+        sizes: {},
         defaultStage: 'Applied ',
         defaultTier: '2 Reachable',
         defaultBase: 'GENERAL',
@@ -287,7 +287,7 @@ describe('resume column under other names', () => {
   });
 });
 
-describe('ticked-off fields and the form layout', () => {
+describe('ticked-off fields', () => {
   it('drops ticked-off fields from the map, never Company or Link', () => {
     const m = shownMap(AUTHOR_MAP, ['base', 'tier', 'company', 'link']);
     expect(m.base).toBeUndefined();
@@ -295,27 +295,5 @@ describe('ticked-off fields and the form layout', () => {
     expect(m.company).toBe('Company ');
     expect(m.link).toBe('Link');
     expect(shownMap(AUTHOR_MAP)).toEqual(AUTHOR_MAP);
-  });
-
-  it('pairs half-width fields; one left alone takes the whole row', () => {
-    // Default order: Source+Stage, Base+Salary, Date applied+Follow-up, Website+Contact.
-    expect([...fullRowFields(DEFAULT_ORDER)].sort()).toEqual(
-      ['city', 'notes', 'role', 'tier', 'workType'].sort(),
-    );
-    // Base ticked off: Salary has no partner before Tier, so it stretches.
-    const noBase = DEFAULT_ORDER.filter((k) => k !== 'base');
-    expect(fullRowFields(noBase).has('salary')).toBe(true);
-    expect(fullRowFields(noBase).has('stage')).toBe(false);
-    // Contact ticked off: Website is last on its row.
-    expect(fullRowFields(DEFAULT_ORDER.filter((k) => k !== 'contact')).has('website')).toBe(true);
-  });
-
-  it('re-pairs after a removal shifts the pairs', () => {
-    // Stage gone: Source pairs with Base, Salary is left before Tier and stretches.
-    const order = DEFAULT_ORDER.filter((k) => k !== 'stage');
-    const full = fullRowFields(order);
-    expect(full.has('source')).toBe(false);
-    expect(full.has('base')).toBe(false);
-    expect(full.has('salary')).toBe(true);
   });
 });

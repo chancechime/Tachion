@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_ORDER } from '@/lib/fields';
+import { closestOptions, type NormalizedSchema } from '@/lib/schema';
+import {
+  choiceStyle,
+  editFirstLine,
+  freeColumns,
+  fullRowFields,
+  loneHalves,
+  moveShown,
+  notesLines,
+  sizeOf,
+  sizesFor,
+} from '@/lib/tiles';
+
+const prop = (type: string, options: string[] = []) => ({ type, options });
+
+describe('tile sizes', () => {
+  it('defaults copy the form as it was before tiles', () => {
+    for (const key of ['role', 'workType', 'city', 'tier'] as const)
+      expect(sizeOf(key)).toBe('full');
+    expect(sizeOf('notes')).toBe('tall');
+    for (const key of ['salary', 'stage', 'source', 'base', 'followUp', 'website'] as const)
+      expect(sizeOf(key)).toBe('half');
+  });
+
+  it('ignores sizes that are unknown or not offered for the field', () => {
+    expect(sizeOf('salary', { salary: 'tall' })).toBe('tall');
+    expect(sizeOf('salary', { salary: 'huge' as never })).toBe('half');
+    expect(sizeOf('website', { website: 'tall' })).toBe('half');
+  });
+
+  it('offers Tall only where there is more to show', () => {
+    expect(sizesFor('website')).toEqual(['half', 'full']);
+    expect(sizesFor('contact')).toEqual(['half', 'full']);
+    expect(sizesFor('salary')).toEqual(['half', 'full', 'tall']);
+  });
+});
+
+describe('fullRowFields', () => {
+  it('pairs half-width fields; one left alone takes the whole row', () => {
+    // Default order: Source+Stage, Base+Salary, Date applied+Follow-up, Website+Contact.
+    expect([...fullRowFields(DEFAULT_ORDER)].sort()).toEqual(
+      ['city', 'notes', 'role', 'tier', 'workType'].sort(),
+    );
+    // Base ticked off: Salary has no partner before Tier, so it stretches.
+    const noBase = DEFAULT_ORDER.filter((k) => k !== 'base');
+    expect(fullRowFields(noBase).has('salary')).toBe(true);
+    expect(fullRowFields(noBase).has('stage')).toBe(false);
+    // Contact ticked off: Website is last on its row.
+    expect(fullRowFields(DEFAULT_ORDER.filter((k) => k !== 'contact')).has('website')).toBe(true);
+  });
+
+  it('re-pairs after a removal shifts the pairs', () => {
+    // Stage gone: Source pairs with Base, Salary is left before Tier and stretches.
+    const order = DEFAULT_ORDER.filter((k) => k !== 'stage');
+    const full = fullRowFields(order);
+    expect(full.has('source')).toBe(false);
+    expect(full.has('base')).toBe(false);
+    expect(full.has('salary')).toBe(true);
+  });
+
+  it('follows the stored sizes and tells a lone Half from a Full row', () => {
+    const sizes = { salary: 'full' } as const;
+    expect([...fullRowFields(['salary', 'stage'], sizes)]).toEqual(['salary', 'stage']);
+    expect([...loneHalves(['salary', 'stage'], sizes)]).toEqual(['stage']);
+    expect(loneHalves(['salary', 'stage']).size).toBe(0);
+  });
+});
+
+describe('moveShown', () => {
+  const order = ['role', 'base', 'salary', 'tier'] as const;
+  const shown = ['role', 'salary', 'tier'] as const;
+
+  it('lands where it was dropped; hidden fields keep their place', () => {
+    expect(moveShown([...order], [...shown], 'tier', 0)).toEqual([
+      'tier',
+      'role',
+      'base',
+      'salary',
+    ]);
+    expect(moveShown([...order], [...shown], 'role', 1)).toEqual([
+      'base',
+      'salary',
+      'role',
+      'tier',
+    ]);
+    expect(moveShown([...order], [...shown], 'role', 2)).toEqual([
+      'base',
+      'salary',
+      'tier',
+      'role',
+    ]);
+  });
+
+  it('changes nothing for the same place, past the ends, or a field not shown', () => {
+    expect(moveShown([...order], [...shown], 'role', 0)).toEqual(order);
+    expect(moveShown([...order], [...shown], 'role', -1)).toEqual(order);
+    expect(moveShown([...order], [...shown], 'tier', 3)).toEqual(order);
+    expect(moveShown([...order], [...shown], 'base', 0)).toEqual(order);
+  });
+});
+
+describe('freeColumns', () => {
+  const schema: NormalizedSchema = {
+    dataSourceId: 'd',
+    title: '',
+    fetchedAt: 0,
+    properties: {
+      Source: prop('select'),
+      Base: prop('select'),
+      Tier: prop('select'),
+      'Location ': prop('multi_select', ['Remote ', 'Austin']),
+      'Position/Role': prop('multi_select'),
+      Salary: prop('number'),
+    },
+  };
+  const map = {
+    source: 'Source',
+    base: 'Base',
+    tier: 'Tier',
+    role: 'Position/Role',
+    workType: 'Location ',
+    city: 'Location ',
+  };
+
+  it('leaves out columns another field uses, and other types', () => {
+    expect(freeColumns('source', map, schema)).toEqual(['Source']);
+    const { base: _gone, ...noBase } = map;
+    expect(freeColumns('source', noBase, schema)).toEqual(['Source', 'Base']);
+    expect(freeColumns('source', map, null)).toEqual([]);
+  });
+
+  it('lets only work type and city share a column, spelled exactly', () => {
+    expect(freeColumns('workType', map, schema)).toContain('Location ');
+    expect(freeColumns('city', map, schema)).toContain('Location ');
+    expect(freeColumns('role', map, schema)).toEqual(['Position/Role']);
+  });
+});
+
+describe('notes', () => {
+  it('reads the Pay, Benefits and Schedule lines', () => {
+    expect(notesLines('Pay: $95k–$120k\nSchedule: Full-time')).toEqual({
+      pay: '$95k–$120k',
+      schedule: 'Full-time',
+    });
+    expect(notesLines('Great team\nbenefits:  medical, 401(k) ')).toEqual({
+      benefits: 'medical, 401(k)',
+    });
+    expect(notesLines('Pay:\nI will pay: later')).toEqual({});
+    expect(notesLines('')).toEqual({});
+  });
+
+  it('edits the first line and keeps the others', () => {
+    expect(editFirstLine('a\nb\nc', 'x')).toBe('x\nb\nc');
+    expect(editFirstLine('', 'x')).toBe('x');
+  });
+});
+
+describe('choiceStyle', () => {
+  it('follows the size table', () => {
+    expect(choiceStyle('stage', 'half', 3)).toBe('dropdown');
+    expect(choiceStyle('stage', 'full', 4)).toBe('buttons');
+    expect(choiceStyle('stage', 'full', 5)).toBe('dropdown');
+    expect(choiceStyle('stage', 'tall', 9)).toBe('buttons');
+    expect(choiceStyle('source', 'full', 3)).toBe('dropdown');
+    expect(choiceStyle('base', 'tall', 5)).toBe('buttons');
+  });
+});
+
+describe('closestOptions', () => {
+  const roles = ['Product Manager', 'Data Analyst', 'Associate Product Manager'];
+
+  it('ranks by shared words, without the current value or unrelated ones', () => {
+    expect(closestOptions(roles, 'Associate Product Manager')).toEqual(['Product Manager']);
+    expect(closestOptions(roles, 'associate  product-manager ')).toEqual(['Product Manager']);
+    expect(closestOptions(roles, 'Senior Product Manager, Associate')).toEqual([
+      'Associate Product Manager',
+      'Product Manager',
+    ]);
+    expect(closestOptions(roles, '')).toEqual([]);
+  });
+
+  it('returns three by default; ties keep the list order', () => {
+    const many = ['Data A', 'Data B', 'Data C', 'Data D'];
+    expect(closestOptions(many, 'Data X')).toEqual(['Data A', 'Data B', 'Data C']);
+    expect(closestOptions(many, 'Data X', 1)).toEqual(['Data A']);
+  });
+});
