@@ -43,6 +43,11 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] A `chrome://` page or the Web Store: the form opens with defaults only, no error.
 - [ ] Network check: DevTools for the service worker shows requests only to `api.notion.com`.
 
+## Keyboard shortcut
+
+- [ ] On a posting, Alt+J (Mac: ⌃⇧J) opens the popup, prefilled; in split mode it opens the split, both built-in and window style.
+- [ ] Options → Display shows the current shortcut; **Change shortcut** opens the browser's shortcuts page. Change it, then clear it, returning to options each time: options shows the new keys, then "No shortcut is set".
+
 ## Phase 2 (Claude)
 
 - [ ] Options: paste the Anthropic key; a wrong key makes **Fill with Claude** show "Anthropic rejected the API key".

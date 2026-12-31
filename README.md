@@ -71,6 +71,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 
 - **Find jobs.** Click the Tachion icon on Google or a new tab, or press **Find jobs** in the form's header. Enter positions and locations (separate several with commas), pick the job sites and how recent, and press **Search Google**. Open a result and log it as usual.
 - **Popup or split.** In options, choose whether the form opens as a popup or beside the posting. Split uses Chrome's built-in Split View when your browser has it, and otherwise moves the window to the left and opens the form on the right.
+- **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts`.
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.

@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import { SHORTCUT_COMMANDS } from './lib/shortcut';
 import { JOB_SITE_MATCHES } from './lib/sites';
 
 /** web_accessible_resources only accepts origin patterns (path must be /*). */
@@ -28,6 +29,7 @@ export default defineConfig({
       default_title: 'Quick note this application',
       default_popup: 'form.html',
     },
+    commands: SHORTCUT_COMMANDS,
     // The job-site circle opens form.html in an iframe; only those sites may embed it.
     web_accessible_resources: [
       {

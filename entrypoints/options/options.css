@@ -141,3 +141,14 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.shortcut p {
+  margin: 0;
+}

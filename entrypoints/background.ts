@@ -81,7 +81,7 @@ export default defineBackground(() => {
 
 async function applyMode(mode?: DisplayMode): Promise<void> {
   const m = mode ?? (await getSettings()).mode;
-  // Empty popup makes action.onClicked fire, which opens the split window.
+  // Empty popup makes action.onClicked fire (icon or keyboard shortcut), which opens the split.
   await browser.action.setPopup({ popup: m === 'split' ? '' : FORM_PATH });
 }
 
