@@ -87,9 +87,9 @@ export const FIELDS: FieldDef[] = [
   },
   {
     key: 'base',
-    // Which resume was sent. People call it Base, Resume, CV, Track…; the form shows the
-    // column's own name. One resume for everything: leave it Not used.
-    label: 'Resume version',
+    // Which resume was sent. People call it Base, Resume, CV, Track…; see fieldLabel for the
+    // name the form shows. One resume for everything: leave it Not used.
+    label: 'Resume',
     types: ['select'],
     synonyms: [
       'base',

@@ -119,7 +119,7 @@ Run it as rarely as you can. Once you fix something because of a held posting, t
 ## How the score works
 
 - It runs the extension's own reader and form code, with your Notion option lists from `tests/eval/options.local.json` if you have that file, else the sample `options.json`.
-- **Resume version.** When no job-title rule matches, the form uses the last version you saved. A saved page can't tell what that was, so `GENERAL` stands in. That guess counts in the main table because the form would show a value there. The report then says how many times it was used, how many of those happened to be right, and the score without it. Record both.
+- **Resume.** When no job-title rule matches, the form uses the last version you saved. A saved page can't tell what that was, so `GENERAL` stands in. That guess counts in the main table because the form would show a value there. The report then says how many times it was used, how many of those happened to be right, and the score without it. Record both.
 - **City.** Your option "Redmond WA" counts as right for "Redmond", because the form reuses it.
 - **Company and role** must match apart from capitals, spaces and hyphens. "Acme" for "Acme Inc." is wrong.
 - **Frames.** For a posting inside a company page, only the frame is scored. The extension also reads the page around it to fill gaps, so it can do slightly better.
@@ -132,15 +132,15 @@ Fill in after a real run. Totals only: no company names, links or misses.
 
 Date: \_\_\_\_ · Commit: \_\_\_\_ · Postings: \_\_\_\_ tune, \_\_\_\_ held
 
-| Field          | Tune: right / blank / wrong | Held: right / blank / wrong |
-| -------------- | --------------------------- | --------------------------- |
-| Company        |                             |                             |
-| Role           |                             |                             |
-| City           |                             |                             |
-| Work type      |                             |                             |
-| Salary         |                             |                             |
-| Resume version |                             |                             |
-| **Overall**    |                             |                             |
+| Field       | Tune: right / blank / wrong | Held: right / blank / wrong |
+| ----------- | --------------------------- | --------------------------- |
+| Company     |                             |                             |
+| Role        |                             |                             |
+| City        |                             |                             |
+| Work type   |                             |                             |
+| Salary      |                             |                             |
+| Resume      |                             |                             |
+| **Overall** |                             |                             |
 
 |                              | Tune | Held |
 | ---------------------------- | ---- | ---- |

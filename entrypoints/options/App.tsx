@@ -260,7 +260,7 @@ export function App() {
       <section>
         <h2>Claude</h2>
         <p className="muted small">
-          Optional. Claude reads the posting to fill in missing fields, suggest a Base and write
+          Optional. Claude reads the posting to fill in missing fields, suggest a resume and write
           Notes. You review everything before saving. Each posting is one small request billed to
           your Anthropic account.
         </p>
@@ -401,8 +401,8 @@ export function App() {
           />
         </label>
         <p className="muted small">
-          Stage, Tier and Base defaults are set per database (Fields, above). Base defaults to the
-          one you used last.
+          Stage, Tier and Resume defaults are set per database (Fields, above). Resume defaults to
+          the one you used last.
         </p>
       </section>
       {savedNote && <div className="toast">{savedNote}</div>}

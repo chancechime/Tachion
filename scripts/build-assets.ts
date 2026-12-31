@@ -50,7 +50,7 @@ label{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b6b66;margi
 .seg{display:flex;gap:2px}.seg span{flex:1;text-align:center;border-radius:5px;padding:4px 0;color:#666}
 .seg .on{background:${BRAND.blueSoft};color:${BRAND.blueDeep};font-weight:600}
 .pay{display:flex;align-items:center;gap:12px}.axis{flex:1;height:8px;border-radius:4px;background:#dcdcdc;position:relative}
-.axis i{position:absolute;left:63.3%;width:10%;top:0;bottom:0;border-radius:4px;background:${BRAND.blue}}
+.axis i{position:absolute;left:40%;width:30%;top:0;bottom:0;border-radius:4px;background:${BRAND.blue}}
 .track{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:11px;color:#6b6b66}
 .track span{position:relative}.track span::before{content:'';display:block;position:relative;z-index:1;width:13px;height:13px;margin:0 auto 3px;border-radius:50%;border:3px solid #a5a5a0;background:#f3f3f3;box-sizing:border-box}
 .track span+span::after{content:'';position:absolute;top:5px;right:50%;width:100%;height:3px;background:#dcdcdc}

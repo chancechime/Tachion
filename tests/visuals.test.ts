@@ -47,19 +47,50 @@ describe('payRange', () => {
 });
 
 describe('payBar', () => {
-  it('runs from $0 to the next $50,000 above the range, at least $150,000', () => {
-    expect(payBar({ min: 95000, max: 120000 })).toEqual({ left: 63.3, width: 16.7, end: 150000 });
-    expect(payBar({ min: 140000, max: 160000 }).end).toBe(200000);
-    expect(payBar({ min: 140000, max: 200000 }).end).toBe(250000);
-    expect(payBar({ min: 95000, max: 95000 })).toEqual({ left: 63.3, width: 0, end: 150000 });
+  it('runs between round amounts just outside the range, so a narrow range is still a bar', () => {
+    expect(payBar({ min: 72000, max: 73000 })).toEqual({
+      start: 70000,
+      end: 75000,
+      left: 40,
+      width: 20,
+    });
+    expect(payBar({ min: 95000, max: 120000 })).toEqual({
+      start: 75000,
+      end: 125000,
+      left: 40,
+      width: 50,
+    });
+    // A range that ends on a round amount still has room on both sides.
+    expect(payBar({ min: 70000, max: 75000 })).toMatchObject({ start: 65000, end: 80000 });
+    expect(payBar({ min: 100000, max: 300000 })).toMatchObject({ start: 0, end: 500000 });
+    expect(payBar({ min: 95000, max: 95000 })).toEqual({
+      start: 90000,
+      end: 100000,
+      left: 50,
+      width: 0,
+    });
+  });
+
+  it('never draws a range as a sliver', () => {
+    for (let min = 20_000; min < 400_000; min += 7_300)
+      for (const span of [500, 1_000, 5_000, 12_000, 40_000, 130_000]) {
+        const { start, end, left, width } = payBar({ min, max: min + span });
+        expect(start).toBeGreaterThanOrEqual(0);
+        expect(left + width).toBeLessThan(100);
+        // Under $1,000 apart is the only narrow case.
+        expect(width, `${min} + ${span} on ${start} to ${end}`).toBeGreaterThanOrEqual(
+          span < 1000 ? 5 : 10,
+        );
+      }
   });
 
   it('marks your amount, and grows to fit it', () => {
     const range = { min: 95000, max: 120000 };
-    expect(payBar(range, 105000)).toEqual({ left: 63.3, width: 16.7, end: 150000, mark: 70 });
-    expect(payBar(range, 180000)).toMatchObject({ end: 200000, mark: 90 });
-    // Half typed, hourly or absurd amounts don't move anything.
-    for (const other of [null, 9, 45, 10_000_001])
+    expect(payBar(range, 105000)).toEqual({ ...payBar(range), mark: 60 });
+    expect(payBar(range, 180000)).toMatchObject({ start: 75000, end: 200000, mark: 84 });
+    expect(payBar(range, 60000)).toMatchObject({ start: 50000, end: 125000 });
+    // Half typed ("10500" on the way to 105000), hourly or absurd amounts don't move anything.
+    for (const other of [null, 9, 45, 10500, 10_000_001])
       expect(payBar(range, other)).toEqual(payBar(range));
   });
 });

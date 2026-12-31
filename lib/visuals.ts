@@ -40,22 +40,30 @@ export function payRange(text: string): PayRange | null {
 
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 
+/** Round distances for the ends of the pay bar. */
+const PAY_STEPS = [5_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 5_000_000];
+
 /**
- * Where the range sits between $0 and `end`, in percent. `width` is 0 for one amount. `mark` is
- * where your own yearly amount sits; the bar grows to fit it.
+ * Where the range sits, in percent, on a bar between the round amounts just outside it: $72k to
+ * $73k is drawn from $70k to $75k. `width` is 0 for one amount. `mark` is where your own yearly
+ * amount sits; the bar grows to fit it.
  */
 export function payBar(
   { min, max }: PayRange,
   amount?: number | null,
-): { left: number; width: number; end: number; mark?: number } {
-  const yours = amount && amount >= 1000 && amount <= MAX_PAY ? amount : 0;
-  const step = 50_000;
-  const end = Math.max(150_000, (Math.floor(Math.max(max, yours) / step) + 1) * step);
+): { start: number; end: number; left: number; width: number; mark?: number } {
+  // Far below the range is an amount still being typed.
+  const yours = amount && amount >= min / 4 && amount <= MAX_PAY ? amount : null;
+  const step = PAY_STEPS.find((s) => s >= max - min) ?? MAX_PAY;
+  const start = Math.max(0, (Math.ceil(Math.min(min, yours ?? min) / step) - 1) * step);
+  const end = (Math.floor(Math.max(max, yours ?? max) / step) + 1) * step;
+  const at = (n: number) => oneDecimal(((n - start) / (end - start)) * 100);
   return {
-    left: oneDecimal((min / end) * 100),
-    width: oneDecimal(((max - min) / end) * 100),
+    start,
     end,
-    ...(yours && { mark: oneDecimal((yours / end) * 100) }),
+    left: at(min),
+    width: oneDecimal(((max - min) / (end - start)) * 100),
+    ...(yours !== null && { mark: at(yours) }),
   };
 }
 

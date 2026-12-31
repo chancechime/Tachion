@@ -29,8 +29,8 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Save creates exactly one row with every column filled as shown; "Open in Notion" opens it.
 - [ ] Reopen the same posting: duplicate banner with date and link; **Save anyway** → **Confirm** required.
 - [ ] On that banner, pick another stage and press **Update stage**: only the stage changes in Notion, the banner shows the new one, typed values stay and the daily count doesn't move. Also try a tracker whose Stage is a select, and turn off Wi-Fi to see the error in the banner.
-- [ ] Base follows the job title (e.g. a help desk posting → SUPPORT); a title no rule covers (e.g. Software Engineer) → the last one saved.
-- [ ] Adding a role like "Data Analyst" moves Base to DATA; after picking a Base by hand, changing roles leaves it alone.
+- [ ] Resume follows the job title (e.g. a help desk posting → SUPPORT); a title no rule covers (e.g. Software Engineer) → the last one saved.
+- [ ] Adding a role like "Data Analyst" moves Resume to DATA; after picking a resume by hand, changing roles leaves it alone.
 - [ ] A posting with hourly pay (e.g. "$24–$28 per hour"): Salary stays empty, Notes says `Pay: $24–$28/hour`. A posting with yearly pay: Salary is the low end, Notes has the range.
 - [ ] A careers page with no structured data and a "Company · City, ST · Remote" line under the title: company, city and work type fill in.
 - [ ] City: a Lever/Ashby posting showing only "Seattle" fills Seattle; a LinkedIn posting at "Redmond, WA" picks your existing Redmond option (no new "Redmond"); "Remote – Texas" picks Texas; "Remote (United States)" leaves City empty.
@@ -59,7 +59,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Role and City: Claude picks an existing option (solid chip) when your list has it, e.g. a slightly different spelling of a role you've logged before.
 - [ ] Hourly pay or pay in another currency: Salary stays empty; Notes mentions the pay.
 - [ ] Agency / staffing post: Company is the hiring company when the post names it, not the agency.
-- [ ] Base suggestion matches the role type (support, data, product, admin, general).
+- [ ] Resume suggestion matches the role type (support, data, product, admin, general).
 - [ ] Notes has short Pay / Benefits / Schedule / Must-haves lines and stays under ~600 characters.
 - [ ] Reopening a posting with a restored draft doesn't call Claude again.
 - [ ] Nothing reaches Notion until Save; the saved row matches what the form showed.
@@ -76,11 +76,11 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Setup moves on by itself after **Check token** succeeds and after a database is connected.
 - [ ] Nothing shared yet: **Choose a tracker** shows the step-by-step sharing guide; after sharing in Notion and switching back to the tab, the list fills in without pressing anything.
 - [ ] Last setup step: a wrong Anthropic key shows "Anthropic rejected the API key" and isn't saved; a working one shows "Key works" and Claude runs on the next posting.
-- [ ] Resume version: a select called Resume / CV / Track is matched and shown under that name; options like "Data CV" or "PM resume" are picked from the job title; with Resume version set to Not used the form has no such field.
+- [ ] Resume: a select called Resume / CV / Track is matched and shown under that name; options like "Data CV" or "PM resume" are picked from the job title; with Resume set to Not used the form has no such field.
 - [ ] Rename a matched column in Notion: the form shows "column “…” is gone" with **Fix in options**.
 - [ ] Options → Databases: add a second database; drag the handles (mouse) and with the keyboard (focus the handle, Space, ↑/↓, Space) to reorder; the form's dropdown follows.
 - [ ] Drag the field handles: the form shows fields in that order (Company always on top).
-- [ ] Untick a field (e.g. Resume version / Base): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
+- [ ] Untick a field (e.g. Resume): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
 - [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
 - [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.
 

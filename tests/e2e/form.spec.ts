@@ -81,7 +81,7 @@ test('prefills from the page, edits roles, saves to Notion, then flags the dupli
   await expect(form.getByLabel('Source')).toHaveValue('Direct');
   await expect(form.getByLabel('Stage')).toHaveValue('Applied ');
   // "IT Specialist" matches the SUPPORT title rule (lib/base.ts).
-  await expect(form.getByLabel('Base')).toHaveValue('SUPPORT');
+  await expect(form.getByLabel('Resume')).toHaveValue('SUPPORT');
   await expect(form.getByRole('radio', { name: '2 Reachable' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -301,7 +301,7 @@ test.describe('posting embedded on a company page', () => {
 test('Base follows the role until the user picks one', async () => {
   const form = await openFormFor(`${E2E_BASE}/job-plain?id=base-follows`);
   const roles = form.getByRole('combobox', { name: 'Position/Role' });
-  const base = form.getByLabel('Base');
+  const base = form.getByLabel('Resume');
   await expect(base).not.toHaveValue('DATA');
 
   await roles.fill('Data Analyst');
@@ -340,7 +340,7 @@ test.describe('Claude suggestions', () => {
     const form = await openFormFor(`${E2E_BASE}/job-plain?id=claude`);
 
     await expect(form.getByRole('status')).toContainText(
-      'Claude filled Company, Role, City, Work type, Base, Notes',
+      'Claude filled Company, Role, City, Work type, Resume, Notes',
     );
     await expect(form.getByLabel('Company', { exact: true })).toHaveValue('Contoso');
     await expect(form.locator('.chip', { hasText: 'Product Manager' })).toBeVisible();
@@ -352,7 +352,7 @@ test.describe('Claude suggestions', () => {
     // Salary came from the page text before Claude answered, so Claude left it alone.
     await expect(form.getByLabel('Salary')).toHaveValue('$120,000');
     await expect(fieldOf(form, 'Salary').getByLabel('Filled by Claude')).toHaveCount(0);
-    await expect(form.getByLabel('Base')).toHaveValue('PRODUCT');
+    await expect(form.getByLabel('Resume')).toHaveValue('PRODUCT');
     // Claude's notes replace the pay line prefilled from the page (untouched by the user).
     await expect(form.getByLabel('Notes')).toHaveValue(/Benefits: medical/);
     await expect(form.getByLabel('Filled by Claude')).toHaveCount(6);
@@ -369,8 +369,8 @@ test.describe('Claude suggestions', () => {
     await form.getByLabel('Company', { exact: true }).fill('Contoso Ltd');
     await expect(fieldOf(form, 'Company').getByLabel('Filled by Claude')).toHaveCount(0);
     await expect(form.getByLabel('Filled by Claude')).toHaveCount(5);
-    await form.getByLabel('Base').selectOption('DATA');
-    await expect(fieldOf(form, 'Base').getByLabel('Filled by Claude')).toHaveCount(0);
+    await form.getByLabel('Resume').selectOption('DATA');
+    await expect(fieldOf(form, 'Resume').getByLabel('Filled by Claude')).toHaveCount(0);
     await expect(form.getByLabel('Filled by Claude')).toHaveCount(4);
     await form.close();
   });
@@ -383,7 +383,7 @@ test.describe('Claude suggestions', () => {
 
     await form.getByLabel('Notes').fill('My own notes');
     await form.getByRole('radio', { name: 'Hybrid' }).click();
-    await form.getByLabel('Base').selectOption('DATA');
+    await form.getByLabel('Resume').selectOption('DATA');
 
     await expect(form.getByRole('status')).toHaveText('Claude didn’t find anything to add.');
     await expect(form.getByLabel('Company', { exact: true })).toHaveValue('Wingtip');
@@ -394,7 +394,7 @@ test.describe('Claude suggestions', () => {
       'aria-checked',
       'true',
     );
-    await expect(form.getByLabel('Base')).toHaveValue('DATA');
+    await expect(form.getByLabel('Resume')).toHaveValue('DATA');
     await expect(form.getByLabel('Filled by Claude')).toHaveCount(0);
     await form.close();
   });

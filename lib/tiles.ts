@@ -110,16 +110,21 @@ export function shownFields(order: FieldKey[] | undefined, shown: FieldMap): Fie
   return normalizeOrder(order).filter((k) => shown[k]);
 }
 
-/** The field's name in the form: Resume version goes by its column's own name. */
+/**
+ * The field's name in the form. The resume field goes by its column's own name ("CV", "Track"),
+ * except that a column called Base shows as Resume.
+ */
 export function fieldLabel(key: FieldKey, map: FieldMap): string {
-  return key === 'base' ? map.base?.trim() || 'Base' : FIELD_BY_KEY[key].label;
+  const own = key === 'base' ? map.base?.trim() : '';
+  return own && own.toLowerCase() !== 'base' ? own : FIELD_BY_KEY[key].label;
 }
 
 /** What an empty tile says: "Add salary". */
 export function addText(key: FieldKey, map: FieldMap): string {
   if (key === 'role') return 'Add role';
-  // Resume version goes by the column's own name ("CV"), so its capitals stay.
-  return `Add ${key === 'base' ? fieldLabel(key, map) : fieldLabel(key, map).toLowerCase()}`;
+  const label = fieldLabel(key, map);
+  // A column's own name ("CV") keeps its capitals.
+  return `Add ${label === FIELD_BY_KEY[key].label ? label.toLowerCase() : label}`;
 }
 
 type Fact = 'pay' | 'benefits' | 'schedule';

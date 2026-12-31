@@ -1316,7 +1316,7 @@ const FIELD_NAMES: Partial<Record<keyof FormValues, string>> = {
   cities: 'City',
   workType: 'Work type',
   salary: 'Salary',
-  base: 'Base',
+  base: 'Resume',
   notes: 'Notes',
 };
 

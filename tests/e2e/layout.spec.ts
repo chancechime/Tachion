@@ -143,7 +143,7 @@ test('sizes from settings shape the form', async () => {
   await roles.press('Enter');
   await field(form, 'Position/Role').getByRole('button', { name: 'Junior Data Analyst' }).click();
   await expect(field(form, 'Position/Role').locator('.chip')).toHaveText(/Junior Data Analyst/);
-  await expect(form.getByLabel('Base')).toHaveValue('DATA');
+  await expect(form.getByLabel('Resume')).toHaveValue('DATA');
   await form.close();
 });
 
@@ -183,7 +183,7 @@ test('an old install looks the same', async () => {
     'City',
     'Source',
     'Stage',
-    'Base',
+    'Resume',
     'Salary',
     'Tier',
     'Date applied',
@@ -253,7 +253,7 @@ test('resize, hide and add back are kept', async () => {
   form = await openForm('/job?id=edit');
   await expect(field(form, 'Salary')).toHaveClass(/\btall\b/);
   await expect(field(form, 'Tier')).toHaveCount(0);
-  await expect(field(form, 'Base')).toHaveClass(/\bhalf wide\b/);
+  await expect(field(form, 'Resume')).toHaveClass(/\bhalf wide\b/);
 
   await editLayout(form);
   await form.getByRole('button', { name: 'Add Tier' }).click();

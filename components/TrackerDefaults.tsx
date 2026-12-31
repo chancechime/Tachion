@@ -1,5 +1,6 @@
 import { fieldOptions, type FieldKey, type FieldMap } from '@/lib/fields';
 import type { NormalizedSchema } from '@/lib/schema';
+import { fieldLabel } from '@/lib/tiles';
 import type { TrackerDb } from '@/lib/storage';
 
 type DefaultKey = 'defaultStage' | 'defaultTier' | 'defaultBase';
@@ -7,10 +8,10 @@ type DefaultKey = 'defaultStage' | 'defaultTier' | 'defaultBase';
 const DEFAULTS: [DefaultKey, FieldKey, string][] = [
   ['defaultStage', 'stage', 'Default stage'],
   ['defaultTier', 'tier', 'Default tier'],
-  ['defaultBase', 'base', 'Base when none used yet'],
+  ['defaultBase', 'base', 'Resume when none used yet'],
 ];
 
-/** Stage, Tier and Base a new entry starts with in this database (only fields in use). */
+/** Stage, Tier and resume a new entry starts with in this database (only fields in use). */
 export function TrackerDefaults({
   db,
   schema,
@@ -29,8 +30,7 @@ export function TrackerDefaults({
       {shown.map(([key, field, label]) => {
         const options = fieldOptions(schema, map, field);
         const value = db[key];
-        // The resume column goes by its own name (Base, Resume, CV…).
-        const text = field === 'base' && map.base ? `${map.base.trim()} when none used yet` : label;
+        const text = field === 'base' ? `${fieldLabel('base', map)} when none used yet` : label;
         return (
           <label key={key} className="field">
             <span className="label">{text}</span>

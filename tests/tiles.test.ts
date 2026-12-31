@@ -3,6 +3,8 @@ import { DEFAULT_ORDER } from '@/lib/fields';
 import { closestOptions, type NormalizedSchema } from '@/lib/schema';
 import { EMPTY_FORM } from '@/lib/map';
 import {
+  addText,
+  fieldLabel,
   choiceStyle,
   editFirstLine,
   freeColumns,
@@ -304,5 +306,18 @@ describe('closestOptions', () => {
     const many = ['Data A', 'Data B', 'Data C', 'Data D'];
     expect(closestOptions(many, 'Data X')).toEqual(['Data A', 'Data B', 'Data C']);
     expect(closestOptions(many, 'Data X', 1)).toEqual(['Data A']);
+  });
+});
+
+describe('fieldLabel', () => {
+  it('calls a Base column Resume, and keeps any other name', () => {
+    for (const base of ['Base', ' base ']) {
+      expect(fieldLabel('base', { base })).toBe('Resume');
+      expect(addText('base', { base })).toBe('Add resume');
+    }
+    expect(fieldLabel('base', {})).toBe('Resume');
+    expect(fieldLabel('base', { base: 'CV ' })).toBe('CV');
+    expect(addText('base', { base: 'CV ' })).toBe('Add CV');
+    expect(addText('salary', { salary: 'Pay' })).toBe('Add salary');
   });
 });

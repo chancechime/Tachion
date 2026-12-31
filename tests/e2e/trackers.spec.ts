@@ -115,7 +115,7 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   // 3. Every field matched to the new columns; no problems, so Next is enabled.
   await expect(page.getByLabel('Column for Company')).toHaveValue('Company');
   await expect(page.getByLabel('Column for Link')).toHaveValue('Link');
-  await expect(page.getByLabel('Column for Resume version')).toHaveValue('Resume');
+  await expect(page.getByLabel('Column for Resume')).toHaveValue('Resume');
   await expect(page.getByLabel('Column for Work type')).toHaveValue('Location');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next' }).click();
@@ -191,7 +191,7 @@ test('switching to another database keeps the entry and saves with its column na
   await switcher.selectOption('ds-foreign');
   // That database has no Tier or Base column; Stage takes its own options.
   await expect(form.getByLabel('Tier', { exact: true })).toHaveCount(0);
-  await expect(form.getByLabel('Base', { exact: true })).toHaveCount(0);
+  await expect(form.getByLabel('Resume', { exact: true })).toHaveCount(0);
   await expect(form.getByLabel('Stage')).toHaveValue('Applied');
   await expect(form.locator('.chip', { hasText: 'IT Specialist' })).toBeVisible();
   await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
@@ -276,18 +276,18 @@ test('unticking a field hides it, its buddy takes the row, and it is not saved',
   await setTwoDatabases();
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  const showBase = options.getByLabel('Show Resume version in the form');
+  const showBase = options.getByLabel('Show Resume in the form');
   await expect(showBase).toBeChecked();
   await expect(options.getByLabel('Show Company in the form')).toBeDisabled();
   await showBase.uncheck();
   await expect.poll(async () => (await storedSettings()).databases[0]!.hidden).toEqual(['base']);
   // Still matched to its column for when it's ticked back on.
-  await expect(options.getByLabel('Column for Resume version')).toHaveValue('Base');
+  await expect(options.getByLabel('Column for Resume')).toHaveValue('Base');
   await options.close();
 
   const { form } = await openFormFor(`${E2E_BASE}/job?id=hidden`);
   await expect(form.getByLabel('Salary')).toBeVisible();
-  await expect(form.getByLabel('Base', { exact: true })).toHaveCount(0);
+  await expect(form.getByLabel('Resume', { exact: true })).toHaveCount(0);
   await expect(form.locator('.field', { hasText: 'Salary' })).toHaveClass(/\bwide\b/);
   await expect(form.locator('.field', { hasText: 'Stage' })).not.toHaveClass(/\bwide\b/);
   await form.getByRole('button', { name: 'Save', exact: true }).click();

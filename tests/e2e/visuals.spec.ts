@@ -34,7 +34,7 @@ test('tiles have one icon each, Notion’s colors as dots, and say what to add',
   // Edit mode shows the same icons and dots.
   await editLayout(form);
   await expect(form.locator('.tile .field-icon')).toHaveCount(13);
-  await expect(tile(form, 'Base, Half').locator('.dot')).toHaveCount(1);
+  await expect(tile(form, 'Resume, Half').locator('.dot')).toHaveCount(1);
   await form.close();
 });
 
@@ -56,10 +56,18 @@ test('Salary: a pay bar for yearly dollars, plain text for anything else', async
   const form = await openForm('/job?id=pay-bar');
   const salary = field(form, 'Salary');
   const notes = form.getByLabel('Notes');
+  await form.getByLabel('Salary').fill('95000');
   await notes.fill('Pay: $95k–$120k');
   await expect(salary.getByRole('img', { name: '$95,000 to $120,000 a year' })).toBeVisible();
   await expect(salary).toContainText('$95k to $120k');
-  await expect(salary).toContainText('$150k');
+  await expect(salary).toContainText('$75k');
+  // A narrow range is a bar too, not a dot.
+  await form.getByLabel('Salary').fill('72000');
+  await notes.fill('Pay: $72k–$73k');
+  await expect(salary.locator('.pay-ends')).toHaveText('$70k$75k');
+  await expect
+    .poll(async () => (await salary.locator('.pay-fill').boundingBox())!.width)
+    .toBeGreaterThan(30);
   await notes.fill('Pay: $95,000');
   await expect(salary.getByRole('img', { name: '$95,000 a year' })).toBeVisible();
   for (const other of ['$24–$28/hour', 'CAD 80,000']) {
@@ -103,9 +111,9 @@ test('Salary: the amount is the headline, and a click anywhere on the tile edits
     if (size !== 'half') {
       await expect(salary).toContainText('$95k to $120k');
       const mark = salary.locator('.pay-mark');
-      await expect(mark).toHaveAttribute('style', /left: 70%/);
+      await expect(mark).toHaveAttribute('style', /left: 60%/);
       await amount.fill('180000');
-      await expect(mark).toHaveAttribute('style', /left: 90%/);
+      await expect(mark).toHaveAttribute('style', /left: 84%/);
       await amount.fill('');
       await expect(mark).toHaveCount(0);
     }
