@@ -7,6 +7,7 @@ Write down anything that doesn't match. To pass, every section needs every box t
 ## Before you start
 
 - [ ] `npm run build`, then reload Tachion in `chrome://extensions`. (In Dia, open the same page.)
+- [ ] If your copy of Tachion was built before December 31, 2026, this one shows up as a second Tachion with empty settings, because its ID is now permanent. Go through setup again, then remove the old copy.
 - [ ] In Notion, have your tracker and your contacts database shared with the integration (**•••** → **Connections**).
 - [ ] Have four postings ready that you haven't logged: one LinkedIn, one Greenhouse, one Workday, and one with hourly pay.
 - [ ] Rows you save here are real. Put `TEST` in Notes so you can find and delete them at the end.

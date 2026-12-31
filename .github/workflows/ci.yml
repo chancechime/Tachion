@@ -32,6 +32,8 @@ jobs:
         run: npm run build
       - name: Build Edge
         run: npm run build:edge
+      - name: Build Firefox
+        run: npm run build:firefox
 
   e2e:
     name: Browser tests (${{ matrix.shard }} of 2)

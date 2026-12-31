@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { formShortcut, SHORTCUTS_PAGE } from '@/lib/shortcut';
+import { formShortcut, openShortcutSettings, SHORTCUTS_PLACE } from '@/lib/shortcut';
 
 /** The form's current keyboard shortcut and how to change it (only the browser's page can). */
 export function ShortcutInfo() {
@@ -30,12 +30,12 @@ export function ShortcutInfo() {
         ) : (
           'No shortcut is set. Another extension may already use the suggested one.'
         )}{' '}
-        {shortcut ? 'Change it' : 'Set one'} at {SHORTCUTS_PAGE}.
+        {shortcut ? 'Change it' : 'Set one'} {SHORTCUTS_PLACE}.
       </p>
       <button
         type="button"
         className="ghost small-button"
-        onClick={() => void browser.tabs.create({ url: SHORTCUTS_PAGE })}
+        onClick={() => void openShortcutSettings()}
       >
         {shortcut ? 'Change shortcut' : 'Set a shortcut'}
       </button>

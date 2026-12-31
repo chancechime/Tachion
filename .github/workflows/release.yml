@@ -1,0 +1,92 @@
+# Pushing a tag like v1.2.3 builds the extension and publishes a GitHub Release with one ZIP per
+# browser. A tag with a suffix (v1.2.3-rc.1) becomes a pre-release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  NAME: tachion
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Here rather than on the signing step, because a step's `if` can't read secrets.
+      WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set version from tag
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' isn't like v1.2.3 or v1.2.3-rc.1"
+            exit 1
+          fi
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      # WXT copies this version into every manifest (without a suffix like -rc.1, which browsers
+      # don't accept there).
+      - name: Apply version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: |
+          npm run build
+          npm run build:firefox
+
+      - name: Package (manifest.json at the root of each ZIP)
+        run: |
+          mkdir -p release
+          (cd .output/chrome-mv3 && zip -qr "$GITHUB_WORKSPACE/release/$NAME-chromium-v$VERSION.zip" .)
+          cp "release/$NAME-chromium-v$VERSION.zip" "release/$NAME-edge-v$VERSION.zip"
+          (cd .output/firefox-mv3 && zip -qr "$GITHUB_WORKSPACE/release/$NAME-firefox-v$VERSION.zip" .)
+
+      - name: Check the ZIPs
+        run: |
+          for browser in chromium edge firefox; do
+            unzip -p "release/$NAME-$browser-v$VERSION.zip" manifest.json |
+              jq -e --arg v "${VERSION%%-*}" --arg b "$browser" '
+                .version == $v and
+                if $b == "firefox"
+                then .background.scripts and .browser_specific_settings.gecko.id and (.key | not)
+                else .background.service_worker and .key end' > /dev/null ||
+              { echo "::error::Unexpected manifest in the $browser ZIP"; exit 1; }
+          done
+
+      # Optional: runs once the AMO_JWT_ISSUER and AMO_JWT_SECRET secrets exist (see the README).
+      # Unlisted = signed by Mozilla for self-distribution, not shown in the add-on store.
+      # A failure or a slow review here doesn't hold back the ZIPs.
+      - name: Sign for Firefox
+        if: ${{ env.WEB_EXT_API_KEY != '' && !contains(github.ref_name, '-') }}
+        continue-on-error: true
+        env:
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          git archive --format=zip -o "$RUNNER_TEMP/source.zip" HEAD
+          npx --yes web-ext@10 sign --channel=unlisted \
+            --source-dir=.output/firefox-mv3 \
+            --artifacts-dir="$RUNNER_TEMP/signed" \
+            --upload-source-code="$RUNNER_TEMP/source.zip"
+          cp "$RUNNER_TEMP"/signed/*.xpi "release/$NAME-firefox-v$VERSION.xpi"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: release/*
