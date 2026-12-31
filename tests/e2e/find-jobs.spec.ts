@@ -1,11 +1,10 @@
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { E2E_BASE, E2E_PORT } from './constants';
+import { join } from 'node:path';
+import { E2E_BASE, E2E_PORT, EXT_PATH } from './constants';
 import { startMockNotion, type MockNotion } from './mock-notion';
 
-const EXT_PATH = resolve(import.meta.dirname, '../../.output/e2e/chrome-mv3');
 const GOOGLE = 'https://www.google.com/search?q=jobs';
 
 let context: BrowserContext;

@@ -15,7 +15,7 @@ const anthropicBase = process.env.WXT_ANTHROPIC_BASE;
 
 export default defineConfig({
   // Keep the mock-backed e2e build apart from the real one.
-  outDir: notionBase || anthropicBase ? '.output/e2e' : '.output',
+  outDir: notionBase || anthropicBase ? (process.env.WXT_E2E_OUT ?? '.output/e2e') : '.output',
   manifest: {
     name: 'Tachion',
     description: 'Quick-note job applications into your Notion tracker, right from the posting.',
