@@ -4,7 +4,7 @@ The working checklist: what's built (ticked) and what's open (unticked), phase b
 
 | Phase | Done | Open |
 | --- | --- | --- |
-| Phase 1: Click to log (no AI) | 17 | 1 |
+| Phase 1: Click to log (no AI) | 18 | 1 |
 | Phase 1.5: Circle on job sites | 5 | 1 |
 | Phase 2: Claude fills in the details (experimental) | 18 | 3 |
 | Any Notion tracker (2026-12-18) | 13 | 1 |
@@ -17,7 +17,7 @@ The working checklist: what's built (ticked) and what's open (unticked), phase b
 | Phase 4: Later | 4 | 3 |
 | Videos and overview (started 2026-12-31) | 3 | 1 |
 | README revamp (2026-12-19) | 3 | 0 |
-| **Total** | **90** | **20** |
+| **Total** | **91** | **20** |
 
 Counted on 2026-12-31.
 
@@ -39,7 +39,8 @@ Counted on 2026-12-31.
 - [x] GitHub Actions: lint, test, build on every push
 - [x] README with setup steps and manual QA checklist
 - [x] Popup keeps unsaved edits per posting (session storage) when it closes on blur
-- [ ] Manual QA pass against the real database (`docs/qa-checklist.md`)
+- [x] Works with the author's own Notion (confirmed 2026-12-31)
+- [ ] Finish the manual checklist against the real database (`docs/qa-checklist.md`)
 
 ## Phase 1.5: Circle on job sites
 - [x] Job site list (`lib/sites.ts`): Greenhouse, Workday, Lever, Ashby, iCIMS, SuccessFactors, Taleo/Oracle, SmartRecruiters, Workable, Jobvite, BambooHR, Rippling, JazzHR, Paylocity, UKG, ADP, Breezy, Teamtailor, Dover, LinkedIn Jobs, Indeed, Handshake

@@ -2,7 +2,7 @@
 
 Tachion is a Chrome extension that logs job applications to your own Notion tracker from the posting itself. This page covers what it solves, how it's put together, and how the work was planned.
 
-**Status (December 31, 2026):** version 1.0.0 is built and passes its automated tests. The [release run-through](release-1.0-checks.md) with real Notion, a test with five people and an accuracy test on real postings are still to do. Nothing has been released to a store yet.
+**Status (December 31, 2026):** version 1.0.0 is built, passes its automated tests and works with the author's own Notion. The full [release run-through](release-1.0-checks.md), a test with five people and an accuracy test on real postings are still to do. Claude, which is optional, hasn't been tried with a real key. Nothing has been released to a store yet.
 
 ## The problem
 
@@ -76,7 +76,7 @@ One person, working with AI coding agents. There was no team and there were no f
 
 ## What's next
 
-1. Finish the release run-through with real Notion, then tag 1.0.0.
+1. Finish the release run-through, then tag 1.0.0.
 2. Measure the reader on 20 real postings and publish the result ([how](accuracy-test.md)).
 3. Watch five people use it and write down what they get stuck on.
 4. Try Claude with a real key and record its score.
