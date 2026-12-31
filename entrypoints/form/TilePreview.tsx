@@ -97,9 +97,8 @@ export function TilePreview({
             {(size === 'tall' ? text : text.split('\n')[0]) || empty}
           </span>
           {lines.map((l) => (
-            <span key={l.name} className="preview-line">
-              {l.name && <span className="muted">{l.name} </span>}
-              {l.text}
+            <span key={l} className="preview-line">
+              {l}
             </span>
           ))}
         </span>

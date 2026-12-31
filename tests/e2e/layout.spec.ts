@@ -134,7 +134,7 @@ test('sizes from settings shape the form', async () => {
 
   // Salary shows the Pay line from Notes, read only.
   await form.getByLabel('Notes').fill('Pay: $70k–$90k\nBenefits: medical\nGood team');
-  await expect(field(form, 'Salary')).toContainText('$70k–$90k');
+  await expect(field(form, 'Salary')).toContainText('$70k to $90k');
   await expect(field(form, 'Salary')).toContainText('medical');
 
   // Role offers the closest saved roles; picking one replaces the role and moves Base along.

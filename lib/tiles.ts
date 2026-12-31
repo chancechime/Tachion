@@ -10,6 +10,7 @@ import { addDays } from './dates';
 import type { FormValues } from './map';
 import { closestOptions, optionKey, type NormalizedSchema } from './schema';
 import { move } from './sortable';
+import { payRange, type PayRange } from './visuals';
 
 /** How much room a field takes in the form: half a row, the full row, or the full row and more. */
 export type TileSize = 'half' | 'full' | 'tall';
@@ -130,6 +131,16 @@ export function notesLines(notes: string): { pay?: string; benefits?: string; sc
   return out;
 }
 
+/** What the Salary tile draws from the notes. `range` is null unless the pay is yearly dollars. */
+export function payFacts(notes: string): { range: PayRange | null; pay?: string; chips: string[] } {
+  const { pay, benefits, schedule } = notesLines(notes);
+  return {
+    range: pay ? payRange(pay) : null,
+    ...(pay && { pay }),
+    chips: [benefits, schedule].filter((t) => t !== undefined),
+  };
+}
+
 /** Replaces the first line of the notes (all a one-line Notes tile shows) and keeps the rest. */
 export function editFirstLine(notes: string, line: string): string {
   return [line, ...notes.split('\n').slice(1)].join('\n');
@@ -144,13 +155,14 @@ const ROW_OPTIONS = 4;
 /** How a choice field is drawn at a size. */
 export function choiceStyle(key: FieldKey, size: TileSize, count: number): 'dropdown' | 'buttons' {
   if (size === 'tall') return 'buttons';
-  if (size === 'half' || key === 'source' || key === 'base') return 'dropdown';
+  // Stage at Full row is a track; stages it can't show are picked from a dropdown.
+  if (size === 'half' || key === 'source' || key === 'base' || key === 'stage') return 'dropdown';
   return count > ROW_OPTIONS ? 'dropdown' : 'buttons';
 }
 
-/** What a tile shows beyond its control: read-only lines, and values to pick with one click. */
+/** What a tile shows beyond its control and visual: read-only lines, and values to pick with one click. */
 export interface TileExtra {
-  lines: { name: string; text: string }[];
+  lines: string[];
   picks: { label: string; value: string }[];
 }
 
@@ -178,15 +190,10 @@ export function tileExtras(
   };
   const inDays = (label: string, days: number) => ({ label, value: addDays(today, days) });
 
-  if (key === 'salary') {
-    const { pay, benefits, schedule } = notesLines(values.notes);
-    if (pay) out.lines.push({ name: 'Pay', text: pay });
-    if (tall && benefits) out.lines.push({ name: 'Benefits', text: benefits });
-    if (tall && schedule) out.lines.push({ name: 'Schedule', text: schedule });
-  } else if (key === 'dateApplied' || key === 'followUp') {
+  if (key === 'dateApplied' || key === 'followUp') {
     if (!tall) {
       const text = weekday(values[key]);
-      if (text) out.lines.push({ name: '', text });
+      if (text) out.lines.push(text);
     } else if (key === 'dateApplied') out.picks = [inDays('Today', 0), inDays('Yesterday', -1)];
     else out.picks = [3, 7, 14].map((n) => inDays(`In ${n} days`, n));
   } else if (tall && key === 'role') out.picks = closest(values.roles[0] ?? '', values.roles);

@@ -9,6 +9,9 @@
   --field: #ffffff;
   --tile: #f3f3f3;
   --tile-hover: #ebebeb;
+  /* Empty bars and lines, and the outline of steps ahead. */
+  --track: #dcdcdc;
+  --node: #8a8a8a;
   /* The option colors Notion uses, dark enough to see as 9px dots on a tile. */
   --notion-gray: #82807b;
   --notion-brown: #9f6b53;
@@ -54,6 +57,8 @@
     --field: #000000;
     --tile: #1c1c1c;
     --tile-hover: #262626;
+    --track: #3a3a3a;
+    --node: #777777;
     --notion-gray: #9b9b9b;
     --notion-brown: #ba856f;
     --notion-orange: #d9883a;
@@ -904,19 +909,236 @@ a.button {
 }
 
 /* What a tile adds at Full row (beside the control) and Tall (below it). */
-.field.full:has(> .tile-extras) {
+.field.full:has(> .tile-extras, > .pay-view) {
   flex-flow: row wrap;
-  align-items: baseline;
-  column-gap: 12px;
+  align-items: center;
+  column-gap: 14px;
 }
 
-.field.full:has(> .tile-extras) > .label {
+.field.full:has(> .tile-extras, > .pay-view) > .label {
   flex-basis: 100%;
 }
 
-.field.full:has(> .tile-extras) > input {
-  flex: 0 0 130px;
-  width: 130px;
+.field.full:has(> .tile-extras, > .pay-view) > input {
+  flex: 0 0 120px;
+  width: 120px;
+}
+
+.field.full:has(> .tile-extras) > input[type='date'] {
+  flex-basis: 150px;
+  width: 150px;
+}
+
+/* Visuals: read-only drawings of a value. Spans, because tiles in edit mode are buttons. */
+.big,
+.fields > .field input.big {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.pay-view,
+.soon-view,
+.pay-bar,
+.stage-track,
+.day-strip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pay-view,
+.soon-view {
+  flex: 1;
+  gap: 5px;
+}
+
+.pay-view {
+  font-size: 12px;
+}
+
+.pay-range {
+  font-weight: 600;
+}
+
+.pay-axis {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.pay-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+
+/* One amount: a dot centered on it. */
+.pay-fill.point {
+  width: 12px;
+  top: -2px;
+  bottom: -2px;
+  margin-left: -6px;
+  border-radius: 50%;
+}
+
+.pay-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.fact {
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.saved-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stage-track {
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.track {
+  position: relative;
+  display: grid;
+}
+
+.track-line {
+  position: absolute;
+  top: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.track-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.node {
+  width: 19px;
+  height: 19px;
+  border: 3px solid var(--node);
+  border-radius: 50%;
+  background: var(--tile);
+}
+
+.step.done .node {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.step.now {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.step.now .node {
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+button.step:hover {
+  color: var(--text);
+}
+
+.track-current {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Over: every step filled in gray. */
+.track.ended .node {
+  background: var(--node);
+}
+
+.track.ended .track-line {
+  background: var(--node);
+}
+
+.days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  height: 20px;
+}
+
+.day {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--node);
+}
+
+.day:first-child {
+  width: 9px;
+  height: 9px;
+  background: var(--text);
+}
+
+.day-marker {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: calc(100% / 15);
+}
+
+.day-marker::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .tile-extras {

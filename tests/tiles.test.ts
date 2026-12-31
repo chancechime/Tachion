@@ -11,6 +11,7 @@ import {
   dragTarget,
   moveShown,
   notesLines,
+  payFacts,
   sizeFromDrag,
   sizeOf,
   sizesFor,
@@ -164,8 +165,10 @@ describe('notes', () => {
 describe('choiceStyle', () => {
   it('follows the size table', () => {
     expect(choiceStyle('stage', 'half', 3)).toBe('dropdown');
-    expect(choiceStyle('stage', 'full', 4)).toBe('buttons');
-    expect(choiceStyle('stage', 'full', 5)).toBe('dropdown');
+    // At Full row Stage is a track; the dropdown is for stages a track can't show.
+    expect(choiceStyle('stage', 'full', 3)).toBe('dropdown');
+    expect(choiceStyle('tier', 'full', 4)).toBe('buttons');
+    expect(choiceStyle('tier', 'full', 5)).toBe('dropdown');
     expect(choiceStyle('stage', 'tall', 9)).toBe('buttons');
     expect(choiceStyle('source', 'full', 3)).toBe('dropdown');
     expect(choiceStyle('base', 'tall', 5)).toBe('buttons');
@@ -192,19 +195,18 @@ describe('tileExtras', () => {
       expect(extras(key, 'half', ['A'])).toEqual({ lines: [], picks: [] });
   });
 
-  it('Salary: pay on a full row, everything known at Tall', () => {
-    expect(extras('salary', 'full').lines).toEqual([{ name: 'Pay', text: '$70k' }]);
-    expect(extras('salary', 'tall').lines.map((l) => l.name)).toEqual([
-      'Pay',
-      'Benefits',
-      'Schedule',
-    ]);
-    const bare = { ...values, notes: 'Nice team' };
-    expect(tileExtras('salary', 'tall', bare, [], '2026-12-31').lines).toEqual([]);
+  it('Salary: the pay as a range when it is one, and what else the notes say', () => {
+    expect(payFacts('Pay: $70k–$90k\nBenefits: medical\nSchedule: Full-time')).toEqual({
+      range: { min: 70000, max: 90000 },
+      pay: '$70k–$90k',
+      chips: ['medical', 'Full-time'],
+    });
+    expect(payFacts('Pay: $24/hour')).toEqual({ range: null, pay: '$24/hour', chips: [] });
+    expect(payFacts('Nice team')).toEqual({ range: null, chips: [] });
   });
 
   it('dates: the weekday, then quick picks counted from today', () => {
-    expect(extras('dateApplied', 'full').lines).toEqual([{ name: '', text: 'Thursday' }]);
+    expect(extras('dateApplied', 'full').lines).toEqual(['Thursday']);
     expect(extras('followUp', 'full').lines).toEqual([]);
     expect(extras('dateApplied', 'tall').picks.map((p) => p.value)).toEqual([
       '2026-12-31',

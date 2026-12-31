@@ -29,6 +29,7 @@ import {
   mapProblems,
   resolveMap,
   shownMap,
+  stageGroups,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
@@ -38,10 +39,12 @@ import {
   editFirstLine,
   fieldLabel,
   fullRowFields,
+  payFacts,
   shownFields,
   sizeOf,
 } from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
+import { stageTrack } from '@/lib/visuals';
 import { findDraft, sameValues } from '@/lib/drafts';
 import {
   activeTracker,
@@ -63,7 +66,8 @@ import { Field, Segmented, Select } from './controls';
 import { FieldIcon, WarningIcon } from './FieldIcon';
 import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
 import { StageUpdate } from './StageUpdate';
-import { TileExtras } from './TileExtras';
+import { PayView, SoonView, TileExtras, whenText } from './TileExtras';
+import { StageTrackView } from './visuals/StageTrackView';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -752,8 +756,25 @@ export function App() {
             />
           </Field>
         );
+      case 'stage': {
+        const track = stageTrack(values.stage, optionsFor('stage'), stageGroups(schema, map));
+        const steps = size !== 'half' && track.kind !== 'none';
+        return (
+          <Field key={key} label="Stage" {...tile}>
+            {steps && (
+              <StageTrackView
+                track={track}
+                current={values.stage}
+                onPick={(v) => set('stage', v)}
+                pointerOnly={size === 'tall'}
+              />
+            )}
+            {(!steps || size === 'tall' || track.kind === 'groups') &&
+              choice('stage', 'Stage', optionsFor('stage'), isSelect('stage'))}
+          </Field>
+        );
+      }
       case 'source':
-      case 'stage':
         return (
           <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             {choice(key, FIELD_BY_KEY[key].label, optionsFor(key), isSelect(key))}
@@ -765,20 +786,26 @@ export function App() {
             {choice('base', baseLabel, optionsFor('base'), isSelect('base'))}
           </Field>
         );
-      case 'salary':
+      case 'salary': {
+        const range = size === 'half' ? null : payFacts(values.notes).range;
+        const large = size === 'tall' && !range;
         return (
           <Field key={key} label="Salary" ai={aiFilled.has('salary')} {...tile}>
+            {size === 'tall' && <PayView notes={values.notes} size={size} />}
+            {size === 'tall' && range && <span className="saved-label">Saved amount</span>}
             <input
               aria-label="Salary"
+              className={large ? 'big' : undefined}
               inputMode="decimal"
               placeholder={addText('salary', map)}
               value={values.salary}
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
-            <TileExtras {...extras} />
+            {size === 'full' && <PayView notes={values.notes} size={size} />}
           </Field>
         );
+      }
       case 'tier':
         return (
           <Field key={key} label="Tier" {...tile}>
@@ -786,9 +813,16 @@ export function App() {
           </Field>
         );
       case 'dateApplied':
-      case 'followUp':
+      case 'followUp': {
+        const large = key === 'followUp' && size === 'tall';
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
+          <Field
+            key={key}
+            label={FIELD_BY_KEY[key].label}
+            note={large ? undefined : whenText(values[key])}
+            {...tile}
+          >
+            {large && <SoonView date={values.followUp} />}
             <input
               type="date"
               aria-label={FIELD_BY_KEY[key].label}
@@ -798,6 +832,7 @@ export function App() {
             <TileExtras {...extras} onPick={(v) => set(key, v)} />
           </Field>
         );
+      }
       case 'website':
       case 'contact':
         return (

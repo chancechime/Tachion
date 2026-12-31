@@ -305,6 +305,11 @@ export function fieldColors(
   return col ? schema?.properties[col]?.colors : undefined;
 }
 
+/** Notion's status groups of the Stage column; undefined for a select column or an old cache. */
+export function stageGroups(schema: NormalizedSchema | null, map: FieldMap) {
+  return map.stage ? schema?.properties[map.stage]?.groups : undefined;
+}
+
 /** The field is matched to a column that isn't in Notion any more. */
 export function isColumnGone(
   schema: NormalizedSchema | null,
