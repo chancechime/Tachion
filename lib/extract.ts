@@ -96,6 +96,9 @@ function yearlySalary(baseSalary: unknown): number | undefined {
   if (bs == null) return undefined;
   if (typeof bs === 'number') return bs > 0 ? bs : undefined;
   if (typeof bs !== 'object') return undefined;
+  // Salary is a dollar column; pay in another currency goes to Notes only.
+  const currency = clean(bs.currency)?.toUpperCase();
+  if (currency && currency !== 'USD') return undefined;
   const value = bs.value as unknown;
   let unit = String(bs.unitText ?? '');
   let n: number | undefined;
@@ -107,6 +110,8 @@ function yearlySalary(baseSalary: unknown): number | undefined {
   }
   if (n === undefined || !Number.isFinite(n) || n <= 0) return undefined;
   if (unit && !/^year/i.test(unit)) return undefined;
+  // No unit: 25 is an hourly rate, not a yearly salary.
+  if (!unit && n < PAY_RANGE.year[0]) return undefined;
   return Math.round(n * 100) / 100;
 }
 
