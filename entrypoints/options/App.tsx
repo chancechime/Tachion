@@ -298,11 +298,12 @@ export function App() {
       </section>
 
       <section>
-        <h2>Claude</h2>
+        <h2>Claude (experimental)</h2>
         <p className="muted small">
-          Optional. Claude reads the posting to fill in missing fields, suggest a resume and write
-          Notes. You review everything before saving. Each posting is one small request billed to
-          your Anthropic account.
+          Optional, and still a work in progress: it hasn’t been tested on real postings yet. Claude
+          reads the posting to fill in missing fields, suggest a resume and write Notes. You review
+          everything before saving. Each posting is one small request billed to your Anthropic
+          account.
         </p>
         <label className="field">
           <span className="label">Anthropic API key</span>

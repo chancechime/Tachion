@@ -191,9 +191,11 @@ test('a picked-up tile lifts, follows the pointer exactly and lands', async () =
 test('a tile grabbed while edit mode is still opening follows the pointer', async () => {
   await setDatabases([db()]);
   const form = await openForm('/job?id=m-early');
-  await form.getByRole('button', { name: 'Edit layout' }).click();
-  // Dispatched in one go, so the entrance is certainly still playing.
-  const off = await form.evaluate(() => {
+  await expect(form.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+  // Opened and grabbed in one go, so the entrance is certainly still playing.
+  const off = await form.evaluate(async () => {
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Edit layout')!.click();
+    await new Promise(requestAnimationFrame);
     const el = document.querySelector<HTMLElement>('.tile[data-field=city]')!;
     const entering = el.getAnimations().length;
     const r = el.getBoundingClientRect();

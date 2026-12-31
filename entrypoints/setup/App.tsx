@@ -309,13 +309,15 @@ export function App() {
               )}
             </div>
             <div className="optional-box">
-              <h3>Optional: let Claude fill the gaps</h3>
+              <h3>Optional: let Claude fill the gaps (experimental)</h3>
               <p className="muted small">
-                Many postings hide the company, city or pay in the text. With an Anthropic API key,
-                Claude reads the posting when the form opens and suggests those fields, a resume
-                version and short notes. Each field it fills gets a small sparkle, and nothing is
-                saved until you press Save. Each posting is one small request billed to your
-                Anthropic account (well under a cent with the default model). Create a key at{' '}
+                This is a work in progress and hasn’t been tested on real postings yet, so check
+                what it fills in. Many postings hide the company, city or pay in the text. With an
+                Anthropic API key, Claude reads the posting when the form opens and suggests those
+                fields, a resume version and short notes. Each field it fills gets a small sparkle,
+                and nothing is saved until you press Save. Each posting is one small request billed
+                to your Anthropic account (well under a cent with the default model). Create a key
+                at{' '}
                 <a
                   href="https://platform.claude.com/settings/keys"
                   target="_blank"

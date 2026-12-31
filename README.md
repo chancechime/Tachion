@@ -12,12 +12,12 @@ Open a job posting, click the Tachion icon, check the form, press **Save**. Tach
 - **Several trackers.** Switch between them from the form.
 - **Asks after you apply.** Finish an application on Greenhouse, Lever or Ashby, and a small card offers to save it.
 - **Nothing saves without you.** Every value is editable, and Notion only changes when you press Save, unless you turn on _Save without asking_ for a site.
-- **Optional Claude.** Add an Anthropic API key and Claude fills in what the page doesn't say clearly, for well under a cent a posting.
+- **Claude (optional, experimental).** Add an Anthropic API key and Claude suggests what the page doesn't say clearly, for well under a cent a posting.
 - **Private.** Your tokens stay in your browser. Tachion talks only to Notion and, if you add a key, Anthropic. No analytics.
 
 ## Get started
 
-You need **Chrome, Edge or Dia**, a **Notion** account, and **[Node.js](https://nodejs.org) 22 or newer** to build the extension. It isn't in the Chrome Web Store yet.
+You need **Chrome, Edge or another Chromium-based browser** (such as Dia), a **Notion** account, and **[Node.js](https://nodejs.org) 22 or newer** to build the extension. It isn't in the Chrome Web Store yet.
 
 ### 1. Build and load it
 
@@ -25,14 +25,14 @@ You need **Chrome, Edge or Dia**, a **Notion** account, and **[Node.js](https://
 git clone https://github.com/chancechime/Tachion.git tachion
 cd tachion
 npm install
-npm run build        # Edge: npm run build:edge
+npm run build        # Chrome and other Chromium browsers; for Edge: npm run build:edge
 ```
 
-1. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.
+1. Open your browser's extensions page, `chrome://extensions` (Edge: `edge://extensions`), and turn on **Developer mode**.
 2. Click **Load unpacked** and choose `.output/chrome-mv3` (Edge: `.output/edge-mv3`).
 3. Pin Tachion from the puzzle-piece menu so its icon stays in the toolbar.
 
-Chrome asks for access to the job sites Tachion shows its circle on; everywhere else it only reads a page when you click the icon.
+The browser asks for access to the job sites Tachion shows its circle on; everywhere else it only reads a page when you click the icon.
 
 ### 2. Follow the setup tab
 
@@ -50,7 +50,7 @@ Setup opens by itself. It takes about two minutes:
 3. **Match fields.** Tachion guesses which column each field goes to. Fix any match, untick fields you don't want in the form, and drag the ⠿ handles to change the order.
 4. **Defaults.** Pick the starting stage and tier, the follow-up delay, how the form opens (popup or beside the posting), and whether Tachion asks to save after you apply.
 5. **Places.** Optional. Check the states you're looking in, so their cities are suggested first, and add places to your tracker if you like.
-6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional)).
+6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional-experimental)).
 
 You can run setup again any time from the options page.
 
@@ -84,7 +84,9 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 
 How each field is filled, and the rules behind it: [docs/how-it-works.md](docs/how-it-works.md).
 
-## Claude (optional)
+## Claude (optional, experimental)
+
+> **Experimental.** This is a work in progress and hasn't been tested on real postings yet. Check everything it fills in before you save. Tachion works fully without it.
 
 With an Anthropic API key, Claude reads the posting when the form opens and suggests the company, role, city, work type, salary, resume version and short notes (pay, benefits, schedule, must-haves). Fields it filled carry a small sparkle until you edit them, it never overwrites what you typed, and nothing is saved until you press Save.
 

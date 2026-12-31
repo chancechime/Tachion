@@ -30,7 +30,7 @@ Logs job applications to Notion's **Job Application Tracker 2025/26** in one cli
 - [x] Postings embedded on company sites (Ashby/Greenhouse/Lever iframes): read from the iframe, Link = posting, Website = company site, circle inside the embed placed in view
 - [ ] Manual QA on real postings for each site family
 
-## Phase 2: Claude fills in the details
+## Phase 2: Claude fills in the details (experimental)
 Claude is optional (needs API credits). The non-AI items below cover most of it without a key.
 - [x] Options page: Anthropic API key, auto-run toggle, model
 - [x] `claude.ts`: one structured-output call per posting, schema-validated
@@ -50,7 +50,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] Read the page body: header line under the title (city as "City, ST", work type, full company name), "Location:" lines, agency client ("on behalf of our client, X" → company X, Source Agency)
 - [x] City resolution offline (`lib/places.ts`): your options ignoring an added state, City ST, bundled US list (Census, 10k+), state/country fallback only to existing options; no map API (network rule)
 - [x] Built-in baseline (3 synthetic pages, 2026-12-17): 12/18 (67%) before body reading; 18/18 after (tuned on these pages, so recheck once real pages are in)
-- [ ] Optional (needs API credits): run `npm run eval` with a real key and record the Claude baseline score
+- [ ] Before dropping the "experimental" label (needs API credits): run `npm run eval` with a real key, record the Claude baseline score, and try it on real postings
 - [ ] Manual QA pass for Phase 2 (`docs/qa-checklist.md`)
 
 ## Any Notion tracker (2026-12-18)
