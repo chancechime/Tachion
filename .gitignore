@@ -14,3 +14,8 @@ CLAUDE.MD
 
 # Your real Notion options for the eval (personal)
 tests/eval/options.local.json
+
+# Accuracy test: captured pages and their answers (personal, copyrighted). Never commit.
+tests/eval/real/
+tests/eval/cases.local.json*
+tachion-capture-*.json

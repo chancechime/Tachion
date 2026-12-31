@@ -13,7 +13,7 @@ import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
-import { cheer, countToday } from '@/lib/counter';
+import { cheer, countToday, todayTitle, totalLine } from '@/lib/counter';
 import { today } from '@/lib/dates';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
@@ -25,13 +25,19 @@ import {
   fieldOptions,
   locationOptions,
   mapProblems,
-  fullRowFields,
-  normalizeOrder,
   resolveMap,
   shownMap,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
+import {
+  choiceStyle,
+  editFirstLine,
+  fieldLabel,
+  fullRowFields,
+  shownFields,
+  sizeOf,
+} from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
 import { findDraft, sameValues } from '@/lib/drafts';
 import {
@@ -44,12 +50,16 @@ import {
   getTally,
   saveDraft,
   setLastBase,
+  updateTracker,
   type Settings,
   type TrackerDb,
 } from '@/lib/storage';
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
+import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
+import { StageUpdate } from './StageUpdate';
+import { TileExtras } from './TileExtras';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -107,13 +117,17 @@ function formatDate(iso?: string): string {
   });
 }
 
-/** Applications logged today (local date). Follows saves from any form; `refresh` re-reads now. */
-function useTodayCount(): [number, () => Promise<number>] {
-  const [count, setCount] = useState(0);
+interface Counts {
+  today: number;
+  total: number;
+}
+
+/** Applications logged today (local date) and in all. Follows saves from any form; `refresh` re-reads now. */
+function useCounts(): [Counts, () => Promise<void>] {
+  const [counts, setCounts] = useState<Counts>({ today: 0, total: 0 });
   const refresh = useCallback(async () => {
-    const n = countToday(await getTally(), today());
-    setCount(n);
-    return n;
+    const t = await getTally();
+    setCounts({ today: countToday(t, today()), total: t.total });
   }, []);
   useEffect(() => {
     void refresh().catch(() => {});
@@ -123,7 +137,7 @@ function useTodayCount(): [number, () => Promise<number>] {
     browser.storage.onChanged.addListener(onChange);
     return () => browser.storage.onChanged.removeListener(onChange);
   }, [refresh]);
-  return [count, refresh];
+  return [counts, refresh];
 }
 
 export function App() {
@@ -141,7 +155,7 @@ export function App() {
   const [contactsDb, setContactsDb] = useState('');
   const [contactJob, setContactJob] = useState<JobRef | null>(null);
   const [restored, setRestored] = useState(false);
-  const [todayCount, refreshTodayCount] = useTodayCount();
+  const [counts, refreshCounts] = useCounts();
   const companyRef = useRef<HTMLInputElement>(null);
   /** Prefilled values; edits are compared against these to decide whether a draft is needed. */
   const initialRef = useRef<FormValues | null>(null);
@@ -162,11 +176,18 @@ export function App() {
   const [dbs, setDbs] = useState<TrackerDb[]>([]);
   const [db, setDb] = useState<TrackerDb | null>(null);
   const dbRef = useRef<TrackerDb | null>(null);
-  /** Matched columns minus the fields ticked off (those are neither shown nor saved). */
-  const map: FieldMap = useMemo(
-    () => shownMap(resolveMap(db?.map, schema), db?.hidden),
-    [db, schema],
-  );
+  /** Matched columns, then the same minus the fields ticked off (neither shown nor saved). */
+  const fullMap: FieldMap = useMemo(() => resolveMap(db?.map, schema), [db, schema]);
+  const map: FieldMap = useMemo(() => shownMap(fullMap, db?.hidden), [fullMap, db]);
+  const [editingLayout, setEditingLayout] = useState(false);
+  /** Edit mode on screen right now (Esc leaves it instead of closing the form). */
+  const inEditorRef = useRef(false);
+  /** Layout changes made in this form, per database: a settings read that raced one can't undo it. */
+  const layoutEdits = useRef<Record<string, LayoutPatch>>({});
+  const withLayoutEdits = (d: TrackerDb): TrackerDb => ({
+    ...d,
+    ...layoutEdits.current[d.dataSourceId],
+  });
   const mapRef = useRef<FieldMap>({});
 
   useEffect(() => {
@@ -178,6 +199,9 @@ export function App() {
   useEffect(() => {
     mapRef.current = map;
   }, [map]);
+  useEffect(() => {
+    inEditorRef.current = editingLayout && phase === 'ready' && !contactJob;
+  }, [editingLayout, phase, contactJob]);
 
   const set = useCallback(<K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((v) => (v ? { ...v, [key]: value } : v));
@@ -220,10 +244,16 @@ export function App() {
     }
   }, []);
 
-  // Esc closes the form, unless something (e.g. an open dropdown) already handled it.
+  // Esc leaves layout editing, else closes the form, unless something (e.g. an open dropdown)
+  // already handled it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) void closeForm();
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (inEditorRef.current) {
+        // Without this Chrome closes the toolbar popup itself.
+        e.preventDefault();
+        setEditingLayout(false);
+      } else void closeForm();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -263,8 +293,8 @@ export function App() {
           const now = activeTracker(await getSettings());
           if (dbRef.current?.dataSourceId !== active.dataSourceId) return s; // switched meanwhile
           if (now?.dataSourceId === active.dataSourceId) {
-            dbRef.current = now;
-            setDb(now);
+            dbRef.current = withLayoutEdits(now);
+            setDb(dbRef.current);
           }
           const m = resolveMap(dbRef.current?.map, s);
           setSchema(s);
@@ -338,7 +368,10 @@ export function App() {
           links: duplicateKeys(initial.link, alt),
           dataSourceId: active.dataSourceId,
         })
-          .then(setDuplicate)
+          .then((found) => {
+            // Switched meanwhile: this row belongs to the other database.
+            if (dbRef.current?.dataSourceId === active.dataSourceId) setDuplicate(found);
+          })
           .catch(() => {});
       }
     })();
@@ -387,7 +420,9 @@ export function App() {
     apply(await getCachedSchema(id), next);
     send({ type: 'getSchema', dataSourceId: id })
       .then(async (sc) => {
-        const stored = (await getSettings()).databases.find((d) => d.dataSourceId === id) ?? next;
+        const stored = withLayoutEdits(
+          (await getSettings()).databases.find((d) => d.dataSourceId === id) ?? next,
+        );
         if (dbRef.current?.dataSourceId === id) {
           dbRef.current = stored;
           setDb(stored);
@@ -406,8 +441,45 @@ export function App() {
     }
   };
 
+  /** Stores a layout change right away, so closing the popup mid-edit loses nothing. */
+  const changeLayout = (patch: LayoutPatch) => {
+    const current = dbRef.current;
+    if (!current) return;
+    const id = current.dataSourceId;
+    const next = { ...current, ...patch };
+    layoutEdits.current[id] = { ...layoutEdits.current[id], ...patch };
+    dbRef.current = next;
+    setDb(next);
+    // Switching away and back starts from this list.
+    setDbs((all) => all.map((d) => (d.dataSourceId === id ? next : d)));
+    updateTracker(id, patch)
+      .then(async () => {
+        // The banner's row was read through the old columns (its stage, for one): read it again.
+        const link = valuesRef.current?.link;
+        if (!patch.map || !duplicate || !link) return;
+        const found = await send({
+          type: 'findByLink',
+          links: duplicateKeys(link, altLinks),
+          dataSourceId: id,
+        });
+        if (found && dbRef.current?.dataSourceId === id) setDuplicate(found);
+      })
+      .catch((err: Error) => setError(err.message));
+    if (patch.map) {
+      // Another column: match the values to its options, as when switching databases.
+      const sc = schemaRef.current;
+      const m = resolveMap(next.map, sc);
+      if (initialRef.current) {
+        const before = initialRef.current.base;
+        initialRef.current = reconcile(initialRef.current, sc, m);
+        if (autoBaseRef.current === before) autoBaseRef.current = initialRef.current.base;
+      }
+      setValues((v) => (v ? reconcile(v, sc, m) : v));
+    }
+  };
+
   const save = async () => {
-    if (!values) return;
+    if (!values || editingLayout) return;
     const problem = validateForm(values);
     if (problem) {
       setError(problem);
@@ -435,7 +507,7 @@ export function App() {
       const page = await send({ type: 'create', values, dataSourceId: db?.dataSourceId });
       await deleteDraft(values.link).catch(() => {});
       if (values.base && db) await setLastBase(db.dataSourceId, values.base);
-      await refreshTodayCount().catch(() => 0);
+      await refreshCounts().catch(() => {});
       setSaved(page);
       setPhase('saved');
       notifyPage('saved');
@@ -515,8 +587,8 @@ export function App() {
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
-          <h2>{cheer(todayCount) || 'Saved'}</h2>
-          {todayCount > 0 && <p className="muted small">Saved to Notion</p>}
+          <h2>{cheer(counts.today) || 'Saved'}</h2>
+          {counts.today > 0 && <p className="muted small">Saved to Notion</p>}
           <p>
             {values?.company}
             {values?.roles[0] ? ` · ${values.roles[0].trim()}` : ''}
@@ -524,6 +596,7 @@ export function App() {
           <a className="button primary" href={saved.url} target="_blank" rel="noreferrer">
             Open in Notion
           </a>
+          {counts.total > 0 && <p className="muted small">{totalLine(counts.total)}</p>}
           {contactsDb && (
             <div className="row">
               <button
@@ -557,64 +630,86 @@ export function App() {
     const col = map[key];
     return !!col && schema?.properties[col]?.type === 'rich_text';
   };
-  const baseLabel = map.base?.trim() || 'Base';
+  const baseLabel = fieldLabel('base', map);
   /** Select columns take new options; status columns can't (the Notion API refuses). */
   const isSelect = (key: FieldKey) => {
     const col = map[key];
     return !!col && schema?.properties[col]?.type === 'select';
   };
 
-  const order = normalizeOrder(db?.fieldOrder).filter((k) => map[k]);
-  // A half-width field without a partner (its buddy ticked off) takes the whole row.
-  const fullRow = fullRowFields(order);
+  const order = shownFields(db?.fieldOrder, map);
+  // A Half tile without a partner (its buddy ticked off) takes the whole row, with Half content.
+  const fullRow = fullRowFields(order, db?.sizes);
+
+  const setRoles = (v: string[]) => {
+    set('roles', v);
+    const cur = valuesRef.current;
+    const next =
+      cur &&
+      baseForRoles(
+        v,
+        cur.base,
+        autoBaseRef.current,
+        initialRef.current?.base ?? '',
+        optionsFor('base'),
+      );
+    if (next) {
+      autoBaseRef.current = next;
+      set('base', next);
+    }
+  };
+
+  /** A field with one value out of a list: a dropdown or buttons, by its tile's size. */
+  const choice = (
+    key: 'workType' | 'source' | 'stage' | 'base' | 'tier',
+    label: string,
+    options: string[],
+    allowNew = false,
+  ) => {
+    const size = sizeOf(key, db?.sizes);
+    const props = {
+      label,
+      options,
+      value: values[key],
+      onChange: (v: string) => set(key, v),
+      allowNew,
+    };
+    return choiceStyle(key, size, options.length) === 'dropdown' ? (
+      <Select {...props} />
+    ) : (
+      <Segmented {...props} wrap={size === 'tall'} />
+    );
+  };
 
   const fieldFor = (key: FieldKey): ReactNode => {
-    const wide = fullRow.has(key);
+    const size = sizeOf(key, db?.sizes);
+    const tile = { size, wide: fullRow.has(key) };
+    const extras = { fieldKey: key, size, values };
     switch (key) {
       case 'role':
         return (
-          <Field key={key} label="Position/Role" ai={aiFilled.has('roles')} wide={wide}>
+          <Field key={key} label="Position/Role" ai={aiFilled.has('roles')} {...tile}>
             <Combobox
               label="Position/Role"
               options={roleOptions}
               value={values.roles}
               multiple={false}
-              onChange={(v) => {
-                set('roles', v);
-                const cur = valuesRef.current;
-                const next =
-                  cur &&
-                  baseForRoles(
-                    v,
-                    cur.base,
-                    autoBaseRef.current,
-                    initialRef.current?.base ?? '',
-                    optionsFor('base'),
-                  );
-                if (next) {
-                  autoBaseRef.current = next;
-                  set('base', next);
-                }
-              }}
+              onChange={setRoles}
               placeholder="Type to search roles"
               isNew={isText('role') ? undefined : isNewRole}
             />
+            <TileExtras {...extras} options={roleOptions} onPick={(v) => setRoles([v])} />
           </Field>
         );
       case 'workType':
         return (
-          <Field key={key} label="Work type" ai={aiFilled.has('workType')} wide={wide}>
-            <Segmented
-              label="Work type"
-              options={loc.workTypes}
-              value={values.workType}
-              onChange={(v) => set('workType', v)}
-            />
+          <Field key={key} label="Work type" ai={aiFilled.has('workType')} {...tile}>
+            {choice('workType', 'Work type', loc.workTypes)}
           </Field>
         );
       case 'city':
         return (
-          <Field key={key} label="City" ai={aiFilled.has('cities')} wide={wide}>
+          <Field key={key} label="City" ai={aiFilled.has('cities')} {...tile}>
             <Combobox
               label="City"
               options={loc.cities}
@@ -623,36 +718,30 @@ export function App() {
               placeholder="Type to search cities"
               isNew={isText('city') ? undefined : isNewCity}
             />
+            {/* Suggestions resemble the last city, so picking one replaces it. */}
+            <TileExtras
+              {...extras}
+              options={loc.cities}
+              onPick={(v) => set('cities', [...values.cities.slice(0, -1), v])}
+            />
           </Field>
         );
       case 'source':
       case 'stage':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
-            <Select
-              label={FIELD_BY_KEY[key].label}
-              options={optionsFor(key)}
-              value={values[key]}
-              onChange={(v) => set(key, v)}
-              allowNew={isSelect(key)}
-            />
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
+            {choice(key, FIELD_BY_KEY[key].label, optionsFor(key), isSelect(key))}
           </Field>
         );
       case 'base':
         return (
-          <Field key={key} label={baseLabel} ai={aiFilled.has('base')} wide={wide}>
-            <Select
-              label={baseLabel}
-              options={optionsFor('base')}
-              value={values.base}
-              onChange={(v) => set('base', v)}
-              allowNew={isSelect('base')}
-            />
+          <Field key={key} label={baseLabel} ai={aiFilled.has('base')} {...tile}>
+            {choice('base', baseLabel, optionsFor('base'), isSelect('base'))}
           </Field>
         );
       case 'salary':
         return (
-          <Field key={key} label="Salary" ai={aiFilled.has('salary')} wide={wide}>
+          <Field key={key} label="Salary" ai={aiFilled.has('salary')} {...tile}>
             <input
               aria-label="Salary"
               inputMode="decimal"
@@ -661,35 +750,32 @@ export function App() {
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
+            <TileExtras {...extras} />
           </Field>
         );
       case 'tier':
         return (
-          <Field key={key} label="Tier" wide={wide}>
-            <Segmented
-              label="Tier"
-              options={optionsFor('tier')}
-              value={values.tier}
-              onChange={(v) => set('tier', v)}
-            />
+          <Field key={key} label="Tier" {...tile}>
+            {choice('tier', 'Tier', optionsFor('tier'))}
           </Field>
         );
       case 'dateApplied':
       case 'followUp':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               type="date"
               aria-label={FIELD_BY_KEY[key].label}
               value={values[key]}
               onChange={(e) => set(key, e.target.value)}
             />
+            <TileExtras {...extras} onPick={(v) => set(key, v)} />
           </Field>
         );
       case 'website':
       case 'contact':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               aria-label={FIELD_BY_KEY[key].label}
               value={values[key]}
@@ -699,13 +785,21 @@ export function App() {
         );
       case 'notes':
         return (
-          <Field key={key} label="Notes" ai={aiFilled.has('notes')} wide={wide}>
-            <textarea
-              aria-label="Notes"
-              rows={3}
-              value={values.notes}
-              onChange={(e) => set('notes', e.target.value)}
-            />
+          <Field key={key} label="Notes" ai={aiFilled.has('notes')} {...tile}>
+            {size === 'tall' ? (
+              <textarea
+                aria-label="Notes"
+                rows={3}
+                value={values.notes}
+                onChange={(e) => set('notes', e.target.value)}
+              />
+            ) : (
+              <input
+                aria-label="Notes"
+                value={values.notes.split('\n')[0]}
+                onChange={(e) => set('notes', editFirstLine(values.notes, e.target.value))}
+              />
+            )}
           </Field>
         );
       default:
@@ -714,7 +808,7 @@ export function App() {
   };
 
   return (
-    <Shell switcher={switcher}>
+    <Shell switcher={switcher} onDone={editingLayout ? () => setEditingLayout(false) : undefined}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -783,6 +877,15 @@ export function App() {
                 </button>
               </>
             )}
+            <StageUpdate
+              key={`${duplicate.id} ${map.stage}`}
+              row={duplicate}
+              options={optionsFor('stage')}
+              dataSourceId={db?.dataSourceId}
+              onUpdated={(stage) =>
+                setDuplicate((d) => (d?.id === duplicate.id ? { ...d, stage } : d))
+              }
+            />
           </div>
         )}
 
@@ -790,7 +893,7 @@ export function App() {
           {values.link || 'No link for this tab'}
         </div>
 
-        {hasClaudeKey && (
+        {hasClaudeKey && !editingLayout && (
           <div className={`claude-bar ${claude.kind}`}>
             <button
               type="button"
@@ -815,11 +918,30 @@ export function App() {
             placeholder="Company"
             value={values.company}
             onChange={(e) => set('company', e.target.value)}
+            readOnly={editingLayout}
             required
           />
         </Field>
 
-        <div className="fields">{order.map(fieldFor)}</div>
+        {editingLayout && db ? (
+          <LayoutEditor
+            key={db.dataSourceId}
+            db={db}
+            map={fullMap}
+            schema={schema}
+            values={values}
+            onChange={changeLayout}
+          />
+        ) : (
+          <>
+            <div className="fields">{order.map(fieldFor)}</div>
+            <EditLayoutButton
+              disabled={phase === 'saving'}
+              returning={inEditorRef.current}
+              onClick={() => setEditingLayout(true)}
+            />
+          </>
+        )}
 
         {error && (
           <div className="note error" role="alert">
@@ -827,29 +949,54 @@ export function App() {
           </div>
         )}
 
-        <footer className="actions">
-          <span className="hint" aria-hidden="true">
-            {SAVE_KEYS} to save
-          </span>
-          <button type="button" className="ghost" onClick={close}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={`primary${duplicate ? ' warn' : ''}`}
-            disabled={phase === 'saving'}
-          >
-            {phase === 'saving'
-              ? 'Saving…'
-              : duplicate
-                ? confirmDup
-                  ? 'Confirm: save duplicate'
-                  : 'Save anyway'
-                : 'Save'}
-          </button>
-        </footer>
+        {!editingLayout && (
+          <footer className="actions">
+            <span className="hint" aria-hidden="true">
+              {SAVE_KEYS} to save
+            </span>
+            <button type="button" className="ghost" onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={`primary${duplicate ? ' warn' : ''}`}
+              disabled={phase === 'saving'}
+            >
+              {phase === 'saving'
+                ? 'Saving…'
+                : duplicate
+                  ? confirmDup
+                    ? 'Confirm: save duplicate'
+                    : 'Save anyway'
+                  : 'Save'}
+            </button>
+          </footer>
+        )}
       </form>
     </Shell>
+  );
+}
+
+/** Quiet button after the last tile. Takes the focus back when edit mode ends. */
+function EditLayoutButton({
+  disabled,
+  returning,
+  onClick,
+}: {
+  disabled: boolean;
+  returning: boolean;
+  onClick: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const focus = useRef(returning);
+  useEffect(() => {
+    // Without scrolling: the result of the edit stays in view.
+    if (focus.current) ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <button ref={ref} type="button" className="edit-layout" disabled={disabled} onClick={onClick}>
+      Edit layout
+    </button>
   );
 }
 
@@ -889,8 +1036,17 @@ export const ViewContext = createContext<{ finding: boolean; toggle: () => void 
   toggle: () => {},
 });
 
-export function Shell({ children, switcher }: { children: ReactNode; switcher?: ReactNode }) {
-  const [todayCount] = useTodayCount();
+export function Shell({
+  children,
+  switcher,
+  onDone,
+}: {
+  children: ReactNode;
+  switcher?: ReactNode;
+  /** While editing the layout, Done takes the place of the header's buttons. */
+  onDone?: () => void;
+}) {
+  const [counts] = useCounts();
   const { finding, toggle } = useContext(ViewContext);
   return (
     <div className={`shell mode-${MODE}`}>
@@ -908,42 +1064,48 @@ export function Shell({ children, switcher }: { children: ReactNode; switcher?: 
               <span className="brand-sub">{finding ? 'Find jobs' : 'Quick note'}</span>
             </>
           )}
-          {todayCount > 0 && (
-            <span className="today-chip" title="Applications logged today">
-              {todayCount} today
+          {counts.today > 0 && (
+            <span className="today-chip" title={todayTitle(counts.today, counts.total)}>
+              {counts.today} today
             </span>
           )}
         </span>
-        <div className="top-actions">
-          <button type="button" className="view-button" onClick={toggle}>
-            {finding ? 'Log a job' : 'Find jobs'}
+        {onDone ? (
+          <button type="button" className="primary done-button" onClick={onDone}>
+            Done
           </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Options"
-            title="Options"
-            onClick={() => void browser.runtime.openOptionsPage()}
-          >
-            ⚙
-          </button>
-          <button
-            type="button"
-            className="icon-button close-button"
-            aria-label="Close"
-            title="Close (Esc)"
-            onClick={() => void closeForm()}
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-              <path
-                d="M1 1l10 10M11 1L1 11"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
+        ) : (
+          <div className="top-actions">
+            <button type="button" className="view-button" onClick={toggle}>
+              {finding ? 'Log a job' : 'Find jobs'}
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Options"
+              title="Options"
+              onClick={() => void browser.runtime.openOptionsPage()}
+            >
+              ⚙
+            </button>
+            <button
+              type="button"
+              className="icon-button close-button"
+              aria-label="Close"
+              title="Close (Esc)"
+              onClick={() => void closeForm()}
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path
+                  d="M1 1l10 10M11 1L1 11"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        )}
       </header>
       {children}
     </div>

@@ -2,7 +2,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { callClaude, checkClaudeKey, ClaudeError } from '@/lib/claude';
 import { toContactProperties, validateContact } from '@/lib/contacts';
 import type { ExtractedJob } from '@/lib/extract';
-import { toNotionProperties, validateForm } from '@/lib/map';
+import { stageProperties, toNotionProperties, validateForm } from '@/lib/map';
 import type { ExtractResult, Request, Response } from '@/lib/messages';
 import { createNotionClient, NotionError } from '@/lib/notion';
 import { fieldOptions, locationOptions, resolveMap, shownMap } from '@/lib/fields';
@@ -81,7 +81,7 @@ export default defineBackground(() => {
 
 async function applyMode(mode?: DisplayMode): Promise<void> {
   const m = mode ?? (await getSettings()).mode;
-  // Empty popup makes action.onClicked fire, which opens the split window.
+  // Empty popup makes action.onClicked fire (icon or keyboard shortcut), which opens the split.
   await browser.action.setPopup({ popup: m === 'split' ? '' : FORM_PATH });
 }
 
@@ -168,6 +168,14 @@ async function handle(
       // The daily count is a nicety: a storage hiccup must not turn a saved page into an error.
       await recordApplication().catch(() => {});
       return { ok: true, data: page };
+    }
+    case 'updateStage': {
+      const { notion, db: stored } = await target(msg.dataSourceId);
+      // A fresh read, so the options checked are the ones Notion has now.
+      const { schema, db } = await loadSchema(notion, stored);
+      const map = shownMap(resolveMap(db.map, schema), db.hidden);
+      await notion.updatePage(msg.pageId, stageProperties(msg.stage, map, schema));
+      return { ok: true, data: null };
     }
     case 'verifyToken': {
       const info = await client(msg.token).me();

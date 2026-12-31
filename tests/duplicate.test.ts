@@ -66,6 +66,36 @@ describe('findByLink', () => {
     });
   });
 
+  it.each(['status', 'select'])(
+    'returns the row’s stage from a %s column, exactly',
+    async (type) => {
+      const withStage = {
+        ...page,
+        properties: {
+          ...page.properties,
+          'Interview Stage ': { type, [type]: { name: 'Applied ' } },
+        },
+      };
+      const fetch = mockFetch(() => ({ body: { results: [withStage] } }));
+      const client = createNotionClient({ token: 't', base: 'https://mock', fetch });
+      const row = await client.findByLink('ds-1', ['https://a/j'], AUTHOR_MAP);
+      expect(row?.stage).toBe('Applied ');
+      const { stage: _, ...noStage } = AUTHOR_MAP;
+      expect((await client.findByLink('ds-1', ['https://a/j'], noStage))?.stage).toBeUndefined();
+    },
+  );
+
+  it('leaves the stage out when the row has none', async () => {
+    const empty = {
+      ...page,
+      properties: { ...page.properties, 'Interview Stage ': { type: 'status', status: null } },
+    };
+    const fetch = mockFetch(() => ({ body: { results: [empty] } }));
+    const client = createNotionClient({ token: 't', base: 'https://mock', fetch });
+    const row = await client.findByLink('ds-1', ['https://a/j'], AUTHOR_MAP);
+    expect(row?.stage).toBeUndefined();
+  });
+
   it('skips the request when there is no link', async () => {
     const fetch = mockFetch(() => ({ body: {} }));
     const client = createNotionClient({ token: 't', base: 'https://mock', fetch });
@@ -96,6 +126,27 @@ describe('createPage', () => {
     expect(res).toEqual({ id: 'new', url: 'https://www.notion.so/new' });
     const body = JSON.parse(String(fetch.mock.calls[0]![1]?.body));
     expect(body.parent).toEqual({ type: 'data_source_id', data_source_id: 'ds-1' });
+  });
+});
+
+describe('updatePage', () => {
+  const properties = { 'Interview Stage ': { status: { name: 'Offer ' } } };
+
+  it('patches only the given properties', async () => {
+    const fetch = mockFetch(() => ({ body: page }));
+    const client = createNotionClient({ token: 't', base: 'https://mock', fetch });
+    await client.updatePage('page-1', properties);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe('https://mock/v1/pages/page-1');
+    expect(init?.method).toBe('PATCH');
+    expect((init?.headers as Record<string, string>)['Notion-Version']).toBe('2025-09-03');
+    expect(JSON.parse(String(init?.body))).toEqual({ properties });
+  });
+
+  it('turns Notion errors into readable messages', async () => {
+    const fetch = mockFetch(() => ({ status: 429, body: { code: 'rate_limited' } }));
+    const client = createNotionClient({ token: 't', base: 'https://mock', fetch });
+    await expect(client.updatePage('page-1', properties)).rejects.toThrow(/rate limiting/);
   });
 });
 

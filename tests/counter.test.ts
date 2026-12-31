@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bumpTally, cheer, countToday, normalizeTally } from '@/lib/counter';
+import { bumpTally, cheer, countToday, normalizeTally, todayTitle, totalLine } from '@/lib/counter';
 
 const EMPTY = { date: '', count: 0, total: 0 };
 
@@ -57,5 +57,25 @@ describe('cheer', () => {
   it.each([3, 5, 10, 25])('mentions the count (%i)', (n) => {
     expect(cheer(n)).not.toBe('');
     expect(cheer(n)).toContain(String(n));
+  });
+});
+
+describe('totalLine', () => {
+  it.each([
+    [0, ''],
+    [1, '1 application in all'],
+    [42, '42 applications in all'],
+  ])('%i', (n, text) => {
+    expect(totalLine(n)).toBe(text);
+  });
+});
+
+describe('todayTitle', () => {
+  it.each([
+    [0, 9, ''],
+    [1, 1, '1 application logged today, 1 in all'],
+    [3, 42, '3 applications logged today, 42 in all'],
+  ])('%i today, %i in all', (today, total, text) => {
+    expect(todayTitle(today, total)).toBe(text);
   });
 });

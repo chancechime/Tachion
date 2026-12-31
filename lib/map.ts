@@ -184,6 +184,24 @@ export function toNotionProperties(
   return props;
 }
 
+/**
+ * Payload that changes only the Stage column of a logged row. Throws unless `stage` is exactly
+ * one of its options: Notion would add an unknown select option instead of refusing it.
+ */
+export function stageProperties(
+  stage: string,
+  map: FieldMap,
+  schema: NormalizedSchema,
+): Record<string, unknown> {
+  const col = map.stage;
+  const prop = col ? schema.properties[col] : undefined;
+  if (!col || !prop || (prop.type !== 'status' && prop.type !== 'select'))
+    throw new Error('Match Stage to a column in Tachion’s options first.');
+  if (!prop.options.includes(stage))
+    throw new Error(`“${stage.trim()}” isn’t an option in your Stage column.`);
+  return { [col]: { [prop.type]: { name: stage } } };
+}
+
 /** Returns an error message if the form cannot be saved yet. */
 export function validateForm(v: FormValues): string | null {
   if (!v.company.trim()) return 'Company is required.';

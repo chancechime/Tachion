@@ -1,40 +1,45 @@
 /**
- * Scores Claude's extraction against hand-checked answers.
- * Run: ANTHROPIC_API_KEY=sk-ant-... npm run eval   (costs a fraction of a cent per page)
- *
- * Add a case: save a real posting (Cmd+S, "Webpage, Complete" or "HTML Only") into
- * tests/eval/pages/, then add an entry to tests/eval/cases.json with answers you checked.
- * tests/eval/options.local.json (git-ignored; else the sample options.json) holds the Position/Role and city options,
- * so role/city matching is scored against the real lists.
+ * Scores Claude's extraction on the same cases. Needs a key and costs a fraction of a cent a page:
+ * ANTHROPIC_API_KEY=sk-ant-... npm run eval   (EVAL_HELD=1 adds the held half)
+ * Sends each page's text to Anthropic: the text the browser showed for captured postings, like
+ * the extension does.
  */
 import { describe, expect, it } from 'vitest';
 import { callClaude, DEFAULT_CLAUDE_MODEL } from '@/lib/claude';
-import { BASE_OPTIONS, options, pageHtml, score } from './score';
+import { BASE_OPTIONS } from './cases';
+import { loadPage, options, selection } from './load';
+import { reportAll, run, selectionText, summarize, timing } from './score';
 
 const apiKey = process.env.ANTHROPIC_API_KEY ?? '';
 const model = process.env.CLAUDE_MODEL || DEFAULT_CLAUDE_MODEL;
 
-function pageText(file: string): string {
-  const doc = new DOMParser().parseFromString(pageHtml(file), 'text/html');
-  doc.querySelectorAll('script, style, noscript').forEach((n) => n.remove());
-  return doc.body?.textContent ?? '';
-}
-
 describe.skipIf(!apiKey)(`Claude extraction (${model})`, () => {
-  it('scores each field', async () => {
-    const share = await score((c) =>
-      callClaude(
+  it('scores each field', async (ctx) => {
+    console.log(`Claude (${model})\n${selectionText(selection)}`);
+    if (!selection.cases.length) return ctx.skip('nothing to score');
+
+    const results = await run(selection.cases, async (c) => {
+      const pageText = loadPage(c).text;
+      const start = performance.now();
+      const answer = await callClaude(
         {
           url: c.url,
-          pageText: pageText(c.page),
+          pageText,
           roleOptions: options.roles ?? [],
           cityOptions: options.cities ?? [],
-          baseOptions: BASE_OPTIONS,
+          baseOptions: options.bases ?? BASE_OPTIONS,
         },
         { apiKey, model },
-      ),
+      );
+      return { answer, ms: performance.now() - start };
+    });
+    console.log(
+      `${reportAll(results, selection.synthetic)}\n\nTime per request: ${timing(results)}.`,
     );
+    const { overall } = summarize(results);
     // Fails only on a big drop, so prompt changes that make things worse are caught.
-    expect(share).toBeGreaterThanOrEqual(Number(process.env.EVAL_MIN ?? 0.8));
+    expect(overall.right / overall.total).toBeGreaterThanOrEqual(
+      Number(process.env.EVAL_MIN ?? 0.8),
+    );
   }, 180_000);
 });

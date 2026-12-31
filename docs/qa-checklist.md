@@ -28,6 +28,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Same company page, toolbar icon instead of the circle: same Link and Website.
 - [ ] Save creates exactly one row with every column filled as shown; "Open in Notion" opens it.
 - [ ] Reopen the same posting: duplicate banner with date and link; **Save anyway** → **Confirm** required.
+- [ ] On that banner, pick another stage and press **Update stage**: only the stage changes in Notion, the banner shows the new one, typed values stay and the daily count doesn't move. Also try a tracker whose Stage is a select, and turn off Wi-Fi to see the error in the banner.
 - [ ] Base follows the job title (e.g. a help desk posting → SUPPORT); a title no rule covers (e.g. Software Engineer) → the last one saved.
 - [ ] Adding a role like "Data Analyst" moves Base to DATA; after picking a Base by hand, changing roles leaves it alone.
 - [ ] A posting with hourly pay (e.g. "$24–$28 per hour"): Salary stays empty, Notes says `Pay: $24–$28/hour`. A posting with yearly pay: Salary is the low end, Notes has the range.
@@ -43,12 +44,17 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] A `chrome://` page or the Web Store: the form opens with defaults only, no error.
 - [ ] Network check: DevTools for the service worker shows requests only to `api.notion.com`.
 
+## Keyboard shortcut
+
+- [ ] On a posting, Alt+J (Mac: ⌃⇧J) opens the popup, prefilled; in split mode it opens the split, both built-in and window style.
+- [ ] Options → Display shows the current shortcut; **Change shortcut** opens the browser's shortcuts page. Change it, then clear it, returning to options each time: options shows the new keys, then "No shortcut is set".
+
 ## Phase 2 (Claude)
 
 - [ ] Options: paste the Anthropic key; a wrong key makes **Fill with Claude** show "Anthropic rejected the API key".
-- [ ] Auto-run on: opening the form on a posting shows "Claude is reading the posting…", then "Claude filled …"; each filled field has a **Claude** tag.
+- [ ] Auto-run on: opening the form on a posting shows "Claude is reading the posting…", then "Claude filled …"; each filled field has a sparkle after its label (tooltip "Filled by Claude").
 - [ ] Auto-run off: nothing is sent until **Fill with Claude** is pressed.
-- [ ] Editing a tagged field removes its tag; a field you typed in before Claude finished keeps your value.
+- [ ] Editing a field with a sparkle removes it; a field you typed in before Claude finished keeps your value.
 - [ ] A posting with no structured data (e.g. a company careers page or a LinkedIn post): company, role and city come from Claude.
 - [ ] Role and City: Claude picks an existing option (solid chip) when your list has it, e.g. a slightly different spelling of a role you've logged before.
 - [ ] Hourly pay or pay in another currency: Salary stays empty; Notes mentions the pay.
@@ -78,10 +84,25 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
 - [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.
 
+## Tile layout
+
+- [ ] Existing install, before touching anything: same fields, order and widths as before the update (Role, Work type, City, Tier and Notes across; the rest in pairs).
+- [ ] **Edit layout** in the popup, the split view and the in-page panel: tiles can be dragged, corners resize them, dragging near the top or bottom edge scrolls, and the panel stays at the bottom.
+- [ ] Popup: change a size, then click the page without pressing **Done**; reopen: the size is kept, and so is anything typed before.
+- [ ] Popup: Esc in edit mode goes back to the form and doesn't close the popup.
+- [ ] Resize a tile in the right column by pulling its corner past the edge of the popup.
+- [ ] Light and dark: tiles, previews, sparkles and the dashed space are easy to read.
+- [ ] Keyboard only: Tab to **Edit layout**, Enter, arrows and 1–3 on a tile, Enter to select one, Tab on to its column and **Hide**, Esc. With VoiceOver, size and position changes are spoken.
+- [ ] Move Source to another select column, save an entry: the value is in the new column in Notion.
+- [ ] Two trackers: each keeps its own layout, also when switching while editing.
+- [ ] Role and City lists open over the tiles below and aren't cut off.
+- [ ] System setting "Reduce motion" on: tiles jump to their places instead of sliding.
+
 ## Daily counter
 
 - [ ] First save of the day: the Saved screen says "First one today. Nice start!" and the header shows "1 today".
 - [ ] Each later save raises the count by one; at 5 and 10 the wording changes.
+- [ ] The Saved screen shows the all-time total ("1 application in all", then "2 applications in all"); hovering the header pill shows today's count and the total.
 - [ ] Duplicate banner, close without confirming: the count doesn't change.
 - [ ] Next day (or change the computer's date): the header pill is gone until the first save, which shows 1 again.
 - [ ] Two forms open (popup and circle panel): saving in one updates the pill in the other.

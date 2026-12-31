@@ -33,6 +33,8 @@ export interface ExistingRow {
   createdTime: string;
   dateApplied?: string;
   company?: string;
+  /** Option name of the mapped Stage column, exactly as in Notion. */
+  stage?: string;
 }
 
 export interface CreatedPage {
@@ -128,7 +130,7 @@ export function createNotionClient(opts: NotionClientOptions) {
     return normalizeSchema(ds);
   }
 
-  /** Same Link already logged? Uses the mapped Link column (and Company / Date columns for the banner). */
+  /** Same Link already logged? Uses the mapped Link column (and Company / Date / Stage columns for the banner). */
   async function findByLink(
     dataSourceId: string,
     links: string[],
@@ -158,6 +160,11 @@ export function createNotionClient(opts: NotionClientOptions) {
       properties,
     });
     return { id: page.id, url: page.url };
+  }
+
+  /** Changes the given columns of a row; the others stay as they are. */
+  async function updatePage(id: string, properties: Record<string, unknown>): Promise<void> {
+    await request<NotionPage>('PATCH', `/pages/${id}`, { properties });
   }
 
   /** Checks the token; Notion answers with the integration (bot) and its workspace. */
@@ -219,6 +226,7 @@ export function createNotionClient(opts: NotionClientOptions) {
     getSchema,
     findByLink,
     createPage,
+    updatePage,
     me,
     search,
     createDatabase,
@@ -258,12 +266,15 @@ function toExistingRow(page: NotionPage, map: FieldMap): ExistingRow {
     { start?: string } | null | undefined;
   const title = (map.company ? props[map.company]?.title : undefined) as
     { plain_text?: string }[] | undefined;
+  const stage = (map.stage ? props[map.stage] : undefined) as
+    { status?: { name?: string } | null; select?: { name?: string } | null } | undefined;
   return {
     id: page.id,
     url: page.url,
     createdTime: page.created_time,
     dateApplied: date?.start,
     company: title?.map((t) => t.plain_text ?? '').join('') || undefined,
+    stage: (stage?.status ?? stage?.select)?.name,
   };
 }
 

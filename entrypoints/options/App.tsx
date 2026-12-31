@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { ContactsPicker } from '@/components/ContactsPicker';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
+import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { SortableList } from '@/components/Sortable';
 import { TokenField } from '@/components/TokenField';
 import { TrackerDefaults } from '@/components/TrackerDefaults';
@@ -360,6 +361,7 @@ export function App() {
             ))}
           </div>
         )}
+        <ShortcutInfo />
       </section>
 
       <section>

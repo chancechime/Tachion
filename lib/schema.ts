@@ -34,6 +34,25 @@ export function matchOption(options: string[], text: string): string | undefined
   return options.find((o) => optionKey(o) === k);
 }
 
+/**
+ * Existing options that share the most words with `current`, best first (ties keep the list's
+ * order). The current value itself and options without a shared word are left out.
+ */
+export function closestOptions(options: string[], current: string, n = 3): string[] {
+  const key = optionKey(current);
+  const words = new Set(key.split(' ').filter(Boolean));
+  return options
+    .filter((o) => optionKey(o) !== key)
+    .map((option) => ({
+      option,
+      shared: new Set(optionKey(option).split(' ')).intersection(words).size,
+    }))
+    .filter((o) => o.shared > 0)
+    .sort((a, b) => b.shared - a.shared)
+    .slice(0, n)
+    .map((o) => o.option);
+}
+
 export function optionsOf(schema: NormalizedSchema | null | undefined, prop: string): string[] {
   return schema?.properties[prop]?.options ?? [];
 }

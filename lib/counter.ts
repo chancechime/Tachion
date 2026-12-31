@@ -37,3 +37,15 @@ export function cheer(n: number): string {
   if (n < 10) return `${n} today. You're on a roll!`;
   return `${n} today. On fire!`;
 }
+
+const applications = (n: number) => `${n} ${n === 1 ? 'application' : 'applications'}`;
+
+/** All-time total for the Saved screen; '' at zero. */
+export function totalLine(total: number): string {
+  return total > 0 ? `${applications(total)} in all` : '';
+}
+
+/** Tooltip of the header's "N today" chip; '' when nothing has been saved today. */
+export function todayTitle(today: number, total: number): string {
+  return today > 0 ? `${applications(today)} logged today, ${total} in all` : '';
+}

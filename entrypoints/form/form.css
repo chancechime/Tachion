@@ -7,6 +7,7 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --field: #ffffff;
+  --tile: #f3f3f3;
   --border: #e3e3e3;
   --border-strong: #bdbdbd;
   --text: #111111;
@@ -40,6 +41,7 @@
     --bg: #000000;
     --surface: #000000;
     --field: #000000;
+    --tile: #1c1c1c;
     --border: #2a2a2a;
     --border-strong: #4a4a4a;
     --text: #f2f2f2;
@@ -64,6 +66,8 @@
 
 body {
   margin: 0;
+  /* Chrome sets extension pages' body to 75%, which made unsized text under 10px. */
+  font-size: inherit;
   accent-color: var(--accent);
   background: var(--bg);
   color: var(--text);
@@ -262,8 +266,12 @@ a:focus-visible {
   margin-bottom: -8px;
 }
 
-/* The title's label is for screen readers, unless it carries the Claude tag. */
-.field.title .label {
+/* The title's label is for screen readers; the sparkle sits at the end of its line. */
+.field.title {
+  position: relative;
+}
+
+.field.title .label-text {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -271,13 +279,14 @@ a:focus-visible {
   clip-path: inset(50%);
 }
 
-.field.title.ai .label {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  order: 2;
+.field.title .ai-badge {
+  position: absolute;
+  right: 2px;
+  top: 11px;
+}
+
+.field.title.ai input {
+  padding-right: 22px;
 }
 
 .field.title input {
@@ -297,8 +306,7 @@ a:focus-visible {
   border-bottom-color: var(--border);
 }
 
-.field.title input:focus,
-.field.title.ai input {
+.field.title input:focus {
   outline: none;
   border-bottom-color: var(--accent);
 }
@@ -379,6 +387,36 @@ a.button {
 .note a {
   color: inherit;
   font-weight: 600;
+}
+
+/* Stage of a job already logged, inside its banner. */
+.stage-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+
+.stage-update select {
+  flex: 1;
+  min-width: 110px;
+  width: auto;
+  padding: 3px 7px;
+  color: var(--text);
+}
+
+.stage-update button {
+  padding: 3px 9px;
+}
+
+.stage-update button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.stage-message {
+  flex-basis: 100%;
 }
 
 /* Segmented control */
@@ -605,31 +643,558 @@ a.button {
 }
 
 .ai-badge {
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
+  display: inline-flex;
+  margin-left: 5px;
   color: var(--accent);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.field.ai input,
-.field.ai select,
-.field.ai textarea,
-.field.ai .combo-box {
-  border-color: var(--accent);
 }
 
 /* Fields below the company title, in the user's order: two columns, wide ones span both. */
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 10px;
+  gap: 8px;
 }
 
 .field.wide {
   grid-column: 1 / -1;
+}
+
+/* Each field is a tile: label inside, control without a border of its own. A tile grows with
+   its content and never clips, because lists open over the tiles below. */
+.fields > .field {
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--tile);
+  /* Chrome sets extension pages' body to 75%, which would leave controls under 10px. */
+  font-size: 13px;
+}
+
+.fields > .field:has(input:focus, select:focus, textarea:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.fields > .field :is(input, select, textarea, .combo-box) {
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+}
+
+.fields > .field > :is(input, textarea) {
+  padding: 3px 0;
+}
+
+/* The arrow stays at the edge; the text lines up with the label. */
+.fields > .field > select {
+  width: calc(100% + 4px);
+  margin-left: -4px;
+  padding: 3px 0;
+}
+
+.fields > .field option {
+  background: var(--surface);
+}
+
+.fields > .field textarea {
+  resize: none;
+  field-sizing: content;
+  min-height: 63px;
+  max-height: 200px;
+}
+
+.fields > .field :is(input, textarea)::placeholder {
+  opacity: 1;
+}
+
+.fields .combo-box {
+  padding: 0;
+}
+
+.fields .combo-box input {
+  padding: 3px 0;
+}
+
+.fields .combo-box .chip + input {
+  padding-left: 4px;
+}
+
+/* The list starts at the tile's edge, not the text's. */
+.fields .combo-list {
+  left: -12px;
+  right: -12px;
+  top: calc(100% + 9px);
+}
+
+.fields .chip-new,
+.fields .combo-row.create {
+  color: var(--accent-deep);
+}
+
+.fields .chip-x {
+  opacity: 1;
+}
+
+.fields .chip-x:hover {
+  color: var(--text);
+}
+
+.fields .segmented {
+  flex-wrap: wrap;
+  margin: 0 -4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.fields .segmented.wrap {
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.fields .segmented.wrap button {
+  flex: 0 1 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  white-space: normal;
+}
+
+.fields .segmented button.on {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.fields .segmented.wrap button.on {
+  border-color: var(--accent);
+}
+
+/* What a tile adds at Full row (beside the control) and Tall (below it). */
+.field.full:has(> .tile-extras) {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.field.full:has(> .tile-extras) > .label {
+  flex-basis: 100%;
+}
+
+.field.full:has(> .tile-extras) > input {
+  flex: 0 0 130px;
+  width: 130px;
+}
+
+.tile-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.tile-extra-line {
+  overflow-wrap: anywhere;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 3px 0 2px;
+}
+
+.pick {
+  padding: 3px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.pick:hover {
+  background: var(--accent-soft);
+}
+
+/* Layout editing: the fields as read-only tiles, and the panel for the selected one. */
+.edit-layout {
+  align-self: center;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.edit-layout:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.done-button {
+  padding: 3px 14px;
+  font-size: 13px;
+}
+
+.layout-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+
+/* A tile dragged past the edge must not make the form scroll sideways. */
+form:has(> .layout-editor) {
+  overflow-x: hidden;
+}
+
+/* In split mode the page scrolls, not the form, so the panel must stick to the window. */
+.shell.mode-split form:has(> .layout-editor) {
+  overflow: clip visible;
+}
+
+.tile-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--text);
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  /* Focusing a tile scrolls it clear of the panel. */
+  scroll-margin: 12px 0 280px;
+}
+
+.tile.full,
+.tile.tall {
+  grid-column: 1 / -1;
+}
+
+.tile.tall {
+  min-height: 104px;
+}
+
+.tile[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Six dots: where a finger drags from (a mouse can drag anywhere on the tile). */
+.tile-grip {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: grid;
+  padding: 2px;
+  color: var(--muted);
+  opacity: 0.6;
+  touch-action: none;
+}
+
+.tile > .tile-preview .label {
+  padding-right: 14px;
+}
+
+/* The bottom right corner, drawn as a short arc along the tile's edge. */
+.tile-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.tile-corner::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 10px;
+}
+
+.tile[aria-pressed='true'] .tile-corner::after {
+  border-color: var(--accent);
+}
+
+.tile.dragging {
+  z-index: 3;
+  cursor: grabbing;
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 8px 20px rgb(0 0 0 / 0.24);
+}
+
+.tile-room {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 6px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.tile-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* As in the form: at Full row the extra sits beside the value. */
+.tile-preview.full .preview-body {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.tile-preview > * {
+  flex-shrink: 0;
+}
+
+.tile-preview .label {
+  display: block;
+}
+
+.tile-preview.full .preview-value {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.tile-preview .label,
+.preview-value,
+.preview-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tall .preview-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  white-space: pre-line;
+}
+
+.preview-line {
+  font-size: 12px;
+}
+
+.preview-value.dropdown::after {
+  content: ' ▾';
+  color: var(--muted);
+}
+
+.preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preview-option {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preview-option.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.layout-panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 10px var(--pad) 12px;
+  background: var(--bg);
+  /* Covers the hairline a fractional height can leave below. */
+  box-shadow: 0 2px 0 var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.layout-panel h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.size-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.size-options > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+}
+
+.size-options > button:hover {
+  border-color: var(--border-strong);
+}
+
+.size-options > button[aria-pressed='true'] {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.size-name {
+  margin-top: auto;
+  font-size: 12px;
+}
+
+.size-options > button[aria-pressed='true'] .size-name {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+/* The same preview, small: Half is narrower, Tall is taller. */
+.size-options .tile-preview {
+  flex: none;
+  width: 100%;
+  height: 40px;
+  gap: 1px;
+  padding: 4px 7px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--tile);
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.size-options .tile-preview.half {
+  width: 66%;
+}
+
+/* No room for "Pay" beside the amount. */
+.size-options .tile-preview.full .preview-line .muted {
+  display: none;
+}
+
+.size-options .tile-preview.tall {
+  height: 82px;
+}
+
+.size-options .tile-preview .label,
+.size-options .preview-line,
+.size-options .preview-option {
+  font-size: 10px;
+}
+
+.size-options .tile-preview .preview-body {
+  gap: 1px 5px;
+}
+
+.size-options .preview-row {
+  gap: 2px;
+}
+
+.size-options .tile-preview.full .preview-row {
+  flex-wrap: nowrap;
+}
+
+.size-options .preview-option {
+  padding: 0 4px;
+  border-radius: 5px;
+}
+
+/* In a tight row the chosen option stays readable. */
+.size-options .preview-option.on {
+  flex-shrink: 0;
+}
+
+.size-options .preview-value.dropdown {
+  display: block;
+}
+
+.column-row,
+.hidden-fields,
+.layout-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.column-row label {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.column-row select {
+  flex: 1;
+  padding: 4px 6px;
+}
+
+.column-row .ghost {
+  flex-shrink: 0;
+  padding: 4px 12px;
+}
+
+.hidden-fields {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.layout-foot {
+  justify-content: space-between;
+}
+
+.layout-foot .link-button {
+  flex-shrink: 0;
 }
 
 /* Find jobs */

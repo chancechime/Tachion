@@ -13,6 +13,8 @@ export type Request =
   | { type: 'extract'; tabId: number }
   | { type: 'findByLink'; links: string[]; dataSourceId?: string }
   | { type: 'create'; values: FormValues; dataSourceId?: string }
+  /** Changes only the Stage of a row already logged (`pageId`) in the database. */
+  | { type: 'updateStage'; pageId: string; stage: string; dataSourceId?: string }
   | { type: 'verifyToken'; token: string }
   | { type: 'verifyClaudeKey'; key: string }
   | { type: 'listDatabases' }
@@ -35,6 +37,7 @@ export interface ResponseMap {
   extract: ExtractResult;
   findByLink: ExistingRow | null;
   create: CreatedPage;
+  updateStage: null;
   verifyToken: TokenInfo;
   verifyClaudeKey: true;
   listDatabases: NotionItem[];

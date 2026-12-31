@@ -16,6 +16,10 @@ export interface ClaudeReply {
 export interface MockNotion {
   server: Server;
   created: { parent: unknown; properties: Record<string, unknown> }[];
+  /** PATCH /v1/pages/{id} requests that were accepted; they also change `created`. */
+  updated: { id: string; properties: Record<string, unknown> }[];
+  /** True: PATCH /v1/pages/{id} answers with a server error. */
+  failUpdates: boolean;
   /** Set per test; see ClaudeReply. */
   claude: ClaudeReply;
   /** Bodies and API keys of the requests the extension sent to /v1/messages. */
@@ -163,6 +167,7 @@ function withPlainText(props: Record<string, unknown>): Record<string, unknown> 
 
 export function startMockNotion(port: number): Promise<MockNotion> {
   const created: MockNotion['created'] = [];
+  const updated: MockNotion['updated'] = [];
   const databases: MockNotion['databases'] = [];
   /** Data sources by ID: the author's tracker, a foreign one, and any created. */
   const sources: Record<
@@ -170,7 +175,7 @@ export function startMockNotion(port: number): Promise<MockNotion> {
     { id: string; title: { plain_text: string }[]; properties: object }
   > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN, 'ds-contacts': CONTACTS };
   const claudeRequests: MockNotion['claudeRequests'] = [];
-  const mock = { claude: { status: 200 } as ClaudeReply, shared: true };
+  const mock = { claude: { status: 200 } as ClaudeReply, shared: true, failUpdates: false };
   const jobPage = readFileSync(
     join(import.meta.dirname, '..', 'fixtures', 'job-page.html'),
     'utf8',
@@ -342,6 +347,22 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           created_time: new Date().toISOString(),
         });
       }
+      const patched = url.match(/^\/v1\/pages\/page-(\d+)$/);
+      const row = patched && created[Number(patched[1]) - 1];
+      if (req.method === 'PATCH' && row) {
+        if (mock.failUpdates)
+          return json(500, {
+            object: 'error',
+            status: 500,
+            code: 'internal_server_error',
+            message: 'Unexpected error occurred.',
+          });
+        const id = `page-${patched[1]}`;
+        const { properties } = JSON.parse(raw);
+        updated.push({ id, properties });
+        Object.assign(row.properties, properties);
+        return json(200, { object: 'page', id, url: `https://www.notion.so/${id}` });
+      }
       json(404, {
         object: 'error',
         status: 404,
@@ -356,6 +377,7 @@ export function startMockNotion(port: number): Promise<MockNotion> {
       resolve({
         server,
         created,
+        updated,
         databases,
         claudeRequests,
         get claude() {
@@ -363,6 +385,12 @@ export function startMockNotion(port: number): Promise<MockNotion> {
         },
         set claude(reply: ClaudeReply) {
           mock.claude = reply;
+        },
+        get failUpdates() {
+          return mock.failUpdates;
+        },
+        set failUpdates(v: boolean) {
+          mock.failUpdates = v;
         },
         get shared() {
           return mock.shared;
