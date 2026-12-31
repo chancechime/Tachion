@@ -106,6 +106,11 @@ export function shownFields(order: FieldKey[] | undefined, shown: FieldMap): Fie
   return normalizeOrder(order).filter((k) => shown[k]);
 }
 
+/** The field's name in the form: Resume version goes by its column's own name. */
+export function fieldLabel(key: FieldKey, map: FieldMap): string {
+  return key === 'base' ? map.base?.trim() || 'Base' : FIELD_BY_KEY[key].label;
+}
+
 /** The Pay, Benefits and Schedule lines of the notes, for the Salary tile. */
 export function notesLines(notes: string): { pay?: string; benefits?: string; schedule?: string } {
   const out: { pay?: string; benefits?: string; schedule?: string } = {};

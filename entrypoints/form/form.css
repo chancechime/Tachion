@@ -779,6 +779,323 @@ a.button {
   background: var(--accent-soft);
 }
 
+/* Layout editing: the fields as read-only tiles, and the panel for the selected one. */
+.edit-layout {
+  align-self: center;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.edit-layout:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.done-button {
+  padding: 3px 14px;
+  font-size: 13px;
+}
+
+.layout-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.tile-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--text);
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  /* Focusing a tile scrolls it clear of the panel. */
+  scroll-margin: 12px 0 280px;
+}
+
+.tile.full,
+.tile.tall {
+  grid-column: 1 / -1;
+}
+
+.tile.tall {
+  min-height: 104px;
+}
+
+.tile[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.tile-room {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 6px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.tile-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* As in the form: at Full row the extra sits beside the value. */
+.tile-preview.full .preview-body {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.tile-preview > * {
+  flex-shrink: 0;
+}
+
+.tile-preview .label {
+  display: block;
+}
+
+.tile-preview.full .preview-value {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.tile-preview .label,
+.preview-value,
+.preview-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tall .preview-value {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  white-space: pre-line;
+}
+
+.preview-line {
+  font-size: 12px;
+}
+
+.preview-value.dropdown::after {
+  content: ' ▾';
+  color: var(--muted);
+}
+
+.preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preview-option {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preview-option.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.layout-panel {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 10px var(--pad) 12px;
+  background: var(--bg);
+  /* Covers the hairline a fractional height can leave below. */
+  box-shadow: 0 2px 0 var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.layout-panel h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.size-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.size-options > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+}
+
+.size-options > button:hover {
+  border-color: var(--border-strong);
+}
+
+.size-options > button[aria-pressed='true'] {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.size-name {
+  margin-top: auto;
+  font-size: 12px;
+}
+
+.size-options > button[aria-pressed='true'] .size-name {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+/* The same preview, small: Half is narrower, Tall is taller. */
+.size-options .tile-preview {
+  flex: none;
+  width: 100%;
+  height: 40px;
+  gap: 1px;
+  padding: 4px 7px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--tile);
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.size-options .tile-preview.half {
+  width: 66%;
+}
+
+/* No room for "Pay" beside the amount. */
+.size-options .tile-preview.full .preview-line .muted {
+  display: none;
+}
+
+.size-options .tile-preview.tall {
+  height: 82px;
+}
+
+.size-options .tile-preview .label,
+.size-options .preview-line,
+.size-options .preview-option {
+  font-size: 10px;
+}
+
+.size-options .tile-preview .preview-body {
+  gap: 1px 5px;
+}
+
+.size-options .preview-row {
+  gap: 2px;
+}
+
+.size-options .tile-preview.full .preview-row {
+  flex-wrap: nowrap;
+}
+
+.size-options .preview-option {
+  padding: 0 4px;
+  border-radius: 5px;
+}
+
+/* In a tight row the chosen option stays readable. */
+.size-options .preview-option.on {
+  flex-shrink: 0;
+}
+
+.size-options .preview-value.dropdown {
+  display: block;
+}
+
+.column-row,
+.hidden-fields,
+.layout-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.column-row label {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.column-row select {
+  flex: 1;
+  padding: 4px 6px;
+}
+
+.column-row .ghost {
+  flex-shrink: 0;
+  padding: 4px 12px;
+}
+
+.hidden-fields {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.layout-foot {
+  justify-content: space-between;
+}
+
+.layout-foot .link-button {
+  flex-shrink: 0;
+}
+
 /* Find jobs */
 .view-button {
   border: 0;

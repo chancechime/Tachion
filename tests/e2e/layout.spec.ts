@@ -214,6 +214,195 @@ test('the role list isn’t cut off by its tile', async () => {
   await form.close();
 });
 
+const tile = (form: Page, name: string | RegExp) =>
+  form.getByRole('application', { name: 'Form fields' }).getByRole('button', { name });
+
+async function editLayout(form: Page) {
+  await form.getByRole('button', { name: 'Edit layout' }).click();
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+}
+
+test('resize, hide and add back are kept', async () => {
+  await setDatabases([db()]);
+  let form = await openForm('/job?id=edit');
+  await editLayout(form);
+  await expect(form.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+
+  await tile(form, 'Salary, Half').click();
+  await expect(form.getByRole('heading', { name: 'How should Salary look?' })).toBeVisible();
+  await form.getByRole('button', { name: 'Tall', exact: true }).click();
+  await expect(tile(form, 'Salary, Tall')).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Tall', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // Base lost its neighbor: its true size and a space show while editing.
+  await expect(form.getByText('Room for a small tile')).toHaveCount(1);
+  await tile(form, 'Tier, Full row').click();
+  await form.getByRole('button', { name: 'Hide Tier' }).click();
+  await expect(tile(form, /^Tier/)).toHaveCount(0);
+
+  // Closing without Done (the popup closes on blur) loses nothing.
+  await expect.poll(async () => (await storedDb()).hidden).toEqual(['tier']);
+  await form.close();
+  form = await openForm('/job?id=edit');
+  await expect(field(form, 'Salary')).toHaveClass(/\btall\b/);
+  await expect(field(form, 'Tier')).toHaveCount(0);
+  await expect(field(form, 'Base')).toHaveClass(/\bhalf wide\b/);
+
+  await editLayout(form);
+  await form.getByRole('button', { name: 'Add Tier' }).click();
+  await expect(tile(form, 'Tier, Full row')).toBeFocused();
+  await form.getByRole('button', { name: 'Done' }).click();
+  await expect(field(form, 'Tier')).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Edit layout' })).toBeFocused();
+  await form.close();
+});
+
+test('re-mapping changes where the value saves', async () => {
+  const map = {
+    company: 'Company ',
+    link: 'Link',
+    role: 'Position/Role',
+    source: 'Source',
+    tier: 'Tier',
+    notes: 'Notes/ Comments/ Benefits',
+  };
+  await setDatabases([db({ map })]);
+  const form = await openForm('/job?id=remap');
+  await editLayout(form);
+  await tile(form, 'Source, Half').click();
+  const column = form.getByLabel('Writes to Notion column');
+  // Tier's column is taken; Base's is free.
+  await expect(column.locator('option')).toHaveText(['Source', 'Base']);
+  await column.selectOption('Base');
+  await form.getByRole('button', { name: 'Done' }).click();
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(form.getByRole('heading', { name: /today/ })).toBeVisible();
+  const { properties } = mock.created.at(-1)!;
+  expect(properties['Base']).toEqual({ select: { name: 'Direct' } });
+  expect(properties).not.toHaveProperty('Source');
+  expect((await storedDb()).map).toEqual({ ...map, source: 'Base' });
+  await form.close();
+});
+
+test('typed values survive; Esc and ⌘↵ in edit mode leave the entry alone', async () => {
+  await setDatabases([db()]);
+  const saved = mock.created.length;
+  const form = await openForm('/job?id=survive');
+  await form.getByLabel('Contact').fill('Sam, recruiter');
+  await editLayout(form);
+  await expect(tile(form, 'Contact, Half')).toContainText('Sam, recruiter');
+  await tile(form, 'Contact, Half').press('ControlOrMeta+Enter');
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+  await form.keyboard.press('Escape');
+  await expect(form.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+  await expect(form.getByLabel('Contact')).toHaveValue('Sam, recruiter');
+  expect(mock.created).toHaveLength(saved);
+  await form.close();
+});
+
+test('keyboard: 1–3 resize, arrows move, changes are announced', async () => {
+  await setDatabases([db({ hidden: ['base'] })]);
+  const form = await openForm('/job?id=keys');
+  await form.getByRole('button', { name: 'Edit layout' }).focus();
+  await form.keyboard.press('Enter');
+  await expect(tile(form, 'Position/Role, Full row')).toBeFocused();
+  const live = form.locator('.layout-editor [aria-live=polite]');
+
+  await tile(form, 'Salary, Half').focus();
+  await form.keyboard.press('3');
+  await expect(live).toHaveText('Salary, Tall');
+  await form.keyboard.press('ArrowDown');
+  await expect(live).toHaveText('Salary moved to position 7 of 12');
+  await expect(tile(form, 'Salary, Tall')).toBeFocused();
+  const stored = await storedDb();
+  expect(stored.sizes).toEqual({ salary: 'tall' });
+  expect(stored.fieldOrder.slice(5, 9)).toEqual(['base', 'tier', 'salary', 'dateApplied']);
+
+  // Website has no Tall.
+  await tile(form, 'Website, Half').focus();
+  await form.keyboard.press('3');
+  await expect(live).toHaveText('Website has no Tall size');
+  await expect(tile(form, 'Website, Half')).toBeVisible();
+  await form.close();
+});
+
+test('Reset returns to the default layout and keeps the column matches', async () => {
+  const map = { company: 'Company ', link: 'Link', salary: 'Salary', source: 'Base', tier: 'Tier' };
+  await setDatabases([
+    db({ map, sizes: { salary: 'tall' }, hidden: ['tier'], fieldOrder: ['tier', 'salary'] }),
+  ]);
+  const form = await openForm('/job?id=reset');
+  await editLayout(form);
+  await form.getByRole('button', { name: 'Reset layout' }).click();
+  await expect(tile(form, /,/)).toHaveCount(3);
+  await expect(tile(form, 'Salary, Half')).toBeVisible();
+  await expect.poll(async () => (await storedDb()).hidden).toEqual([]);
+  const stored = await storedDb();
+  expect(stored.sizes).toEqual({});
+  expect(stored.fieldOrder.slice(0, 3)).toEqual(['role', 'workType', 'city']);
+  expect(stored.map).toEqual(map);
+  await form.close();
+});
+
+test('switching trackers while editing loads that tracker’s layout', async () => {
+  await setDatabases([
+    db({ sizes: { salary: 'full' } }),
+    db({ sizes: { notes: 'half' }, hidden: ['city'] }, 'ds-foreign', 'Applications'),
+  ]);
+  const form = await openForm('/job?id=edit-switch');
+  await editLayout(form);
+  await tile(form, 'Salary, Full row').press('3');
+  await expect(tile(form, 'Salary, Tall')).toBeVisible();
+
+  const switcher = form.getByRole('combobox', { name: 'Database' });
+  await switcher.selectOption('ds-foreign');
+  await expect(tile(form, 'Notes, Half')).toBeVisible();
+  await expect(tile(form, 'Salary, Half')).toBeVisible();
+  await expect(tile(form, /^(City|Tier)/)).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Add City' })).toBeVisible();
+  await tile(form, 'Notes, Half').press('2');
+  await expect.poll(async () => (await storedDb('ds-foreign')).sizes).toEqual({ notes: 'full' });
+  expect((await storedDb()).sizes).toEqual({ salary: 'tall' });
+
+  // Back again: the change made earlier is still there.
+  await switcher.selectOption('ds-mock');
+  await expect(tile(form, 'Salary, Tall')).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+  await form.close();
+});
+
+test('a Claude answer during edit mode fills values and stays in edit mode', async () => {
+  await setDatabases([db()], { anthropicKey: 'test-key', claudeAuto: true });
+  mock.claude = {
+    status: 200,
+    delayMs: 1500,
+    output: {
+      company: 'Contoso',
+      role: 'Product Manager',
+      city: 'Seattle',
+      work_type: 'Remote',
+      salary_yearly: 120000,
+      base: 'PRODUCT',
+      notes: 'Pay: $120,000 - $140,000 per year',
+    },
+  };
+  const form = await openForm('/job-plain?id=edit-claude');
+  await editLayout(form);
+  await expect(tile(form, 'City, Full row')).not.toContainText('Seattle');
+  await tile(form, 'City, Full row').press('ArrowUp');
+  await expect(tile(form, 'City, Full row')).toContainText('Seattle');
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+  await expect(tile(form, 'City, Full row')).toBeFocused();
+  await form.getByRole('button', { name: 'Done' }).click();
+  await expect(form.getByLabel('Company', { exact: true })).toHaveValue('Contoso');
+  await expect(field(form, 'City').getByLabel('Filled by Claude')).toBeVisible();
+  await expect(form.getByRole('status')).toContainText('Claude filled');
+  await form.close();
+});
+
 // Types for the service-worker callbacks above (they run in the extension, not in Node).
 declare const chrome: {
   storage: {
