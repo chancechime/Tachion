@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import cityList from '@/lib/data/us-cities.json';
-import { matchCityOption, placeKey, resolveLocation, type CityList } from '@/lib/places';
-import { cityFromStateText } from '@/lib/regions';
+import {
+  hasPlace,
+  matchCityOption,
+  placeKey,
+  rankPlaces,
+  resolveLocation,
+  stateCities,
+  suggestPlaces,
+  type CityList,
+} from '@/lib/places';
+import { cityFromStateText, regionName } from '@/lib/regions';
 
 const list = cityList as unknown as CityList;
 const OPTIONS = [
@@ -100,5 +109,52 @@ describe('cityFromStateText', () => {
     expect(cityFromStateText('Marina del Rey, CA')).toBe('Marina del Rey');
     expect(cityFromStateText('Vancouver, BC')).toBe('Vancouver');
     expect(cityFromStateText('Engineering, Product')).toBeUndefined();
+  });
+});
+
+describe('states you are looking in', () => {
+  const from = (hint: string, states: string[], options: string[] = []) =>
+    resolveLocation({ hints: [hint], options, list, states });
+
+  it('are read from a posting before they are in Notion', () => {
+    expect(from('Remote – Texas', ['TX'])).toBe('Texas');
+    expect(from('Remote (TX)', ['CA', 'TX'])).toBe('Texas');
+    expect(from('Remote – Texas', ['CA'])).toBeUndefined();
+    expect(from('Washington, DC', ['DC'])).toBe('DC');
+    expect(from('Washington, DC', ['WA'])).toBeUndefined();
+  });
+
+  it('never win over a city or an option', () => {
+    expect(from('Austin, Texas', ['TX'])).toBe('Austin');
+    expect(from('Remote – Texas', ['TX'], ['texas '])).toBe('texas ');
+  });
+
+  it('come first, with their largest cities', () => {
+    const places = rankPlaces(list, ['WA', 'TX']);
+    expect(places.slice(0, 4)).toEqual(['Washington', 'Texas', 'Seattle', 'Houston']);
+    expect(new Set(places).size).toBe(places.length);
+    expect(rankPlaces(undefined, ['TX'])[0]).toBe('Texas');
+  });
+
+  it('leave out cities that read as a state', () => {
+    expect(stateCities(list, 'DC')).toEqual([]);
+    for (const code of Object.keys(list).filter((c) => !c.startsWith('_')))
+      for (const c of stateCities(list, code))
+        expect(regionName(c) && c !== 'New York').toBeFalsy();
+  });
+});
+
+describe('suggestPlaces', () => {
+  const places = rankPlaces(list, ['WA']);
+  it('offers places that start with what was typed, an exact name first', () => {
+    expect(suggestPlaces(places, 'sea', [])[0]).toBe('Seattle');
+    expect(suggestPlaces(places, 'Kent', [])[0]).toBe('Kent');
+    expect(suggestPlaces(places, 'york', [])[0]).toBe('York');
+    expect(suggestPlaces(places, 's', [])).toEqual([]);
+    expect(suggestPlaces(places, 'san', []).length).toBe(6);
+  });
+  it('leaves out what you already have, with or without its state', () => {
+    expect(suggestPlaces(places, 'redm', ['Redmond WA'])).not.toContain('Redmond');
+    expect(hasPlace(['Texas City'], 'Texas')).toBe(false);
   });
 });

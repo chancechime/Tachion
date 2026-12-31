@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import { AppliedSettings } from '@/components/AppliedSettings';
 import { ContactsPicker } from '@/components/ContactsPicker';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
+import { PlacesPicker } from '@/components/PlacesPicker';
 import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { SortableList } from '@/components/Sortable';
 import { TokenField } from '@/components/TokenField';
@@ -14,6 +15,7 @@ import { resolveMap } from '@/lib/fields';
 import { send } from '@/lib/messages';
 import type { NormalizedSchema } from '@/lib/schema';
 import {
+  activeTracker,
   getCachedSchema,
   getSettings,
   removeCachedSchema,
@@ -38,6 +40,8 @@ export function App() {
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
   const [schemaError, setSchemaError] = useState('');
   const [adding, setAdding] = useState(false);
+  /** Columns of the default database, for Places. */
+  const [placesSchema, setPlacesSchema] = useState<NormalizedSchema | null>(null);
 
   const flash = () => {
     setSavedNote('Saved');
@@ -64,6 +68,13 @@ export function App() {
       if (s.activeDb) void openEditor(s.activeDb);
     });
   }, [openEditor]);
+
+  // The editor reads the open database fresh; use that when it's the default one.
+  const activeId = settings?.activeDb ?? '';
+  useEffect(() => {
+    if (schema?.dataSourceId === activeId) setPlacesSchema(schema);
+    else void getCachedSchema(activeId).then(setPlacesSchema);
+  }, [activeId, schema]);
 
   if (!settings) return null;
 
@@ -106,6 +117,8 @@ export function App() {
       if (next.activeDb) void openEditor(next.activeDb);
     }
   };
+
+  const placesDb = activeTracker(settings);
 
   const editingDb = settings.databases.find((d) => d.dataSourceId === editing);
   const editingMap = resolveMap(editingDb?.map, schema);
@@ -242,6 +255,33 @@ export function App() {
               Add a database
             </button>
           </div>
+        )}
+      </section>
+
+      <section>
+        <h2>Places</h2>
+        <p className="muted small">
+          Check the states you’re looking in: the form suggests their cities first and recognizes
+          those states in postings. Unchecking one only stops that; nothing is removed from Notion.
+          {placesDb && ` Places are added to “${placesDb.title || 'your default database'}”.`}
+        </p>
+        {placesDb ? (
+          <PlacesPicker
+            key={placesDb.dataSourceId}
+            states={settings.states}
+            onStates={(states) => {
+              setSettings((s) => (s ? { ...s, states } : s));
+              void update({ states });
+            }}
+            db={placesDb}
+            schema={placesSchema}
+            onAdded={(fresh) => {
+              setPlacesSchema(fresh);
+              if (editing === fresh.dataSourceId) setSchema(fresh);
+            }}
+          />
+        ) : (
+          <p className="muted">Add a database first.</p>
         )}
       </section>
 

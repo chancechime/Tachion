@@ -26,6 +26,8 @@ export interface PrefillInput {
   today: string;
   /** Bundled US city list (lib/data/us-cities.json), loaded lazily by the form. */
   cityList?: CityList;
+  /** Codes of the states the user is looking in. */
+  states?: string[];
 }
 
 /** Maps a value to the existing option with the same name (ignoring case/spacing), else keeps it. */
@@ -37,7 +39,7 @@ const existingOnly = (options: string[], v: string) =>
 
 /** Builds the initial form: defaults, then page-extracted values. */
 export function buildInitialValues(input: PrefillInput): FormValues {
-  const { url, pageUrl, job, settings, schema, map, lastBase, today, cityList } = input;
+  const { url, pageUrl, job, settings, schema, map, lastBase, today, cityList, states } = input;
   const v: FormValues = { ...EMPTY_FORM, roles: [], cities: [] };
 
   v.link = normalizeLink(url);
@@ -65,6 +67,7 @@ export function buildInitialValues(input: PrefillInput): FormValues {
       city: job.city,
       options: locationOptions(schema, map).cities,
       list: cityList,
+      states,
     });
     if (city) v.cities = [city];
     if (job.workType) v.workType = job.workType;

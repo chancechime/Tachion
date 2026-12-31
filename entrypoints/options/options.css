@@ -153,3 +153,47 @@
 .shortcut p {
   margin: 0;
 }
+
+/* Where are you looking: states, then places to add */
+.places,
+.place-state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.places summary {
+  cursor: pointer;
+}
+
+.place-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+
+.place-state .place-grid {
+  margin-top: 0;
+}
+
+.place-state .link-button {
+  align-self: flex-start;
+}
+
+.place {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.place.there {
+  cursor: default;
+}
+
+.place input {
+  width: auto;
+  flex-shrink: 0;
+  margin-top: 3px;
+}

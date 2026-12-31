@@ -45,10 +45,12 @@ The details behind each part of the form. For setup, see the [README](../README.
   2. the city the extractor found;
   3. "City, ST" / "City, State", or a Canadian "City, Province";
   4. a bare US city name from the bundled list (`lib/data/us-cities.json`: about 3,500 US places with 10,000+ people, from Census population estimates, public domain);
-  5. a state or country, only when it's already one of your options ("Remote – Texas" → Texas).
+  5. a state or country, only when it's already one of your options or a state you checked under **Places** ("Remote – Texas" → Texas).
 
-  New options are always just the city name. "United States", "Anywhere" and "Remote" are never picked, and "Washington, DC" means DC.
+  Other new options are always just the city name. "United States", "Anywhere" and "Remote" are never picked, and "Washington, DC" means DC.
 
+- **City suggestions:** as you type (from two letters), your own options come first, then up to six US places from the bundled list and the states, marked "new". States you checked come first, then their cities, largest first. Anything else can still be added as typed.
+- **Places (setup and options):** the checked states are kept in this browser and apply to every tracker. Places you check are added to the active tracker's City column only when you press **Add to Notion**. Notion removes any option left out of such an update, so Tachion reads the column right before, sends every existing option back by its ID with the new ones, and checks afterwards that none is missing. Places you already have, "Redmond WA" for Redmond included, are skipped. A text column takes no options, so only the suggestions apply.
 - **Agency posts:** "on behalf of our client, Contoso Health" makes the client the company. On the agency's own site, Source becomes Agency; on LinkedIn or Indeed it stays the board.
 - **Notes without Claude:** pay (hourly and monthly too, e.g. `Pay: $24–$28/hour`), benefits and schedule (full-time, hours) come from the page's JSON-LD. Without structured pay, the first "$X–$Y per hour/year" in the page text is used; a yearly figure also fills Salary, hourly pay only goes into Notes. Amounts with no unit ("$40 million raised") are ignored. Pay in another currency, or a small amount with no unit, isn't put in Salary.
 - **Defaults:**

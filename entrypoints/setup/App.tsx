@@ -4,6 +4,7 @@ import { AppliedCardToggle } from '@/components/AppliedSettings';
 import { ContactsCreate, contactsCreated } from '@/components/ContactsCreate';
 import { ClaudeKeyField } from '@/components/ClaudeKeyField';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
+import { PlacesPicker } from '@/components/PlacesPicker';
 import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { TokenField } from '@/components/TokenField';
 import { TrackerDefaults } from '@/components/TrackerDefaults';
@@ -25,7 +26,7 @@ import {
 /** Static SVG from lib/brand (no user data). */
 const MARK_40 = markSvg(40);
 
-const STEPS = ['Connect Notion', 'Choose a tracker', 'Match fields', 'Defaults', 'Done'];
+const STEPS = ['Connect Notion', 'Choose a tracker', 'Match fields', 'Defaults', 'Places', 'Done'];
 
 /**
  * First-run setup, opened on install (and from options): token, database, field matches,
@@ -33,6 +34,9 @@ const STEPS = ['Connect Notion', 'Choose a tracker', 'Match fields', 'Defaults',
  */
 export function App() {
   const [step, setStep] = useState(0);
+  /** Places checked on the Places step but not added to Notion, and whether that was said. */
+  const [pending, setPending] = useState(0);
+  const [warned, setWarned] = useState(false);
   const [peopleCreated, setPeopleCreated] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
@@ -69,7 +73,9 @@ export function App() {
     setSettings(await updateTracker(id, patch));
   };
 
-  const canNext = [!!settings.notionToken, !!db, problems.length === 0 && !!schema, true][step];
+  const canNext = [!!settings.notionToken, !!db, problems.length === 0 && !!schema, true, true][
+    step
+  ];
 
   return (
     <main className="options setup">
@@ -230,7 +236,35 @@ export function App() {
           </>
         )}
 
-        {step === 4 && (
+        {step === 4 && db && (
+          <>
+            <p className="muted">
+              Optional. Check the states you’re looking in, and Tachion suggests their cities first
+              and recognizes those states in postings. You can also add places to your tracker now.
+              Any other city still works, and you can change this in options.
+            </p>
+            <PlacesPicker
+              states={settings.states}
+              onStates={(states) => {
+                setSettings((s) => (s ? { ...s, states } : s));
+                void saveSettings({ states });
+              }}
+              db={db}
+              schema={schema}
+              onAdded={setSchema}
+              onPending={setPending}
+            />
+            {warned && pending > 0 && (
+              <p className="status error" role="alert">
+                You checked {pending} {pending === 1 ? 'place' : 'places'} but haven’t added{' '}
+                {pending === 1 ? 'it' : 'them'} to Notion. Add {pending === 1 ? 'it' : 'them'}{' '}
+                above, or press Finish again to skip.
+              </p>
+            )}
+          </>
+        )}
+
+        {step === 5 && (
           <>
             <p>
               You’re set. Open any job posting and click the Tachion icon in the toolbar, or the
@@ -308,7 +342,7 @@ export function App() {
           </>
         )}
 
-        {step < 4 && (
+        {step < 5 && (
           <div className="nav">
             <button
               type="button"
@@ -323,11 +357,16 @@ export function App() {
               className="primary"
               disabled={!canNext}
               onClick={() => {
+                if (step === 4 && pending > 0 && !warned) {
+                  setWarned(true);
+                  return;
+                }
+                setWarned(false);
                 setStep((s) => s + 1);
                 void refresh();
               }}
             >
-              {step === 3 ? 'Finish' : 'Next'}
+              {step === 4 ? 'Finish' : 'Next'}
             </button>
           </div>
         )}

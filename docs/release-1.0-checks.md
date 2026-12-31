@@ -102,6 +102,13 @@ Set **Display** back to **Popup**.
 - [ ] On Greenhouse, Lever or Ashby, open a posting and apply. The "Applied?" card appears once the application goes through, and **Save** adds one row.
 - [ ] If no card appears, note the site and the address of the confirmation page.
 
+**Places** (try this on a copy of your tracker first: it changes the Location column's options)
+
+- [ ] In Notion, duplicate your tracker, share the copy with the integration and make it the default in Tachion. Note how many Location options it has.
+- [ ] Options → **Places**: check a state and two cities, and press **Add 2 places to Notion**. The Location column has exactly two more options. Every old one is still there with its color, and rows still show their locations.
+- [ ] Make your real tracker the default again and delete the copy.
+- [ ] On a posting, type the first letters of a city you don't have yet. It's suggested, marked "new".
+
 **Setup**
 
 - [ ] Options → **Run setup again**, and go through each step. Everything it says matches what you see.

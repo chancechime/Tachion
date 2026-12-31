@@ -6,6 +6,7 @@ import { toContactProperties, validateContact } from '@/lib/contacts';
 import type { ExtractedJob } from '@/lib/extract';
 import { stageProperties, toNotionProperties, validateForm } from '@/lib/map';
 import type { ExtractResult, Request, Response } from '@/lib/messages';
+import { hasPlace } from '@/lib/places';
 import { createNotionClient, NotionError } from '@/lib/notion';
 import { fieldOptions, locationOptions, resolveMap, shownMap } from '@/lib/fields';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
@@ -234,6 +235,18 @@ async function handle(
       await saveSettings({ contactsDb: id });
       await notion.getSchema(id).then(setCachedSchema, () => {});
       return { ok: true, data: null };
+    }
+    case 'addPlaces': {
+      const { notion, db } = await target(msg.dataSourceId);
+      const map = resolveMap(db.map, await getCachedSchema(db.dataSourceId));
+      if (!map.city) throw new Error('Match City to a column in Tachion’s options first.');
+      const column = map.city;
+      // One at a time: each update sends the whole list, so two at once could drop options.
+      const schema = await navigator.locks.request('tachion-options', () =>
+        notion.addOptions(db.dataSourceId, column, msg.places, hasPlace),
+      );
+      await setCachedSchema(schema);
+      return { ok: true, data: schema };
     }
     case 'setActiveDb':
       await saveSettings({ activeDb: msg.dataSourceId });

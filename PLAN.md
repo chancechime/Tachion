@@ -99,6 +99,7 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Create a contacts database from options or setup, linked both ways to the tracker
 - [x] Contacts start from the job's Contact text; LinkedIn takes a link or just its ending
 - [x] Setup covers the "Applied?" card, Edit layout, Find jobs, Notes suggestions and the shortcut
+- [x] Places: US cities and states suggested in City; choose states and add places to Notion in setup and options
 - [x] Version 1.0.0
 - [ ] Run `docs/release-1.0-checks.md` in Dia and Chrome with real Notion, then tag `v1.0.0`
 - Still open from 0.2: the test with five people and the 20-posting accuracy test

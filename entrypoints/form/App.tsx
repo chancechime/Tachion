@@ -13,7 +13,8 @@ import {
 import { flushSync } from 'react-dom';
 import { browser } from 'wxt/browser';
 import { baseForRoles } from '@/lib/base';
-import type { CityList } from '@/lib/places';
+import { loadCityList } from '@/lib/cities';
+import { rankPlaces, suggestPlaces } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
 import { cheer, countToday, todayTitle, totalLine, celebrates } from '@/lib/counter';
@@ -177,6 +178,8 @@ export function App() {
   const [saved, setSaved] = useState<CreatedPage | null>(null);
   /** Contacts database, when one is chosen in options, and the job a contact is being added to. */
   const [contactsDb, setContactsDb] = useState('');
+  /** US places to suggest in City, the user's states first (lib/places.ts). */
+  const [places, setPlaces] = useState<string[]>([]);
   const [contactJob, setContactJob] = useState<JobRef | null>(null);
   /** The row a contact was just added to, so the same person isn't offered again. */
   const [contactAdded, setContactAdded] = useState('');
@@ -343,12 +346,10 @@ export function App() {
         getLastBase(active.dataSourceId),
         targetTabId(),
         // Bundled US city list (lib/data/us-cities.json), in its own chunk so it loads only here.
-        import('@/lib/data/us-cities.json').then(
-          (m) => m.default as unknown as CityList,
-          () => undefined,
-        ),
+        loadCityList(),
       ]);
       tabIdRef.current = tabId;
+      setPlaces(rankPlaces(cityList, settings.states));
       setHasClaudeKey(!!settings.anthropicKey);
       setSchema(cached);
       schemaRef.current = cached;
@@ -405,6 +406,7 @@ export function App() {
         map: mapNow,
         lastBase,
         cityList,
+        states: settings.states,
         today: today(),
       });
       initialRef.current = initial;
@@ -851,6 +853,7 @@ export function App() {
             <Combobox
               label="City"
               options={loc.cities}
+              suggest={(q) => suggestPlaces(places, q, [...loc.cities, ...values.cities])}
               value={values.cities}
               onChange={(v) => set('cities', v)}
               placeholder={values.cities.length ? 'Add another' : addText('city', map)}

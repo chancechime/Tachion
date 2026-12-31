@@ -12,13 +12,13 @@ import {
   type AppliedView,
   type Visit,
 } from './applied';
+import { loadCityList } from './cities';
 import { today } from './dates';
 import { findDraft } from './drafts';
 import { resolveMap, shownMap, type FieldMap } from './fields';
 import { toNotionProperties, validateForm, type FormValues } from './map';
 import type { ExtractResult } from './messages';
 import type { CreatedPage, NotionClient } from './notion';
-import type { CityList } from './places';
 import { buildInitialValues, reconcile } from './prefill';
 import type { NormalizedSchema } from './schema';
 import {
@@ -165,10 +165,7 @@ export function createAppliedService(deps: Deps) {
     const allColumns = resolveMap(db.map, schema);
     const map = shownMap(allColumns, db.hidden);
     // The same bundled list the form uses, so cities come out the same.
-    const cityList = await import('./data/us-cities.json').then(
-      (m) => m.default as unknown as CityList,
-      () => undefined,
-    );
+    const cityList = await loadCityList();
     const initial = buildInitialValues({
       url: visit.url,
       pageUrl: visit.pageUrl,
@@ -183,6 +180,7 @@ export function createAppliedService(deps: Deps) {
       map: allColumns,
       lastBase: await getLastBase(db.dataSourceId),
       cityList,
+      states: settings.states,
       today: today(),
     });
     const drafts = await getDrafts();

@@ -63,6 +63,7 @@ async function storedSettings() {
       (await chrome.storage.local.get('settings')).settings as {
         activeDb: string;
         appliedCard?: boolean;
+        states?: string[];
         anthropicKey: string;
         contactsDb?: string;
         databases: {
@@ -128,6 +129,20 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   await expect(card).toBeChecked();
   await card.click();
   await expect(card).not.toBeChecked();
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  // 5. Places: a state, then two places to add. Finish warns once if they weren't added.
+  await page.getByRole('group', { name: 'States' }).getByLabel('Texas').check();
+  // The list stays open for more states.
+  await expect(page.getByRole('group', { name: 'States' })).toBeVisible();
+  const texas = page.getByRole('group', { name: 'Places in Texas' });
+  await texas.getByLabel('Texas (whole state)').check();
+  await texas.getByLabel('Austin').check();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('alert')).toContainText('You checked 2 places');
+  await page.getByRole('button', { name: 'Add 2 places to Notion' }).click();
+  await expect(page.getByRole('status')).toHaveText('Added 2 places to Notion.');
+  await expect(texas.getByLabel('Austin')).toBeDisabled();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Good to know' })).toBeVisible();
@@ -136,6 +151,7 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   const s = await storedSettings();
   expect(s.activeDb).toBe('ds-new-1');
   expect(s.appliedCard).toBe(false);
+  expect(s.states).toEqual(['TX']);
   expect(s.databases.map((d) => d.title)).toEqual(['My applications']);
   expect(s.databases[0]!.map.company).toBe('Company');
   await page.close();
@@ -171,6 +187,7 @@ test('setup: nothing shared shows how to share; the Claude key is checked before
     await expect(page.getByRole('note')).toHaveCount(0);
     await page.getByRole('button', { name: 'Create tracker' }).click();
     await expect(page.getByRole('heading', { name: 'Match fields' })).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Finish' }).click();
 

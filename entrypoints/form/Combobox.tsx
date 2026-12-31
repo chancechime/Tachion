@@ -6,6 +6,8 @@ const MAX_ROWS = 50;
 interface Props {
   label: string;
   options: string[];
+  /** More values to offer below the options that match what's typed; not in Notion yet. */
+  suggest?: (query: string) => string[];
   value: string[];
   onChange: (value: string[]) => void;
   multiple?: boolean;
@@ -16,7 +18,7 @@ interface Props {
   tagNew?: boolean;
 }
 
-type Row = { kind: 'option'; value: string } | { kind: 'create'; value: string };
+type Row = { kind: 'option' | 'suggestion' | 'create'; value: string };
 
 /** Ranks options by prefix match first, then substring match. */
 export function filterOptions(options: string[], query: string, exclude: string[]): string[] {
@@ -37,6 +39,7 @@ export function filterOptions(options: string[], query: string, exclude: string[
 export function Combobox({
   label,
   options,
+  suggest,
   value,
   onChange,
   multiple = true,
@@ -51,18 +54,23 @@ export function Combobox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
+  const suggestions = suggest && open && query.trim() ? suggest(query) : [];
+  const suggestionKey = suggestions.join('\n');
   const rows: Row[] = useMemo(() => {
     const matches = filterOptions(options, query, value).slice(0, MAX_ROWS);
     const out: Row[] = matches.map((v) => ({ kind: 'option', value: v }));
+    const extra = suggestionKey ? suggestionKey.split('\n') : [];
+    out.push(...extra.map((v): Row => ({ kind: 'suggestion', value: v })));
     const typed = query.trim();
     if (
       typed &&
       !matchOption(options, typed) &&
+      !matchOption(extra, typed) &&
       !value.some((v) => optionKey(v) === optionKey(typed))
     )
       out.push({ kind: 'create', value: typed });
     return out;
-  }, [options, query, value]);
+  }, [options, suggestionKey, query, value]);
 
   const pick = (row: Row) => {
     const existing = matchOption(options, row.value) ?? row.value;
@@ -161,7 +169,10 @@ export function Combobox({
                   Add <strong>“{row.value}”</strong>
                 </>
               ) : (
-                row.value.trim()
+                <>
+                  {row.value.trim()}
+                  {row.kind === 'suggestion' && isNew && <span className="new-mark">new</span>}
+                </>
               )}
             </li>
           ))}

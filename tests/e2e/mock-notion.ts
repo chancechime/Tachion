@@ -257,6 +257,26 @@ function withPlainText(props: Record<string, unknown>): Record<string, unknown> 
   return out;
 }
 
+interface Option {
+  id?: string;
+  name: string;
+}
+type Column = { type: string } & Record<string, { options?: Option[] } | undefined>;
+
+/** Notion gives every option an ID; the databases above leave most out. */
+function withOptionIds<T extends { properties: object }>(source: T | undefined): T | undefined {
+  if (!source) return undefined;
+  const properties = Object.fromEntries(
+    Object.entries(source.properties as Record<string, Column>).map(([name, p]) => {
+      const options = p[p.type]?.options;
+      if (!options) return [name, p];
+      const withIds = options.map((o) => ({ ...o, id: o.id ?? `opt-${o.name}` }));
+      return [name, { ...p, [p.type]: { ...p[p.type], options: withIds } }];
+    }),
+  );
+  return { ...source, properties };
+}
+
 export function startMockNotion(port: number): Promise<MockNotion> {
   const created: MockNotion['created'] = [];
   const updated: MockNotion['updated'] = [];
@@ -442,10 +462,25 @@ export function startMockNotion(port: number): Promise<MockNotion> {
       }
       const ds = url.match(/^\/v1\/data_sources\/([\w-]+)(\/query)?$/);
       if (req.method === 'GET' && ds && !ds[2]) {
-        const found = sources[ds[1]!];
+        const found = withOptionIds(sources[ds[1]!]);
         return found
           ? json(200, found)
           : json(404, { object: 'error', status: 404, code: 'object_not_found', message: 'nope' });
+      }
+      // Like Notion: options left out of the update are removed.
+      if (req.method === 'PATCH' && ds && !ds[2]) {
+        const found = withOptionIds(sources[ds[1]!])!;
+        const properties = { ...found.properties } as Record<string, Column>;
+        for (const [name, cfg] of Object.entries(JSON.parse(raw).properties as object)) {
+          const column = properties[name]!;
+          const now = column[column.type]!.options!;
+          const options = (cfg[column.type].options as Option[]).map((o) =>
+            o.id ? now.find((n) => n.id === o.id)! : { ...o, id: `opt-${o.name}` },
+          );
+          properties[name] = { type: column.type, [column.type]: { options } } as Column;
+        }
+        sources[ds[1]!] = { ...found, properties };
+        return json(200, sources[ds[1]!]);
       }
       if (req.method === 'POST' && ds?.[2]) {
         if (mock.failQuery)

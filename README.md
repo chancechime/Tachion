@@ -49,7 +49,8 @@ Setup opens by itself. It takes about two minutes:
 2. **Choose a tracker.** Notion only shows Tachion what you share with it. Open your tracker in Notion, click **•••** → **Connections**, and add your integration; setup's list refreshes when you come back. No tracker yet? Share any page and choose **Create a tracker**.
 3. **Match fields.** Tachion guesses which column each field goes to. Fix any match, untick fields you don't want in the form, and drag the ⠿ handles to change the order.
 4. **Defaults.** Pick the starting stage and tier, the follow-up delay, how the form opens (popup or beside the posting), and whether Tachion asks to save after you apply.
-5. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional)).
+5. **Places.** Optional. Check the states you're looking in, so their cities are suggested first, and add places to your tracker if you like.
+6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional)).
 
 You can run setup again any time from the options page.
 
@@ -76,6 +77,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Edit layout.** Press **Edit layout** under the last field to arrange the form. Drag a tile to move it or pull its corner to resize it, or pick **Half**, **Full row** or **Tall** from the previews below; bigger sizes show more, like the pay range beside Salary. You can also change the Notion column a field writes to, or hide it and add it back. With the keyboard, arrows move the focused tile, 1–3 resize it and Esc finishes. Changes are kept as you make them, per tracker; **Reset layout** goes back to the default, and **Undo** (or ⌘Z) takes back a reset or a hidden field.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
+- **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the states you're looking in to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there and press **Add to Notion**. Unchecking a state never removes anything from Notion.
 - **Contacts.** Optional. In options, under **Outreach**, choose a Notion database for people, or press **Create a contacts database** to get one that's ready to use and linked to your tracker. After saving a job (or on one you've already logged), press **Add a contact** to save a name, job title, LinkedIn, email, type and message status, linked to that job. It starts from what you typed in the form's **Contact** field: "Ana Ruiz, recruiter, ana@wingtip.com" fills in the name, type and email. For LinkedIn, paste the link or type just its ending (`anaruiz`). Setting the status to **Sent** fills in today and a follow-up 7 days later. You type or paste the details; Tachion doesn't read LinkedIn profiles.
 - **Your count.** The form's header shows how many applications you logged today; hover it, or look at the Saved screen, for the all-time total. It counts saves made with Tachion in this browser.
 - **More trackers.** Options → Databases → **Add a database**. Each one has its own fields and defaults. With two or more, a dropdown in the form's header switches between them.

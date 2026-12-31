@@ -1,5 +1,5 @@
-import { cityFromStateText, isRegion, NATIONWIDE, regionName } from './regions';
-import { matchOption } from './schema';
+import { cityFromStateText, isRegion, NATIONWIDE, regionName, STATES } from './regions';
+import { matchOption, optionKey } from './schema';
 
 /** lib/data/us-cities.json: state code -> city names, largest first (plus a `_source` note). */
 export type CityList = Record<string, string[] | string>;
@@ -86,6 +86,8 @@ export interface LocationInput {
   options: string[];
   /** The bundled US city list; optional so tests and old callers work without it. */
   list?: CityList;
+  /** Codes of the states you're looking in (settings.states). */
+  states?: string[];
 }
 
 /**
@@ -94,10 +96,18 @@ export interface LocationInput {
  * 2. the extractor's city
  * 3. "City, ST" / "City, Province" in the page text
  * 4. a bare city name found in the bundled US list ("Seattle")
- * 5. a state or country, but only if it's already one of your options ("Remote – Texas" -> Texas)
- * New options are only ever cities, never states or countries.
+ * 5. a state or country ("Remote – Texas" -> Texas), but only if it's already one of your options
+ *    or a state you're looking in
+ * Other new options are only ever cities.
  */
-export function resolveLocation({ hints, city, options, list }: LocationInput): string | undefined {
+export function resolveLocation({
+  hints,
+  city,
+  options,
+  list,
+  states = [],
+}: LocationInput): string | undefined {
+  const wanted = states.map(stateName);
   const texts = [city, ...hints].filter((t): t is string => !!t?.trim()).map(fixDc);
   const parts = texts.flatMap((t) => [t, ...segments(t)]);
   const cityOptions = options.filter((o) => !isRegion(o) || lower(o) === 'dc');
@@ -139,10 +149,74 @@ export function resolveLocation({ hints, city, options, list }: LocationInput): 
   // 5. A state or country you already use as a location.
   for (const p of parts) {
     if (NATIONWIDE.has(lower(p))) continue;
-    const region = regionName(p);
-    if (!region) continue;
-    const hit = matchOption(options, region) ?? matchOption(options, p);
+    const full = regionName(p);
+    if (!full) continue;
+    const region = full === STATES.DC ? 'DC' : full;
+    const hit =
+      matchOption(options, region) ?? matchOption(options, p) ?? wanted.find((w) => w === region);
     if (hit) return hit;
   }
   return undefined;
+}
+
+/** How a state is written as a location: "Texas", but "DC" (Washington is the state). */
+export function stateName(code: string): string {
+  return code === 'DC' ? 'DC' : (STATES[code] ?? code);
+}
+
+/** A state's cities, largest first. Cities named like a state ("Nevada", MO) would be misread. */
+export function stateCities(list: CityList, code: string): string[] {
+  const cities = list[code];
+  if (code === 'DC' || !Array.isArray(cities)) return [];
+  return cities.filter((c) => !isRegion(c));
+}
+
+/** The largest city of each state, then each second largest, and so on. */
+function interleave(lists: string[][]): string[] {
+  const out: string[] = [];
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < longest; i++) for (const l of lists) if (l[i]) out.push(l[i]!);
+  return out;
+}
+
+/** Every US place Tachion can suggest, the states you're looking in and their cities first. */
+export function rankPlaces(list: CityList | undefined, states: string[]): string[] {
+  const others = Object.keys(STATES).filter((c) => !states.includes(c));
+  const cities = (codes: string[]) =>
+    list ? interleave(codes.map((c) => stateCities(list, c))) : [];
+  return [
+    ...new Set([
+      ...states.map(stateName),
+      ...cities(states),
+      ...others.map(stateName),
+      ...cities(others),
+    ]),
+  ];
+}
+
+/**
+ * Places starting with what was typed that aren't among your options yet, an exact name first.
+ * `places` comes from rankPlaces and keeps its order.
+ */
+export function suggestPlaces(
+  places: string[],
+  query: string,
+  options: string[],
+  max = 6,
+): string[] {
+  const q = optionKey(query);
+  if (q.length < 2) return [];
+  const found: string[] = [];
+  const exact = matchOption(places, query);
+  for (const p of exact ? [exact, ...places] : places) {
+    if (found.length >= max) break;
+    if (!optionKey(p).startsWith(q) || found.includes(p)) continue;
+    if (!hasPlace(options, p)) found.push(p);
+  }
+  return found;
+}
+
+/** Your options already name this place ("Redmond WA" counts for Redmond). */
+export function hasPlace(options: string[], place: string): boolean {
+  return !!(isRegion(place) ? matchOption(options, place) : matchCityOption(options, place));
 }

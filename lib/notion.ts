@@ -1,4 +1,5 @@
 import type { FieldMap } from './fields';
+import { cleanOptionName } from './map';
 import type { NormalizedSchema, NormalizedProperty } from './schema';
 
 export const NOTION_VERSION = '2025-09-03';
@@ -132,6 +133,69 @@ export function createNotionClient(opts: NotionClientOptions) {
     return normalizeSchema(ds);
   }
 
+  /**
+   * Adds options to a select or multi-select column, skipping those `has` finds already there.
+   * Notion removes every option an update leaves out, so this reads the column right before,
+   * sends all of its options back by ID, and checks that none is missing afterwards.
+   */
+  async function addOptions(
+    dataSourceId: string,
+    column: string,
+    names: string[],
+    has: (options: string[], name: string) => boolean,
+  ): Promise<NormalizedSchema> {
+    const path = `/data_sources/${dataSourceId}`;
+    const before = await request<RawDataSource>('GET', path);
+    const prop = before.properties[column];
+    if (prop?.type !== 'select' && prop?.type !== 'multi_select')
+      throw new NotionError(`“${column.trim()}” can’t hold options.`, 400, 'not_options');
+    const type = prop.type;
+    const existing = optionsIn(prop);
+    if (existing.some((o) => !o.id))
+      throw new NotionError('Notion’s answer was incomplete. Nothing was changed.', 0, 'no_ids');
+
+    const known = existing.map((o) => o.name);
+    const added: string[] = [];
+    for (const raw of names) {
+      const name = cleanOptionName(raw).trim();
+      if (name && !has([...known, ...added], name)) added.push(name);
+    }
+    if (!added.length) return normalizeSchema(before);
+    if (existing.length + added.length > MAX_OPTIONS)
+      throw new NotionError(
+        `Notion allows ${MAX_OPTIONS.toLocaleString('en-US')} options in a column. Choose fewer places.`,
+        400,
+        'too_many_options',
+      );
+
+    await request('PATCH', path, {
+      properties: {
+        [column]: {
+          [type]: {
+            options: [
+              ...existing.map((o) => ({ id: o.id })),
+              ...added.map((name, i) => ({
+                name,
+                color: OPTION_COLORS[(existing.length + i) % OPTION_COLORS.length],
+              })),
+            ],
+          },
+        },
+      },
+    });
+    const after = await request<RawDataSource>('GET', path);
+    const now = after.properties[column] ? optionsIn(after.properties[column]) : [];
+    const ids = new Set(now.map((o) => o.id));
+    const lost = existing.filter((o) => !ids.has(o.id)).map((o) => o.name.trim());
+    if (lost.length)
+      throw new NotionError(
+        `Notion no longer lists ${lost.join(', ')} in “${column.trim()}”. Check that column in Notion before adding more.`,
+        500,
+        'options_lost',
+      );
+    return normalizeSchema(after);
+  }
+
   /** Same Link already logged? Uses the mapped Link column (and Company / Date / Stage columns for the banner). */
   async function findByLink(
     dataSourceId: string,
@@ -231,6 +295,7 @@ export function createNotionClient(opts: NotionClientOptions) {
     request,
     resolveDataSource,
     getSchema,
+    addOptions,
     findByLink,
     createPage,
     updatePage,
@@ -240,6 +305,19 @@ export function createNotionClient(opts: NotionClientOptions) {
     createDatabase,
   };
 }
+
+interface RawDataSource {
+  id: string;
+  title?: { plain_text?: string }[];
+  properties: Record<string, Record<string, unknown> & { type: string }>;
+}
+
+const optionsIn = (prop: Record<string, unknown> & { type: string }) =>
+  (prop[prop.type] as { options?: { id?: string; name: string }[] } | undefined)?.options ?? [];
+
+/** Notion's limit for one column. */
+const MAX_OPTIONS = 1000;
+const OPTION_COLORS = ['blue', 'green', 'orange', 'purple', 'pink', 'yellow', 'brown', 'red'];
 
 export type NotionClient = ReturnType<typeof createNotionClient>;
 

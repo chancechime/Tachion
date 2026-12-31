@@ -43,6 +43,8 @@ export interface Settings {
   mode: DisplayMode;
   splitStyle: SplitStyle;
   followUpDays: number;
+  /** Codes of the US states the user is looking in: suggested first, and read from postings. */
+  states: string[];
   /** Show the floating Tachion circle on job sites. */
   showBubble: boolean;
   /** Offer to save after a detected application ("Applied?" card). */
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'popup',
   splitStyle: 'native',
   followUpDays: 7,
+  states: [],
   showBubble: true,
   appliedCard: true,
   appliedSilent: [],

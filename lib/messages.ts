@@ -24,6 +24,8 @@ export type Request =
   | { type: 'addDatabase'; input?: string; dataSourceId?: string }
   | { type: 'createTracker'; parentPageId: string; title: string }
   | { type: 'createContactsDb'; parentPageId: string }
+  /** Adds places to the options of the database's City column. */
+  | { type: 'addPlaces'; places: string[]; dataSourceId?: string }
   | { type: 'setActiveDb'; dataSourceId: string }
   /** Reads the contacts database's columns, then stores it; '' turns contacts off. */
   | { type: 'setContactsDb'; dataSourceId: string }
@@ -50,6 +52,7 @@ export interface ResponseMap extends AppliedResponses {
   addDatabase: TrackerDb;
   createTracker: TrackerDb;
   createContactsDb: null;
+  addPlaces: NormalizedSchema;
   setActiveDb: null;
   setContactsDb: NormalizedSchema | null;
   getContactsSchema: NormalizedSchema;
