@@ -83,6 +83,13 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] Tests: columns, dates, payload; e2e for options, save, already-logged job, split mode
 - [ ] Manual QA against the real database (`docs/qa-checklist.md`, "Outreach contacts")
 
+## 0.2 (planned 2026-12-31)
+In this order. Plans and specs: `docs/superpowers/`.
+- [ ] Briefcase icon and README fixes
+- [ ] Ollama as a free, local AI option beside Claude (access trial first, then the spec)
+- [ ] Accuracy test on 20 real postings: right, blank and wrong per field; results published
+- [ ] Tile layout: move, resize, re-map and hide fields on the form
+
 ## Phase 3: Notice when you've applied
 - [ ] Research and record confirmation-page signals for: Greenhouse, Lever, Ashby, Workday, LinkedIn Easy Apply, Indeed
 - [ ] Content script detects confirmation, including single-page apps (Workday, LinkedIn)
