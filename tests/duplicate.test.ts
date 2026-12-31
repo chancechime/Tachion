@@ -37,6 +37,20 @@ describe('findByLink', () => {
       dateApplied: '2026-12-01',
       company: 'Northwind',
     });
+    // The row's Contact, whatever its text is split into.
+    const withContact = {
+      ...page,
+      properties: { Contact: { rich_text: [{ plain_text: 'Ana ' }, { plain_text: 'Ruiz' }] } },
+    };
+    const again = createNotionClient({
+      token: 't',
+      base: 'https://mock',
+      fetch: mockFetch(() => ({ body: { results: [withContact] } })),
+    });
+    expect((await again.findByLink('ds-1', ['https://a.example/j'], AUTHOR_MAP))?.contact).toBe(
+      'Ana Ruiz',
+    );
+
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://mock/v1/data_sources/ds-1/query');
     expect(JSON.parse(String(init?.body))).toEqual({

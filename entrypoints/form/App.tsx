@@ -17,6 +17,7 @@ import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
 import { cheer, countToday, todayTitle, totalLine, celebrates } from '@/lib/counter';
+import { contactFromText } from '@/lib/contacts';
 import { today } from '@/lib/dates';
 import { factLines, type NoteSource } from '@/lib/note-suggest';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
@@ -177,6 +178,8 @@ export function App() {
   /** Contacts database, when one is chosen in options, and the job a contact is being added to. */
   const [contactsDb, setContactsDb] = useState('');
   const [contactJob, setContactJob] = useState<JobRef | null>(null);
+  /** The row a contact was just added to, so the same person isn't offered again. */
+  const [contactAdded, setContactAdded] = useState('');
   const [restored, setRestored] = useState(false);
   const [counts, refreshCounts] = useCounts();
   const companyRef = useRef<HTMLInputElement>(null);
@@ -662,13 +665,24 @@ export function App() {
           job={contactJob}
           contactsDb={contactsDb}
           trackerId={db.dataSourceId}
+          onSaved={() => setContactAdded(contactJob.id)}
           onBack={() => setContactJob(null)}
         />
       </Shell>
     );
   }
 
+  /** Opens the contact form for a row, starting from its Contact text. */
+  const addContact = (id: string, company: string, contact: string) =>
+    setContactJob({
+      id,
+      company,
+      role: values?.roles[0] ?? '',
+      contact: contactAdded === id ? '' : contact,
+    });
+
   if (phase === 'saved' && saved) {
+    const person = contactFromText(values?.contact ?? '').name;
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
@@ -688,9 +702,13 @@ export function App() {
               <button
                 type="button"
                 className="ghost"
-                onClick={() => setContactJob({ id: saved.id, company: values?.company ?? '' })}
+                onClick={() => addContact(saved.id, values?.company ?? '', values?.contact ?? '')}
               >
-                Add a contact
+                {contactAdded === saved.id
+                  ? 'Add another contact'
+                  : person
+                    ? `Add ${person} to contacts`
+                    : 'Add a contact'}
               </button>
               {MODE === 'split' && (
                 <button type="button" className="ghost" onClick={close}>
@@ -1031,10 +1049,11 @@ export function App() {
                   type="button"
                   className="link-button"
                   onClick={() =>
-                    setContactJob({
-                      id: duplicate.id,
-                      company: duplicate.company ?? values.company,
-                    })
+                    addContact(
+                      duplicate.id,
+                      duplicate.company ?? values.company,
+                      values.contact.trim() || (duplicate.contact ?? ''),
+                    )
                   }
                 >
                   Add a contact

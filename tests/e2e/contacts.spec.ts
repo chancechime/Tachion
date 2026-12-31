@@ -121,6 +121,10 @@ test('options: creates a contacts database ready to use, linked both ways', asyn
   const job = `page-${mock.created.length}`;
   await expect(form.getByLabel('Status')).toHaveValue('To contact');
   await expect(form.getByText('no relation column')).toHaveCount(0);
+  // Company is the link itself, so the job is named above the fields.
+  await expect(form.getByLabel('Company')).toHaveCount(0);
+  await expect(form.getByText('Contact for Wingtip · IT Specialist')).toBeVisible();
+  await expect(form.getByText('Linked to this job')).toBeVisible();
   await form.getByLabel('Name', { exact: true }).fill('Ana Ruiz');
   await form.getByLabel('Type').selectOption('Personal referral');
   await form.getByRole('button', { name: 'Save contact' }).click();
@@ -182,7 +186,7 @@ test('after saving a job, adds a contact linked to it with a follow-up in 7 days
     Name: { title: [{ type: 'text', text: { content: 'Ada Park' } }] },
     'Job title': { rich_text: [{ type: 'text', text: { content: 'Recruiter' } }] },
     Company: { rich_text: [{ type: 'text', text: { content: 'Wingtip' } }] },
-    LinkedIn: { url: 'https://linkedin.com/in/ada' },
+    LinkedIn: { url: 'https://www.linkedin.com/in/ada' },
     Type: { select: { name: 'Recruiter' } },
     Status: { status: { name: 'Sent' } },
     'Sent on': { date: { start: day() } },
@@ -194,6 +198,84 @@ test('after saving a job, adds a contact linked to it with a follow-up in 7 days
   await form.getByRole('button', { name: 'Add another' }).click();
   await expect(form.getByLabel('Name')).toHaveValue('');
   await expect(form.getByLabel('Company')).toHaveValue('Wingtip');
+});
+
+test('the Contact typed on the job starts the contact, and nothing is saved until you say so', async () => {
+  await setSettings({ contactsDb: 'ds-contacts' });
+  const url = `${E2E_BASE}/job?id=typed-contact`;
+  const form = await openFormFor(url);
+  await form.getByLabel('Contact', { exact: true }).fill('Ana Ruiz, recruiter, ana@wingtip.com');
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  const offer = form.getByRole('button', { name: 'Add Ana Ruiz to contacts' });
+  await expect(offer).toBeVisible();
+  const before = mock.created.length;
+  await offer.click();
+  await expect(form.getByText('Contact for Wingtip · IT Specialist')).toBeVisible();
+  await expect(form.getByText('Linked to this job')).toBeVisible();
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Ana Ruiz');
+  await expect(form.getByLabel('Type')).toHaveValue('Recruiter');
+  await expect(form.getByLabel('Email')).toHaveValue('ana@wingtip.com');
+
+  // Just the end of a profile's address is enough, once you leave the box or save.
+  const linkedin = form.getByLabel('LinkedIn');
+  await linkedin.fill('Ana Ruiz');
+  await form.getByRole('button', { name: 'Save contact' }).click();
+  await expect(form.getByRole('alert')).toContainText('LinkedIn');
+  expect(mock.created).toHaveLength(before);
+  await linkedin.fill('anaruiz');
+  await linkedin.blur();
+  await expect(linkedin).toHaveValue('https://www.linkedin.com/in/anaruiz');
+  await linkedin.fill('@ana-ruiz');
+  await linkedin.press('ControlOrMeta+Enter');
+  await expect(form.getByRole('heading', { name: 'Contact saved' })).toBeVisible();
+  expect(mock.created).toHaveLength(before + 1);
+  expect(mock.created.at(-1)!.properties).toMatchObject({
+    LinkedIn: { url: 'https://www.linkedin.com/in/ana-ruiz' },
+    Type: { select: { name: 'Recruiter' } },
+    Application: { relation: [{ id: `page-${before}` }] },
+  });
+
+  // The same person isn't offered twice.
+  await form.getByRole('button', { name: 'Add another' }).click();
+  await expect(form.getByLabel('Name', { exact: true })).toHaveValue('');
+  await expect(form.getByLabel('Email')).toHaveValue('');
+  await form.getByRole('button', { name: 'Back' }).click();
+  await expect(form.getByRole('button', { name: 'Add another contact' })).toBeVisible();
+  await form.close();
+
+  // Later, on the same posting: the row's own Contact, with what you changed kept over it.
+  let again = await openFormFor(url);
+  await again.getByRole('button', { name: 'Add a contact' }).click();
+  await expect(again.getByLabel('Name', { exact: true })).toHaveValue('Ana Ruiz');
+  await again.getByLabel('Name', { exact: true }).fill('Ana R. Ruiz');
+  await expect
+    .poll(() =>
+      worker.evaluate(async () =>
+        JSON.stringify((await chrome.storage.session.get('contactDrafts')).contactDrafts ?? {}),
+      ),
+    )
+    .toContain('Ana R. Ruiz');
+  await again.close();
+  again = await openFormFor(url);
+  await again.getByRole('button', { name: 'Add a contact' }).click();
+  await expect(again.getByLabel('Name', { exact: true })).toHaveValue('Ana R. Ruiz');
+  await expect(again.getByLabel('Email')).toHaveValue('ana@wingtip.com');
+
+  // A box emptied by hand stays empty.
+  await again.getByLabel('Email').fill('');
+  await expect
+    .poll(() =>
+      worker.evaluate(async () =>
+        JSON.stringify((await chrome.storage.session.get('contactDrafts')).contactDrafts ?? {}),
+      ),
+    )
+    .not.toContain('ana@wingtip.com');
+  await again.close();
+  again = await openFormFor(url);
+  await again.getByRole('button', { name: 'Add a contact' }).click();
+  await expect(again.getByLabel('Name', { exact: true })).toHaveValue('Ana R. Ruiz');
+  await expect(again.getByLabel('Email')).toHaveValue('');
+  await again.close();
 });
 
 test('a job already logged takes contacts too, and a closed popup keeps what was typed', async () => {

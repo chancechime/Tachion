@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   applySentOn,
   applyStatus,
+  cleanProfileUrl,
   contactColumns,
+  contactFromText,
   DEFAULT_CONTACT_STATUS,
   EMPTY_CONTACT,
   validateContact,
@@ -25,25 +27,33 @@ import { Field, Select } from './controls';
 export interface JobRef {
   id: string;
   company: string;
+  role: string;
+  /** What the job's Contact field says; the contact starts from it. */
+  contact: string;
 }
 
 const TEXT_FIELDS: [ContactKey, string, string][] = [
   ['jobTitle', 'Job title', ''],
   ['company', 'Company', ''],
-  ['linkedin', 'LinkedIn', 'Paste their profile link'],
+  ['linkedin', 'LinkedIn', 'Link, or its ending: anaruiz'],
   ['email', 'Email', ''],
 ];
 
-/** Adds a person to the contacts database, linked to a logged job. Everything is typed by hand. */
+/**
+ * Adds a person to the contacts database, linked to a logged job. Starts from what the job's
+ * Contact field says; the rest is typed by hand.
+ */
 export function ContactForm({
   job,
   contactsDb,
   trackerId,
+  onSaved,
   onBack,
 }: {
   job: JobRef;
   contactsDb: string;
   trackerId: string;
+  onSaved: () => void;
   onBack: () => void;
 }) {
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
@@ -56,15 +66,27 @@ export function ContactForm({
     void (async () => {
       const draft = await getContactDraft(job.id).catch(() => null);
       const cached = await getCachedSchema(contactsDb);
-      if (cached) setSchema(cached);
-      setValues(draft ?? { ...EMPTY_CONTACT, company: job.company });
+      // Needs the columns, to know the Type options.
+      const start = (s: NormalizedSchema | null) => {
+        const col = s && contactColumns(s, trackerId).type;
+        const known = contactFromText(job.contact, col ? s.properties[col]?.options : []);
+        // A draft comes back exactly as it was left: it may be about someone else.
+        setValues(draft ?? { ...EMPTY_CONTACT, company: job.company, ...known });
+      };
+      if (cached) {
+        setSchema(cached);
+        start(cached);
+      }
       try {
-        setSchema(await send({ type: 'getContactsSchema' }));
+        const fresh = await send({ type: 'getContactsSchema' });
+        setSchema(fresh);
+        if (!cached) start(fresh);
       } catch (err) {
         setError((err as Error).message);
+        if (!cached) start(null);
       }
     })();
-  }, [job.id, job.company, contactsDb]);
+  }, [job, contactsDb, trackerId]);
 
   const cols = useMemo(
     () => (schema ? contactColumns(schema, trackerId) : {}),
@@ -85,6 +107,9 @@ export function ContactForm({
   const save = async () => {
     if (saving) return;
     const problem = validateContact(values);
+    // Shown as it will be saved, also when ⌘↵ is pressed inside the box.
+    const linkedin = cleanProfileUrl(values.linkedin) ?? values.linkedin;
+    if (linkedin !== values.linkedin) change({ ...values, linkedin });
     if (problem) {
       setError(problem);
       return;
@@ -94,12 +119,13 @@ export function ContactForm({
     try {
       const page = await send({
         type: 'createContact',
-        values: { ...values, status },
+        values: { ...values, linkedin, status },
         applicationId: job.id,
         trackerId,
       });
       await deleteContactDraft(job.id).catch(() => {});
       setSaved(page);
+      onSaved();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -169,7 +195,9 @@ export function ContactForm({
         }
       }}
     >
-      <div className="link-line">Contact for {job.company || 'this job'}</div>
+      <div className="link-line">
+        Contact for {[job.company, job.role.trim()].filter(Boolean).join(' · ') || 'this job'}
+      </div>
       <Field label="Name" className="title">
         <input
           aria-label="Name"
@@ -185,14 +213,19 @@ export function ContactForm({
           linked to the job.
         </div>
       )}
+      {cols.application && <p className="muted small">Linked to this job</p>}
       <div className="fields">
         {TEXT_FIELDS.filter(([key]) => cols[key]).map(([key, label, placeholder]) => (
-          <Field key={key} label={label}>
+          <Field key={key} label={label} wide={key === 'linkedin'}>
             <input
               aria-label={label}
               placeholder={placeholder}
               value={values[key]}
               onChange={(e) => change({ ...values, [key]: e.target.value })}
+              onBlur={() => {
+                const full = key === 'linkedin' && cleanProfileUrl(values.linkedin);
+                if (full && full !== values.linkedin) change({ ...values, linkedin: full });
+              }}
             />
           </Field>
         ))}

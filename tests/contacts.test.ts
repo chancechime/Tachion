@@ -4,6 +4,7 @@ import {
   applyStatus,
   cleanProfileUrl,
   contactColumns,
+  contactFromText,
   EMPTY_CONTACT,
   toContactProperties,
   validateContact,
@@ -136,19 +137,77 @@ describe('sent and follow-up dates', () => {
 });
 
 describe('cleanProfileUrl', () => {
-  it('adds https and drops LinkedIn tracking', () => {
-    expect(cleanProfileUrl(' linkedin.com/in/ada?trk=people ')).toBe('https://linkedin.com/in/ada');
+  const full = 'https://www.linkedin.com/in/chancechime';
+  it.each([
+    'chancechime',
+    ' @chancechime ',
+    'in/chancechime',
+    '/in/chancechime/',
+    'https://www.linkedin.com/in/chancechime',
+    'linkedin.com/in/chancechime?trk=people',
+    'http://uk.linkedin.com/in/chancechime/',
+    'https://www.linkedin.com/in/chancechime/details/experience/',
+  ])('%s is the full profile link', (text) => {
+    expect(cleanProfileUrl(text)).toBe(full);
   });
-  it('keeps the query on other sites and leaves empty text empty', () => {
+
+  it('keeps other links, without LinkedIn tracking', () => {
     expect(cleanProfileUrl('https://x.example/p?id=1')).toBe('https://x.example/p?id=1');
+    expect(cleanProfileUrl('linkedin.com/company/wingtip/?trk=x')).toBe(
+      'https://www.linkedin.com/company/wingtip/',
+    );
     expect(cleanProfileUrl('  ')).toBe('');
+  });
+
+  it.each(['Ana Ruiz', 'in/', '@', 'https://', 'javascript:alert(1)', 'mailto:ana@x.example'])(
+    'refuses %s',
+    (text) => {
+      expect(cleanProfileUrl(text)).toBeNull();
+    },
+  );
+});
+
+describe('contactFromText', () => {
+  const types = ['Recruiter ', 'Hiring manager'];
+  it.each([
+    ['Ana Ruiz', { name: 'Ana Ruiz' }],
+    ['anaruiz', { name: 'anaruiz' }],
+    [
+      'Ana Ruiz, recruiter, ana@wingtip.com',
+      { name: 'Ana Ruiz', type: 'Recruiter ', email: 'ana@wingtip.com' },
+    ],
+    ['Ana Ruiz (hiring manager)', { name: 'Ana Ruiz', type: 'Hiring manager' }],
+    ['Ana Ruiz - Head of Data', { name: 'Ana Ruiz', jobTitle: 'Head of Data' }],
+    ['Jean-Luc Roy · Data Lead', { name: 'Jean-Luc Roy', jobTitle: 'Data Lead' }],
+    ['Ana Ruiz <ana@wingtip.com>', { name: 'Ana Ruiz', email: 'ana@wingtip.com' }],
+    [
+      'Ana Ruiz https://www.linkedin.com/in/ana-ruiz?trk=x',
+      { name: 'Ana Ruiz', linkedin: 'https://www.linkedin.com/in/ana-ruiz' },
+    ],
+    ['ana@wingtip.com', { email: 'ana@wingtip.com' }],
+    ['recruiter', { type: 'Recruiter ' }],
+    // A note to yourself isn't a person.
+    ['ask HR', {}],
+    ['n/a', {}],
+    ['  ', {}],
+  ])('%s', (text, out) => {
+    expect(contactFromText(text, types)).toEqual(out);
+  });
+
+  it('a type the database doesn’t have is a job title', () => {
+    expect(contactFromText('Ana Ruiz, recruiter')).toEqual({
+      name: 'Ana Ruiz',
+      jobTitle: 'recruiter',
+    });
   });
 });
 
 describe('validateContact', () => {
-  it('needs a name', () => {
+  it('needs a name, and a LinkedIn it can turn into a link', () => {
     expect(validateContact(EMPTY_CONTACT)).toBe('Name is required.');
     expect(validateContact(ada)).toBeNull();
+    expect(validateContact({ ...ada, linkedin: 'Ada Park' })).toMatch(/LinkedIn/);
+    expect(validateContact({ ...ada, linkedin: 'adapark' })).toBeNull();
   });
 });
 

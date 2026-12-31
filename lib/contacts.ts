@@ -1,7 +1,7 @@
 import { addDays } from './dates';
 import { columnScore } from './fields';
 import { propertyValue } from './map';
-import { optionKey, type NormalizedSchema } from './schema';
+import { matchOption, optionKey, type NormalizedSchema } from './schema';
 
 /** Someone to contact about a logged job, saved to the contacts database. */
 export interface ContactValues {
@@ -84,7 +84,7 @@ export function toContactProperties(
   applicationId: string,
 ): Record<string, unknown> {
   const cols = contactColumns(schema, trackerId);
-  const values = { ...v, linkedin: cleanProfileUrl(v.linkedin) };
+  const values = { ...v, linkedin: cleanProfileUrl(v.linkedin) ?? '' };
   const props: Record<string, unknown> = {};
   for (const { key } of CONTACT_FIELDS) {
     const col = cols[key];
@@ -97,7 +97,10 @@ export function toContactProperties(
 }
 
 export function validateContact(v: ContactValues): string | null {
-  return v.name.trim() ? null : 'Name is required.';
+  if (!v.name.trim()) return 'Name is required.';
+  if (cleanProfileUrl(v.linkedin) === null)
+    return 'LinkedIn needs a profile link, or just its ending, like anaruiz.';
+  return null;
 }
 
 const followUpFor = (sentOn: string) => (sentOn ? addDays(sentOn, OUTREACH_FOLLOW_UP_DAYS) : '');
@@ -117,18 +120,63 @@ export function applyStatus(v: ContactValues, status: string, today: string): Co
   return next;
 }
 
-/** Adds a missing https:// and drops LinkedIn's tracking parameters. */
-export function cleanProfileUrl(input: string): string {
+const HANDLE = /^(?:@|\/?in\/)?([\p{L}\p{N}%-]{3,100})\/?$/u;
+
+/**
+ * A profile link from a link or just its ending: "anaruiz", "@anaruiz" and "in/anaruiz" become
+ * https://www.linkedin.com/in/anaruiz. LinkedIn links lose their tracking; other sites' links
+ * stay. Null when it's neither. Nothing is looked up, so the profile may not exist.
+ */
+export function cleanProfileUrl(input: string): string | null {
   const text = input.trim();
   if (!text) return '';
+  const handle = text.match(HANDLE)?.[1];
+  if (handle) return `https://www.linkedin.com/in/${handle}`;
   try {
     const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    if (/\s/.test(text) || url.username || !url.hostname.includes('.')) return null;
     if (/(^|\.)linkedin\.com$/.test(url.hostname)) {
-      url.search = '';
-      url.hash = '';
+      const profile = url.pathname.match(/^\/in\/([^/]+)/)?.[1];
+      return `https://www.linkedin.com${profile ? `/in/${profile}` : url.pathname}`;
     }
     return url.href;
   } catch {
-    return text;
+    return null;
   }
+}
+
+const EMAIL = /[^\s<>()|,;]+@[^\s<>()|,;]+\.[^\s<>()|,;]+/;
+const PROFILE = /(?:https?:\/\/)?(?:[a-z]+\.)?linkedin\.com\/in\/[^\s<>()|,;]+/i;
+/** Notes to yourself in the Contact field, not people. */
+const NOT_A_NAME = /^(?:ask|call|email|via|hr|n\/?a|none|tbd|unknown)\b/i;
+
+/**
+ * What a job's Contact text says about the person: "Ana Ruiz, recruiter, ana@wingtip.com". The
+ * first part is the name; a part named like one of `types` is the type, any other the job title.
+ */
+export function contactFromText(text: string, types: string[] = []): Partial<ContactValues> {
+  const out: Partial<ContactValues> = {};
+  const take = (pattern: RegExp) => {
+    const found = text.match(pattern)?.[0];
+    if (found) text = text.replace(found, ',');
+    return found;
+  };
+  const linkedin = cleanProfileUrl(take(PROFILE) ?? '');
+  if (linkedin) out.linkedin = linkedin;
+  const email = take(EMAIL);
+  if (email) out.email = email;
+
+  const parts = text
+    .split(/[,;·|<>()\n]|\s[-–—]\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const titles: string[] = [];
+  parts.forEach((part, i) => {
+    const type = matchOption(types, part);
+    if (type && !out.type) out.type = type;
+    else if (i > 0) titles.push(part);
+    else if (!NOT_A_NAME.test(part)) out.name = part;
+  });
+  if (titles.length && out.name) out.jobTitle = titles.join(', ');
+  return out;
 }

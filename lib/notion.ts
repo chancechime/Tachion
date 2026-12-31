@@ -33,6 +33,8 @@ export interface ExistingRow {
   createdTime: string;
   dateApplied?: string;
   company?: string;
+  /** Text of the mapped Contact column. */
+  contact?: string;
   /** Option name of the mapped Stage column, exactly as in Notion. */
   stage?: string;
 }
@@ -272,6 +274,10 @@ function toExistingRow(page: NotionPage, map: FieldMap): ExistingRow {
     { start?: string } | null | undefined;
   const title = (map.company ? props[map.company]?.title : undefined) as
     { plain_text?: string }[] | undefined;
+  const contact = (map.contact ? props[map.contact]?.rich_text : undefined) as
+    { plain_text?: string }[] | undefined;
+  const text = (rich?: { plain_text?: string }[]) =>
+    rich?.map((t) => t.plain_text ?? '').join('') || undefined;
   const stage = (map.stage ? props[map.stage] : undefined) as
     { status?: { name?: string } | null; select?: { name?: string } | null } | undefined;
   return {
@@ -279,7 +285,8 @@ function toExistingRow(page: NotionPage, map: FieldMap): ExistingRow {
     url: page.url,
     createdTime: page.created_time,
     dateApplied: date?.start,
-    company: title?.map((t) => t.plain_text ?? '').join('') || undefined,
+    company: text(title),
+    contact: text(contact),
     stage: (stage?.status ?? stage?.select)?.name,
   };
 }

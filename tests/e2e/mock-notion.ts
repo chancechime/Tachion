@@ -248,8 +248,11 @@ const ROOT_PAGE = {
 function withPlainText(props: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(props)) {
-    const p = v as { title?: { text: { content: string } }[] };
-    out[k] = p.title ? { title: p.title.map((t) => ({ ...t, plain_text: t.text.content })) } : v;
+    out[k] = v;
+    for (const type of ['title', 'rich_text']) {
+      const text = (v as Record<string, { text: { content: string } }[] | undefined>)[type];
+      if (text) out[k] = { [type]: text.map((t) => ({ ...t, plain_text: t.text.content })) };
+    }
   }
   return out;
 }
