@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { contactColumns } from '@/lib/contacts';
 import { send } from '@/lib/messages';
 import type { NotionItem } from '@/lib/notion';
-import type { Settings } from '@/lib/storage';
+import { activeTracker, type Settings } from '@/lib/storage';
+import { ContactsCreate, contactsCreated } from './ContactsCreate';
 
 /** Chooses the database people are saved to, and says how it links to the trackers. */
 export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSaved: () => void }) {
@@ -45,6 +46,7 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
     }
   };
 
+  const tracker = activeTracker(settings);
   const choices = dbs.filter((d) => !databases.some((t) => t.dataSourceId === d.id));
   return (
     <>
@@ -80,6 +82,16 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
         </button>
         .
       </p>
+      {notionToken && tracker && !contactsDb && (
+        <ContactsCreate
+          tracker={tracker.title || 'your tracker'}
+          onCreated={() => {
+            setStatus({ kind: 'ok', text: contactsCreated });
+            void load();
+            onSaved();
+          }}
+        />
+      )}
     </>
   );
 }

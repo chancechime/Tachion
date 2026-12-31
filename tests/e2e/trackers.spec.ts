@@ -63,6 +63,7 @@ async function storedSettings() {
       (await chrome.storage.local.get('settings')).settings as {
         activeDb: string;
         anthropicKey: string;
+        contactsDb?: string;
         databases: {
           dataSourceId: string;
           title: string;
@@ -164,6 +165,12 @@ test('setup: nothing shared shows how to share; the Claude key is checked before
     await expect(page.getByRole('heading', { name: 'Match fields' })).toBeVisible();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Finish' }).click();
+
+    // Contacts can be created on the last step too.
+    await page.getByRole('button', { name: 'Create a contacts database' }).click();
+    await page.getByRole('button', { name: 'Create it' }).click();
+    await expect(page.getByText('Created “Contacts”')).toBeVisible();
+    expect((await storedSettings()).contactsDb).toMatch(/^ds-new-/);
 
     // Optional Claude key on the last step: saved only once Anthropic accepts it.
     await page.getByLabel('Anthropic API key').fill('wrong-key');

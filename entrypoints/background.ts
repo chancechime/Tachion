@@ -9,7 +9,12 @@ import type { ExtractResult, Request, Response } from '@/lib/messages';
 import { createNotionClient, NotionError } from '@/lib/notion';
 import { fieldOptions, locationOptions, resolveMap, shownMap } from '@/lib/fields';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
-import { DEFAULT_STAGE, TRACKER_PROPERTIES } from '@/lib/template';
+import {
+  CONTACTS_TITLE,
+  contactsProperties,
+  DEFAULT_STAGE,
+  TRACKER_PROPERTIES,
+} from '@/lib/template';
 import { computeSplitBounds, pickDisplay } from '@/lib/split';
 import {
   activeTracker,
@@ -215,6 +220,20 @@ async function handle(
       const title = msg.title.trim() || 'Job Applications';
       const id = await notion.createDatabase(msg.parentPageId, title, TRACKER_PROPERTIES);
       return { ok: true, data: await addAndLoad(notion, id, title) };
+    }
+    case 'createContactsDb': {
+      const { notion, db } = await target();
+      // Its columns now, so the link doesn't clash with one of them.
+      const tracker = await notion.getSchema(db.dataSourceId);
+      const id = await notion.createDatabase(
+        msg.parentPageId,
+        CONTACTS_TITLE,
+        contactsProperties(db.dataSourceId, Object.keys(tracker.properties)),
+      );
+      // It exists from here on: use it even if reading it back fails.
+      await saveSettings({ contactsDb: id });
+      await notion.getSchema(id).then(setCachedSchema, () => {});
+      return { ok: true, data: null };
     }
     case 'setActiveDb':
       await saveSettings({ activeDb: msg.dataSourceId });

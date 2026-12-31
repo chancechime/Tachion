@@ -23,6 +23,7 @@ export type Request =
   /** `input`: a pasted link or ID; `dataSourceId`: one picked from Notion's search results. */
   | { type: 'addDatabase'; input?: string; dataSourceId?: string }
   | { type: 'createTracker'; parentPageId: string; title: string }
+  | { type: 'createContactsDb'; parentPageId: string }
   | { type: 'setActiveDb'; dataSourceId: string }
   /** Reads the contacts database's columns, then stores it; '' turns contacts off. */
   | { type: 'setContactsDb'; dataSourceId: string }
@@ -48,6 +49,7 @@ export interface ResponseMap extends AppliedResponses {
   /** The database, added (or already there) and made active, with its fields matched. */
   addDatabase: TrackerDb;
   createTracker: TrackerDb;
+  createContactsDb: null;
   setActiveDb: null;
   setContactsDb: NormalizedSchema | null;
   getContactsSchema: NormalizedSchema;

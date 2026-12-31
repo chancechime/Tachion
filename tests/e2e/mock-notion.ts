@@ -418,6 +418,19 @@ export function startMockNotion(port: number): Promise<MockNotion> {
             ]),
           ),
         };
+        // A two-way relation adds its column to the other database.
+        for (const cfg of Object.values(properties)) {
+          const link = cfg.relation as
+            | { data_source_id: string; dual_property?: { synced_property_name?: string } }
+            | undefined;
+          const other =
+            link && (sources[link.data_source_id]?.properties as Record<string, object>);
+          if (link?.dual_property && other)
+            other[link.dual_property.synced_property_name ?? `Related to ${title}`] = {
+              type: 'relation',
+              relation: { data_source_id: id },
+            };
+        }
         return json(200, {
           object: 'database',
           id: `db-new-${databases.length}`,

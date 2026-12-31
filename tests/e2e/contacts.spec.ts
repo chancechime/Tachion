@@ -95,6 +95,63 @@ test('options: choosing the contacts database says how it is linked', async () =
   expect(stored.contactsDb).toBe('ds-contacts');
 });
 
+test('options: creates a contacts database ready to use, linked both ways', async () => {
+  // Its own tracker, because the link adds a column to it.
+  await setSettings({ dataSourceId: 'ds-foreign' });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.getByRole('button', { name: 'Create a contacts database' }).click();
+  await expect(page.getByLabel('Page for contacts')).toHaveValue('page-root');
+  const before = mock.databases.length;
+  await page.getByRole('button', { name: 'Create it' }).click();
+  await expect(page.getByText('Created “Contacts”')).toBeVisible();
+  expect(mock.databases).toHaveLength(before + 1);
+  const made = mock.databases.at(-1)!;
+  expect(made.title).toBe('Contacts');
+  expect(made.properties.Company).toMatchObject({ relation: { data_source_id: 'ds-foreign' } });
+  await expect(page.getByLabel('Contacts database')).toHaveValue(/^ds-new-/);
+  // Created once: the button is gone while a contacts database is in use.
+  await expect(page.getByRole('button', { name: 'Create a contacts database' })).toHaveCount(0);
+  await page.close();
+
+  // The form uses it straight away.
+  const form = await openFormFor(`${E2E_BASE}/job?id=new-people`);
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  await form.getByRole('button', { name: 'Add a contact' }).click();
+  const job = `page-${mock.created.length}`;
+  await expect(form.getByLabel('Status')).toHaveValue('To contact');
+  await expect(form.getByText('no relation column')).toHaveCount(0);
+  await form.getByLabel('Name', { exact: true }).fill('Ana Ruiz');
+  await form.getByLabel('Type').selectOption('Personal referral');
+  await form.getByRole('button', { name: 'Save contact' }).click();
+  await expect(form.getByRole('heading', { name: 'Contact saved' })).toBeVisible();
+  expect(mock.created.at(-1)!.properties).toMatchObject({
+    Company: { relation: [{ id: job }] },
+    Type: { select: { name: 'Personal referral' } },
+    Status: { select: { name: 'To contact' } },
+  });
+  await form.close();
+});
+
+test('creating contacts with no page shared explains how to share one', async () => {
+  await setSettings();
+  mock.shared = false;
+  try {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await page.getByRole('button', { name: 'Create a contacts database' }).click();
+    await expect(page.getByRole('note')).toContainText('inside a page you share');
+    await expect(page.getByRole('button', { name: 'Create it' })).toBeDisabled();
+    // Sharing a page and coming back is enough.
+    mock.shared = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByRole('button', { name: 'Create it' })).toBeEnabled();
+    await page.close();
+  } finally {
+    mock.shared = true;
+  }
+});
+
 test('after saving a job, adds a contact linked to it with a follow-up in 7 days', async () => {
   await setSettings({ contactsDb: 'ds-contacts' });
   const form = await openFormFor(`${E2E_BASE}/job?id=with-contact`);

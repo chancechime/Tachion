@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { ContactsCreate, contactsCreated } from '@/components/ContactsCreate';
 import { ClaudeKeyField } from '@/components/ClaudeKeyField';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { TokenField } from '@/components/TokenField';
@@ -30,6 +31,7 @@ const STEPS = ['Connect Notion', 'Choose a tracker', 'Match fields', 'Defaults',
  */
 export function App() {
   const [step, setStep] = useState(0);
+  const [peopleCreated, setPeopleCreated] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
 
@@ -228,6 +230,29 @@ export function App() {
               You’re set. Open any job posting and click the Tachion icon in the toolbar, or the
               circle on job sites. Nothing is saved to Notion until you press Save.
             </p>
+            <div className="optional-box">
+              <h3>Optional: keep track of people</h3>
+              <p className="muted small">
+                After saving a job you can add recruiters, referrals and others to contact about it,
+                with a reminder date to follow up.{' '}
+                {settings.contactsDb
+                  ? 'Change the database in options.'
+                  : 'Already keep a contacts database? Choose it in options.'}
+              </p>
+              {settings.contactsDb ? (
+                <p className="status ok" role="status">
+                  {peopleCreated ? contactsCreated : 'Your contacts database is set.'}
+                </p>
+              ) : (
+                <ContactsCreate
+                  tracker={db?.title || 'your tracker'}
+                  onCreated={() => {
+                    setPeopleCreated(true);
+                    void refresh();
+                  }}
+                />
+              )}
+            </div>
             <div className="optional-box">
               <h3>Optional: let Claude fill the gaps</h3>
               <p className="muted small">
