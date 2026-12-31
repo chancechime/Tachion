@@ -50,6 +50,7 @@ import {
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
+import { StageUpdate } from './StageUpdate';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -342,7 +343,10 @@ export function App() {
           links: duplicateKeys(initial.link, alt),
           dataSourceId: active.dataSourceId,
         })
-          .then(setDuplicate)
+          .then((found) => {
+            // Switched meanwhile: this row belongs to the other database.
+            if (dbRef.current?.dataSourceId === active.dataSourceId) setDuplicate(found);
+          })
           .catch(() => {});
       }
     })();
@@ -788,6 +792,15 @@ export function App() {
                 </button>
               </>
             )}
+            <StageUpdate
+              key={duplicate.id}
+              row={duplicate}
+              options={optionsFor('stage')}
+              dataSourceId={db?.dataSourceId}
+              onUpdated={(stage) =>
+                setDuplicate((d) => (d?.id === duplicate.id ? { ...d, stage } : d))
+              }
+            />
           </div>
         )}
 

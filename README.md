@@ -73,6 +73,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **Popup or split.** In options, choose whether the form opens as a popup or beside the posting. Split uses Chrome's built-in Split View when your browser has it, and otherwise moves the window to the left and opens the form on the right.
 - **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts`.
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
+- **Update stage.** On a posting you've already logged, the same banner shows its current stage. Pick a new one and press **Update stage**; only that column changes in Notion.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
 - **Contacts.** Optional. In options, under **Outreach**, choose a Notion database for people. After saving a job (or on one you've already logged), press **Add a contact** to save a name, job title, LinkedIn link, email, type and message status, linked to that job. Setting the status to **Sent** fills in today and a follow-up 7 days later. You type or paste the details; Tachion doesn't read LinkedIn profiles.

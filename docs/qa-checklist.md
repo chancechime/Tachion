@@ -28,6 +28,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Same company page, toolbar icon instead of the circle: same Link and Website.
 - [ ] Save creates exactly one row with every column filled as shown; "Open in Notion" opens it.
 - [ ] Reopen the same posting: duplicate banner with date and link; **Save anyway** → **Confirm** required.
+- [ ] On that banner, pick another stage and press **Update stage**: only the stage changes in Notion, the banner shows the new one, typed values stay and the daily count doesn't move. Also try a tracker whose Stage is a select, and turn off Wi-Fi to see the error in the banner.
 - [ ] Base follows the job title (e.g. a help desk posting → SUPPORT); a title no rule covers (e.g. Software Engineer) → the last one saved.
 - [ ] Adding a role like "Data Analyst" moves Base to DATA; after picking a Base by hand, changing roles leaves it alone.
 - [ ] A posting with hourly pay (e.g. "$24–$28 per hour"): Salary stays empty, Notes says `Pay: $24–$28/hour`. A posting with yearly pay: Salary is the low end, Notes has the range.
