@@ -1,4 +1,6 @@
 import { browser, type Browser } from 'wxt/browser';
+import { isAppliedRequest } from '@/lib/applied';
+import { createAppliedService } from '@/lib/applied-service';
 import { callClaude, checkClaudeKey, ClaudeError } from '@/lib/claude';
 import { toContactProperties, validateContact } from '@/lib/contacts';
 import type { ExtractedJob } from '@/lib/extract';
@@ -29,6 +31,9 @@ import {
 } from '@/lib/storage';
 
 const FORM_PATH = 'form.html';
+
+/** "Notice when you've applied": the only messages web pages' content scripts may send. */
+const applied = createAppliedService({ client, loadSchema });
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
@@ -140,6 +145,9 @@ async function handle(
   msg: Request,
   sender: Browser.runtime.MessageSender,
 ): Promise<Response<Request['type']>> {
+  if (isAppliedRequest(msg)) return { ok: true, data: await applied.handle(msg, sender) };
+  // Everything else comes from Tachion's own pages (the panel's iframe included).
+  if (!sender.url?.startsWith(browser.runtime.getURL('/'))) throw new Error('Not allowed.');
   switch (msg.type) {
     case 'getSchema': {
       const { notion, db } = await target(msg.dataSourceId);
@@ -327,6 +335,12 @@ async function readPageText(tabId: number): Promise<string> {
 }
 
 async function extract(tabId: number): Promise<ExtractResult> {
+  const result = await extractPage(tabId);
+  // A confirmation page no longer shows the job: use what was read on the posting.
+  return (await applied.remembered(tabId, result.url)) ?? result;
+}
+
+async function extractPage(tabId: number): Promise<ExtractResult> {
   const tab = await browser.tabs.get(tabId);
   const url = tab.url ?? '';
   if (!/^https?:/.test(url)) return { url, job: null };

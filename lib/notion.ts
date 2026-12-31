@@ -167,6 +167,11 @@ export function createNotionClient(opts: NotionClientOptions) {
     await request<NotionPage>('PATCH', `/pages/${id}`, { properties });
   }
 
+  /** Moves a page to Notion's trash, where it can be restored. */
+  async function archivePage(id: string): Promise<void> {
+    await request('PATCH', `/pages/${id}`, { in_trash: true });
+  }
+
   /** Checks the token; Notion answers with the integration (bot) and its workspace. */
   async function me(): Promise<TokenInfo> {
     const u = await request<{ name?: string; bot?: { workspace_name?: string } }>(
@@ -227,6 +232,7 @@ export function createNotionClient(opts: NotionClientOptions) {
     findByLink,
     createPage,
     updatePage,
+    archivePage,
     me,
     search,
     createDatabase,

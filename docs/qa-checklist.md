@@ -122,3 +122,22 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Save a job, then **Add a contact**: company is filled in; Status Sent fills Sent on (today) and Follow up on (7 days later); the saved row in Notion links to the job, and the job's row links back.
 - [ ] Popup mode: type a name, click the page to copy a LinkedIn link (popup closes), reopen on the same posting, **Add a contact** on the banner: the name is still there.
 - [ ] Split mode: the form stays open after saving a job; **Done** closes it and restores the window.
+
+## Notice when you've applied
+
+No confirmation has been watched after a real application yet, so the first three matter most. Do them with jobs you really are applying to.
+
+- [ ] Apply on a Greenhouse posting: the "Applied?" card appears with the right company and role; **Save** adds one row that matches the form's.
+- [ ] Same on Lever (posting → Apply → Submit).
+- [ ] Same on Ashby, where the form is replaced on the same page.
+- [ ] Apply through a Greenhouse or Ashby form embedded on a company site: the card appears in view; Website is the company's domain.
+- [ ] Close the card (× or Esc), reload the confirmation: it stays closed.
+- [ ] Submit with a required field empty, or let the application fail: no card.
+- [ ] Your list of applications on my.greenhouse.io, and an old confirmation link opened from email: no card.
+- [ ] A job you logged before applying: the card says "Already logged" and adds nothing.
+- [ ] **Edit first**: the form opens with the job's details, not "Thank you for applying".
+- [ ] Options → Job sites: "Ask to save after I apply" is on, Greenhouse and Lever under "Save without asking" are off. With the card off, nothing appears.
+- [ ] Greenhouse ticked: applying logs at once; the notice says "Logged"; **Undo** puts the page in Notion's trash and lowers the daily count.
+- [ ] Greenhouse ticked, network off when the confirmation shows: the card asks instead; Save works once you're back online.
+- [ ] Light and dark: white with orange, black with blue. The card doesn't cover the circle and hides while the panel is open.
+- [ ] VoiceOver reads the card when it appears; Tab reaches its buttons.

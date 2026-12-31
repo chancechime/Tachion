@@ -5,7 +5,8 @@ import type { FormValues } from './map';
 import { DEFAULT_CLAUDE_MODEL } from './claude';
 import { DEFAULT_ORDER, type FieldKey, type FieldMap } from './fields';
 import type { NormalizedSchema } from './schema';
-import { bumpTally, normalizeTally, type Tally } from './counter';
+import type { AppliedSite } from './applied';
+import { bumpTally, normalizeTally, unbumpTally, type Tally } from './counter';
 import { today } from './dates';
 import { VISUAL_SIZES, type TileSizes } from './tiles';
 
@@ -44,6 +45,10 @@ export interface Settings {
   followUpDays: number;
   /** Show the floating Tachion circle on job sites. */
   showBubble: boolean;
+  /** Offer to save after a detected application ("Applied?" card). */
+  appliedCard: boolean;
+  /** Sites where a detected application is logged without asking. */
+  appliedSilent: AppliedSite[];
   /** Anthropic API key. Stays in this browser; only sent to api.anthropic.com. */
   anthropicKey: string;
   claudeModel: string;
@@ -65,6 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   splitStyle: 'native',
   followUpDays: 7,
   showBubble: true,
+  appliedCard: true,
+  appliedSilent: [],
   anthropicKey: '',
   claudeModel: DEFAULT_CLAUDE_MODEL,
   claudeAuto: true,
@@ -290,8 +297,17 @@ export async function getTally(): Promise<Tally> {
 let tallyQueue: Promise<unknown> = Promise.resolve();
 /** Counts one saved application on today's local date. */
 export function recordApplication(): Promise<Tally> {
+  return updateTally((t) => bumpTally(t, today()));
+}
+
+/** Takes back one application counted on `day`, after Undo. */
+export function unrecordApplication(day: string): Promise<Tally> {
+  return updateTally((t) => unbumpTally(t, day));
+}
+
+function updateTally(fn: (t: Tally) => Tally): Promise<Tally> {
   const next = tallyQueue.then(async () => {
-    const t = bumpTally(await getTally(), today());
+    const t = fn(await getTally());
     await browser.storage.local.set({ [TALLY_KEY]: t });
     return t;
   });

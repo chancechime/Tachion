@@ -95,12 +95,14 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [ ] On hold: Ollama. Access works, but the models that fit 8 GB get too much wrong (`specs/2026-12-31-ollama-trial.md`). Revisit if real postings often leave company, role or work type blank.
 
 ## Phase 3: Notice when you've applied
-- [ ] Research and record confirmation-page signals for: Greenhouse, Lever, Ashby, Workday, LinkedIn Easy Apply, Indeed
-- [ ] Content script detects confirmation, including single-page apps (Workday, LinkedIn)
-- [ ] Ask-first toast in the page corner, prefilled, one-click Save
-- [ ] Per-site setting to switch to silent logging (Lever and Greenhouse first): off by default, saves without asking after a detected application, shows "Logged · Undo" (Undo archives the page); duplicate check still applies; never calls Claude
-- [ ] Guard against false positives (e.g. "My applications" list pages)
-- [ ] "Applied?" card and "Logged · Undo" notice use the same theme (white/orange light, black/blue dark)
+- [x] Signals for Greenhouse, Lever and Ashby (`docs/superpowers/specs/2026-12-31-applied-detection-design.md`)
+- [ ] Watch the card appear after a real application on each of the three (`docs/qa-checklist.md`)
+- [ ] Signals for Workday, LinkedIn Easy Apply and Indeed
+- [x] Content script detects confirmation, including pages that change without reloading
+- [x] Ask-first toast in the page corner, prefilled, one-click Save
+- [x] Per-site setting to switch to silent logging (Lever and Greenhouse first): off by default, saves without asking after a detected application, shows "Logged · Undo" (Undo archives the page); duplicate check still applies; never calls Claude
+- [x] Guard against false positives (e.g. "My applications" list pages)
+- [x] "Applied?" card and "Logged · Undo" notice use the same theme (white/orange light, black/blue dark)
 
 ## Find jobs (2026-12-24)
 - [x] Find jobs view: positions, locations, remote, keywords, posted, job sites → Google search over applicant systems, opened in a new tab

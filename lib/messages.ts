@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import type { AppliedRequest, AppliedResponses } from './applied';
 import type { ClaudeSuggestion } from './claude';
 import type { ContactValues } from './contacts';
 import type { ExtractedJob } from './extract';
@@ -30,9 +31,11 @@ export type Request =
   | { type: 'createContact'; values: ContactValues; applicationId: string; trackerId: string }
   | { type: 'restoreSplit' }
   | { type: 'senderTab' }
-  | { type: 'claude'; tabId: number };
+  | { type: 'claude'; tabId: number }
+  /** From the content script (lib/applied-watch.ts). */
+  | AppliedRequest;
 
-export interface ResponseMap {
+export interface ResponseMap extends AppliedResponses {
   getSchema: NormalizedSchema;
   extract: ExtractResult;
   findByLink: ExistingRow | null;

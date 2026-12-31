@@ -206,3 +206,15 @@ describe('parseNotionId', () => {
     expect(parseNotionId(input)).toBe(expected);
   });
 });
+
+describe('archivePage', () => {
+  it('moves only that page to the trash', async () => {
+    const fetch = mockFetch(() => ({ body: page }));
+    await createNotionClient({ token: 't', base: 'https://mock', fetch }).archivePage('page-1');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe('https://mock/v1/pages/page-1');
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({ in_trash: true });
+  });
+});

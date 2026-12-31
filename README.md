@@ -10,7 +10,8 @@ Open a job posting, click the Tachion icon, check the form, press **Save**. Tach
 - **Your tracker, your columns.** Setup matches its fields to your columns; turn off what you don't track, and move and resize the rest right on the form.
 - **Find jobs too.** Type a position and a location, and Tachion opens the matching Google search over Greenhouse, Lever, Ashby, Workday and more.
 - **Several trackers.** Switch between them from the form.
-- **Nothing saves without you.** Every value is editable, and Notion only changes when you press Save.
+- **Asks after you apply.** Finish an application on Greenhouse, Lever or Ashby, and a small card offers to save it.
+- **Nothing saves without you.** Every value is editable, and Notion only changes when you press Save, unless you turn on _Save without asking_ for a site.
 - **Optional Claude.** Add an Anthropic API key and Claude fills in what the page doesn't say clearly, for well under a cent a posting.
 - **Private.** Your tokens stay in your browser. Tachion talks only to Notion and, if you add a key, Anthropic. No analytics.
 
@@ -70,6 +71,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts`.
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **Update stage.** On a posting you've already logged, the same banner shows its current stage. Pick a new one and press **Update stage**; only that column changes in Notion.
+- **After you apply.** On Greenhouse, Lever and Ashby, an "Applied?" card appears when your application goes through, if you had that posting open in the same tab. **Save** adds the row; **Edit first** opens the form. In options, under **Job sites**, you can turn the card off, or turn on **Save without asking** for Greenhouse and Lever (off by default), which adds the row at once and shows **Undo**.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
 - **Edit layout.** Press **Edit layout** under the last field to arrange the form. Drag a tile to move it or pull its corner to resize it, or pick **Half**, **Full row** or **Tall** from the previews below; bigger sizes show more, like the pay range beside Salary. You can also change the Notion column a field writes to, or hide it and add it back. With the keyboard, arrows move the focused tile, 1–3 resize it and Esc finishes. Changes are kept as you make them, per tracker; **Reset layout** goes back to the default, and **Undo** (or ⌘Z) takes back a reset or a hidden field.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
@@ -93,7 +95,7 @@ With an Anthropic API key, Claude reads the posting when the form opens and sugg
 - Your Notion token and Anthropic key are stored only in this browser (`chrome.storage.local`).
 - Tachion sends requests only to `api.notion.com` and, with a key, `api.anthropic.com`. No analytics, no other servers.
 - **Find jobs** opens an ordinary Google search in a new tab when you press the button, so Google sees that search. Tachion doesn't read the results.
-- On the job sites in [`lib/sites.ts`](lib/sites.ts), a small script shows the circle. Elsewhere Tachion reads a page only when you click its icon.
+- On the job sites in [`lib/sites.ts`](lib/sites.ts), a small script shows the circle. On Greenhouse, Lever and Ashby it also notices when an application goes through; to do that, Tachion remembers the postings you open there for up to 24 hours, or until the browser quits. Elsewhere Tachion reads a page only when you click its icon.
 
 ## Troubleshooting
 

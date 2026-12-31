@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   bumpTally,
+  celebrates,
   cheer,
   countToday,
   normalizeTally,
   todayTitle,
   totalLine,
-  celebrates,
+  unbumpTally,
 } from '@/lib/counter';
 
 const EMPTY = { date: '', count: 0, total: 0 };
@@ -40,6 +41,18 @@ describe('bumpTally', () => {
       count: 3,
       total: 10,
     });
+  });
+});
+
+describe('unbumpTally', () => {
+  it('takes back a save from today, or from an earlier day', () => {
+    const t = { date: '2026-12-22', count: 2, total: 9 };
+    expect(unbumpTally(t, '2026-12-22')).toEqual({ date: '2026-12-22', count: 1, total: 8 });
+    expect(unbumpTally(t, '2026-12-21')).toEqual({ date: '2026-12-22', count: 2, total: 8 });
+  });
+
+  it('never goes below zero', () => {
+    expect(unbumpTally(EMPTY, '2026-12-22')).toEqual(EMPTY);
   });
 });
 
