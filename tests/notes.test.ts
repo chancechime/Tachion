@@ -85,6 +85,22 @@ describe('notes from the page', () => {
       'https://example.com/j',
     );
     expect(job.notes).toBe('Pay: EUR 50,000/year');
+    // The Salary column is in dollars.
+    expect(job.salary).toBeUndefined();
+  });
+
+  it('does not read a small amount with no unit as yearly pay', () => {
+    const salary = (value: number) =>
+      extractFromDocument(
+        page('', {
+          '@type': 'JobPosting',
+          title: 'Analyst',
+          baseSalary: { currency: 'USD', value: { value } },
+        }),
+        'https://example.com/j',
+      ).salary;
+    expect(salary(25)).toBeUndefined();
+    expect(salary(90000)).toBe(90000);
   });
 
   it('has no notes when the page says nothing about pay or schedule', () => {
