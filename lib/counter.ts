@@ -25,6 +25,15 @@ export function bumpTally(t: Tally, day: string): Tally {
   return { date: day, count: (t.date === day ? t.count : 0) + 1, total: t.total + 1 };
 }
 
+/** Takes back one save made on `day` (Undo). */
+export function unbumpTally(t: Tally, day: string): Tally {
+  return {
+    date: t.date,
+    count: t.date === day ? Math.max(0, t.count - 1) : t.count,
+    total: Math.max(0, t.total - 1),
+  };
+}
+
 export function countToday(t: Tally, day: string): number {
   return t.date === day ? t.count : 0;
 }

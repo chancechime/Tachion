@@ -31,8 +31,16 @@ describe('appliedPageOf', () => {
   it.each([
     ['https://job-boards.greenhouse.io/acme/jobs/123', 'greenhouse:123', 'posting'],
     ['https://boards.greenhouse.io/acme/jobs/123?gh_src=x', 'greenhouse:123', 'posting'],
-    ['https://job-boards.greenhouse.io/acme/jobs/123/confirmation', 'greenhouse:123', 'confirmation'],
-    ['https://job-boards.greenhouse.io/embed/job_app?for=acme&token=123', 'greenhouse:123', 'posting'],
+    [
+      'https://job-boards.greenhouse.io/acme/jobs/123/confirmation',
+      'greenhouse:123',
+      'confirmation',
+    ],
+    [
+      'https://job-boards.greenhouse.io/embed/job_app?for=acme&token=123',
+      'greenhouse:123',
+      'posting',
+    ],
     [
       'https://job-boards.greenhouse.io/embed/job_app/confirmation?for=acme&token=123',
       'greenhouse:123',
@@ -95,7 +103,10 @@ describe('isConfirmed', () => {
 
 describe('postingLink', () => {
   it.each([
-    [`https://jobs.lever.co/acme/${UUID}/apply?lever-source=x`, `https://jobs.lever.co/acme/${UUID}`],
+    [
+      `https://jobs.lever.co/acme/${UUID}/apply?lever-source=x`,
+      `https://jobs.lever.co/acme/${UUID}`,
+    ],
     [
       `https://jobs.ashbyhq.com/acme/${UUID}/application?embed=js&utm_source=x`,
       `https://jobs.ashbyhq.com/acme/${UUID}`,
