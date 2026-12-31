@@ -429,7 +429,7 @@ test('tiles slide to their places, but not under reduced motion', async () => {
     }, key);
   expect(await animations('ArrowDown')).toBeGreaterThan(0);
   await form.emulateMedia({ reducedMotion: 'reduce' });
-  await form.waitForTimeout(250);
+  await form.waitForFunction(() => document.getAnimations().length === 0);
   expect(await animations('ArrowDown')).toBe(0);
   await expect(tile(form, /,/).nth(2)).toHaveAccessibleName('Position/Role, Full row');
   await form.close();

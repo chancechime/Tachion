@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { browser } from 'wxt/browser';
 import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
@@ -67,6 +68,7 @@ import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
 import { FieldIcon, WarningIcon } from './FieldIcon';
 import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
+import { leaveEditor } from './motion';
 import { StageUpdate } from './StageUpdate';
 import { Facts, PayView, SoonView, TileExtras, whenText } from './TileExtras';
 import { optionMark } from './visuals/marks';
@@ -191,6 +193,13 @@ export function App() {
   const fullMap: FieldMap = useMemo(() => resolveMap(db?.map, schema), [db, schema]);
   const map: FieldMap = useMemo(() => shownMap(fullMap, db?.hidden), [fullMap, db]);
   const [editingLayout, setEditingLayout] = useState(false);
+  /** Edit layout was just pressed, so entering plays; not when the editor remounts. */
+  const entering = useRef(false);
+  const stopEditing = useCallback(() => {
+    const play = leaveEditor();
+    flushSync(() => setEditingLayout(false));
+    play();
+  }, []);
   /** Edit mode on screen right now (Esc leaves it instead of closing the form). */
   const inEditorRef = useRef(false);
   /** Layout changes made in this form, per database: a settings read that raced one can't undo it. */
@@ -210,6 +219,9 @@ export function App() {
   useEffect(() => {
     mapRef.current = map;
   }, [map]);
+  useEffect(() => {
+    if (editingLayout) entering.current = false;
+  }, [editingLayout]);
   useEffect(() => {
     inEditorRef.current = editingLayout && phase === 'ready' && !contactJob;
   }, [editingLayout, phase, contactJob]);
@@ -263,12 +275,12 @@ export function App() {
       if (inEditorRef.current) {
         // Without this Chrome closes the toolbar popup itself.
         e.preventDefault();
-        setEditingLayout(false);
+        stopEditing();
       } else void closeForm();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [stopEditing]);
 
   useEffect(() => {
     void (async () => {
@@ -704,6 +716,7 @@ export function App() {
     const gone = isColumnGone(schema, map, key);
     const tile = {
       size,
+      fieldKey: key,
       wide: fullRow.has(key),
       icon: gone ? <WarningIcon /> : <FieldIcon fieldKey={key} />,
     };
@@ -894,7 +907,7 @@ export function App() {
   };
 
   return (
-    <Shell switcher={switcher} onDone={editingLayout ? () => setEditingLayout(false) : undefined}>
+    <Shell switcher={switcher} onDone={editingLayout ? stopEditing : undefined}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1017,6 +1030,7 @@ export function App() {
             schema={schema}
             values={values}
             onChange={changeLayout}
+            entering={entering.current}
           />
         ) : (
           <>
@@ -1024,7 +1038,10 @@ export function App() {
             <EditLayoutButton
               disabled={phase === 'saving'}
               returning={inEditorRef.current}
-              onClick={() => setEditingLayout(true)}
+              onClick={() => {
+                entering.current = true;
+                setEditingLayout(true);
+              }}
             />
           </>
         )}

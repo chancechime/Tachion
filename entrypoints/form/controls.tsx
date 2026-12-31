@@ -33,6 +33,7 @@ export function Field({
   size,
   icon,
   note,
+  fieldKey,
 }: {
   label: string;
   children: ReactNode;
@@ -44,10 +45,12 @@ export function Field({
   icon?: ReactNode;
   /** Small text at the right end of the label line ("In 7 days"). */
   note?: string;
+  /** The field's key, so motion can match it with its tile. */
+  fieldKey?: string;
 }) {
   const classes = ['field', className, size, wide && 'wide', ai && 'ai'];
   return (
-    <div className={classes.filter(Boolean).join(' ')}>
+    <div className={classes.filter(Boolean).join(' ')} data-field={fieldKey}>
       <span className="label">
         {icon}
         <span className="label-text">{label}</span>

@@ -37,6 +37,16 @@
   --error-soft: #fdecea;
   --ok: #1d7a46;
   --ok-soft: #e6f4ec;
+  /* Motion. Scripts read these too (motion.ts). */
+  --motion-press: 100ms;
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --motion-panel-in: 240ms;
+  --motion-panel-out: 190ms;
+  --motion-draw: 300ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-settle: linear(0, 0.32 10%, 0.74 25%, 0.97 40%, 1.025 52%, 1.02 64%, 1.004 82%, 1);
   --radius: 7px;
   --pad: 14px;
   --serif: ui-serif, 'New York', 'Iowan Old Style', Charter, Georgia, serif;
@@ -424,6 +434,16 @@ button {
 
 .primary,
 .ghost,
+.pick {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+:is(.primary, .ghost, .pick):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.primary,
+.ghost,
 a.button {
   border-radius: var(--radius);
   padding: 7px 16px;
@@ -770,7 +790,7 @@ a.button {
 
 @media (hover: hover) {
   .fields > .field:hover,
-  .tile:hover {
+  .tile:hover > .tile-bg {
     background: var(--tile-hover);
   }
 }
@@ -1284,7 +1304,7 @@ form:has(> .layout-editor) {
   padding: 8px 12px;
   border: 0;
   border-radius: 14px;
-  background: var(--tile);
+  background: none;
   color: var(--text);
   font-size: 13px;
   text-align: left;
@@ -1303,8 +1323,44 @@ form:has(> .layout-editor) {
   min-height: 104px;
 }
 
-.tile[aria-pressed='true'] {
+/* Layers of a tile, so a new size can stretch the box without stretching what's in it. */
+.tile-bg,
+.tile-ring,
+.tile-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.tile-bg {
+  background: var(--tile);
+}
+
+.tile-ring {
   box-shadow: inset 0 0 0 2px var(--accent);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.tile[aria-pressed='true'] > .tile-ring {
+  opacity: 1;
+}
+
+.tile-shadow {
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.tile.dragging > .tile-shadow {
+  opacity: 1;
+  transition-duration: 150ms;
+}
+
+.tile > .tile-preview {
+  position: relative;
 }
 
 /* Six dots: where a finger drags from (a mouse can drag anywhere on the tile). */
@@ -1353,9 +1409,6 @@ form:has(> .layout-editor) {
 .tile.dragging {
   z-index: 3;
   cursor: grabbing;
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 8px 20px rgb(0 0 0 / 0.24);
 }
 
 .tile-room {
@@ -1924,9 +1977,19 @@ form:has(> .layout-editor) {
   white-space: nowrap;
 }
 
+/* Less motion: nothing slides, grows or draws. Short fades stay. */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity !important;
+    transition-duration: 100ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 100ms !important;
+    animation-delay: 0s !important;
+  }
+
+  button:active:not(:disabled) {
+    transform: none !important;
   }
 }
