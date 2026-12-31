@@ -96,7 +96,16 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Move Source to another select column, save an entry: the value is in the new column in Notion.
 - [ ] Two trackers: each keeps its own layout, also when switching while editing.
 - [ ] Role and City lists open over the tiles below and aren't cut off.
-- [ ] System setting "Reduce motion" on: tiles jump to their places instead of sliding.
+- [ ] System setting "Reduce motion" on: tiles jump to their places instead of sliding, the pay bar and the Saved check are simply there, and only short fades remain.
+- [ ] Existing install: same sizes as before, and **Try the visual layout** once above **Edit layout**. Accept: Salary and Stage take a full row, Follow-up is Tall; **Undo** puts it back. It never returns after either answer.
+- [ ] New install or newly added database: starts with the visual layout, no offer.
+- [ ] **Reset layout** and **Hide**: Undo works by mouse and with ⌘Z / Ctrl+Z, and leaves after 5 seconds.
+- [ ] Drag a tile and let go, then grab it again before it settles: it follows from where it is, without a jump.
+- [ ] Press **Done** and type at once: nothing gets in the way while the panel leaves.
+- [ ] Salary at Full row and Tall on a posting with a pay range: the bar matches the Pay line in Notes, and changing the amount doesn't change the bar.
+- [ ] Stage at Full row: click steps, use the arrow keys, and check the stage saved in Notion. Rejected turns the track gray.
+- [ ] VoiceOver: Stage at Full row reads as a group of radio buttons; the pay bar reads as its amounts.
+- [ ] On a touch screen: steps, chips and corners are easy to hit.
 
 ## Daily counter
 

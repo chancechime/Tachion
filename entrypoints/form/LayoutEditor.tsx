@@ -36,6 +36,7 @@ import {
   type TileSize,
 } from '@/lib/tiles';
 import { GripIcon } from '@/components/Sortable';
+import { UndoToast } from '@/components/UndoToast';
 import { ghost, leave, play } from './motion';
 import { TilePreview } from './TilePreview';
 import { useTileDrag } from './useTileDrag';
@@ -58,15 +59,38 @@ interface Props {
   schema: NormalizedSchema | null;
   values: FormValues;
   onChange: (patch: LayoutPatch) => void;
+  /** The last Hide or Reset, while it can be undone. */
+  undo: LayoutUndo | null;
+  onUndoable: (undo: LayoutUndo | null) => void;
   /** Edit layout was just pressed: tiles settle and the panel rises. */
   entering: boolean;
+}
+
+const UNDO_KEYS = navigator.platform.startsWith('Mac') ? 'Command Z' : 'Control Z';
+
+/** A layout change that can be taken back for a few seconds. */
+export interface LayoutUndo {
+  text: string;
+  /** What to change to take it back, given the layout at that time. */
+  patch: (db: TrackerDb) => LayoutPatch;
+  /** The field that was hidden: later changes to other fields don't end the Undo. */
+  hid?: FieldKey;
 }
 
 /**
  * Edit mode: the form's fields as read-only tiles, and a panel to change the selected one.
  * No inputs, so arranging can't change a value. Company stays pinned above, outside of this.
  */
-export function LayoutEditor({ db, map, schema, values, onChange, entering }: Props) {
+export function LayoutEditor({
+  db,
+  map,
+  schema,
+  values,
+  onChange,
+  undo,
+  onUndoable,
+  entering,
+}: Props) {
   const hintId = useId();
   const columnId = useId();
   const visible = shownMap(map, db.hidden);
@@ -212,7 +236,12 @@ export function LayoutEditor({ db, map, schema, values, onChange, entering }: Pr
     }
     // The others close up once it has faded.
     change({ hidden: [...db.hidden.filter((k) => k !== key), key] }, { delay: 120 });
-    setAnnouncement(`${label(key)} hidden`);
+    onUndoable({
+      text: `${label(key)} hidden`,
+      patch: (now) => ({ hidden: now.hidden.filter((k) => k !== key) }),
+      hid: key,
+    });
+    setAnnouncement(`${label(key)} hidden. Undo with ${UNDO_KEYS}`);
   };
 
   const add = (key: FieldKey) => {
@@ -228,13 +257,42 @@ export function LayoutEditor({ db, map, schema, values, onChange, entering }: Pr
   };
 
   const reset = () => {
-    change(defaultLayout());
-    setAnnouncement('Default layout restored');
+    const { fieldOrder, sizes, hidden } = db;
+    const next = defaultLayout();
+    const same =
+      hidden.length === 0 &&
+      normalizeOrder(fieldOrder).join() === next.fieldOrder.join() &&
+      DEFAULT_ORDER.every((k) => sizeOf(k, sizes) === sizeOf(k, next.sizes));
+    // Nothing to do, and nothing that should end the Undo of an earlier Reset.
+    if (same) {
+      setAnnouncement('This is the default layout');
+      return;
+    }
+    change(next);
+    onUndoable({ text: 'Layout reset', patch: () => ({ fieldOrder, sizes, hidden }) });
+    setAnnouncement(`Default layout restored. Undo with ${UNDO_KEYS}`);
+  };
+
+  const takeBack = () => {
+    if (!undo) return;
+    const key = undo.hid ?? selected;
+    if (key) {
+      setPicked(key);
+      focusNext.current = key;
+    }
+    change(undo.patch(db));
+    onUndoable(null);
+    setAnnouncement('Undone');
   };
 
   /** Arrows move and 1–3 resize the focused tile, or the selected one from the panel. */
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
+    if (undo && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      takeBack();
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey || target.tagName === 'SELECT') return;
     const focused = target.closest<HTMLElement>('[data-field]')?.dataset.field as
       FieldKey | undefined;
@@ -371,7 +429,10 @@ export function LayoutEditor({ db, map, schema, values, onChange, entering }: Pr
           </div>
         )}
         <div className="layout-foot">
-          <span id={hintId} className="muted">
+          {undo && (
+            <UndoToast text={undo.text} onUndo={takeBack} onClose={() => onUndoable(null)} />
+          )}
+          <span id={hintId} className={undo ? 'sr-only' : 'muted'}>
             Drag tiles or their corners, or use arrows and 1–3
           </span>
           <button type="button" className="link-button" onClick={reset}>

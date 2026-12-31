@@ -97,9 +97,12 @@ export function freeColumns(
   return columnsFor(key, schema).filter((c) => !taken.has(c));
 }
 
+/** Sizes a new database starts with, and Reset goes back to: pay, stage and follow-up drawn. */
+export const VISUAL_SIZES: TileSizes = { salary: 'full', stage: 'full', followUp: 'tall' };
+
 /** Order, sizes and hidden fields of a new database. Column matches aren't part of it. */
 export function defaultLayout(): { fieldOrder: FieldKey[]; hidden: FieldKey[]; sizes: TileSizes } {
-  return { fieldOrder: [...DEFAULT_ORDER], hidden: [], sizes: {} };
+  return { fieldOrder: [...DEFAULT_ORDER], hidden: [], sizes: { ...VISUAL_SIZES } };
 }
 
 /** Fields drawn in the form, in the user's order (`shown` is the map without hidden fields). */

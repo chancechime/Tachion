@@ -47,6 +47,7 @@ import {
   payFacts,
   shownFields,
   sizeOf,
+  VISUAL_SIZES,
 } from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
 import { stageTrack } from '@/lib/visuals';
@@ -64,12 +65,14 @@ import {
   updateTracker,
   type Settings,
   type TrackerDb,
+  saveSettings,
 } from '@/lib/storage';
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
 import { FieldIcon, WarningIcon } from './FieldIcon';
-import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
+import { UndoToast } from '@/components/UndoToast';
+import { LayoutEditor, type LayoutPatch, type LayoutUndo } from './LayoutEditor';
 import { leaveEditor, play, revealFilled } from './motion';
 import { SavedMark } from './SavedMark';
 import { StageUpdate } from './StageUpdate';
@@ -203,6 +206,9 @@ export function App() {
     flushSync(() => setEditingLayout(false));
     playLeave();
   }, []);
+  const [layoutUndo, setLayoutUndo] = useState<LayoutUndo | null>(null);
+  /** "Try the visual layout" hasn't been answered yet. */
+  const [layoutOffer, setLayoutOffer] = useState(false);
   /** Edit mode on screen right now (Esc leaves it instead of closing the form). */
   const inEditorRef = useRef(false);
   /** Layout changes made in this form, per database: a settings read that raced one can't undo it. */
@@ -319,6 +325,7 @@ export function App() {
       }
       dbRef.current = active;
       setDbs(settings.databases);
+      setLayoutOffer(settings.layoutOffer === 'pending');
       setContactsDb(settings.contactsDb);
       setDb(active);
       const [cached, lastBase, tabId, cityList] = await Promise.all([
@@ -451,6 +458,7 @@ export function App() {
     const next = dbs.find((d) => d.dataSourceId === id);
     if (!next || next.dataSourceId === dbRef.current?.dataSourceId) return;
     dbRef.current = next;
+    setLayoutUndo(null);
     setDb(next);
     setDuplicate(null);
     setConfirmDup(false);
@@ -491,6 +499,17 @@ export function App() {
     }
   };
 
+  const tryVisualLayout = () => {
+    const sizes = dbRef.current?.sizes ?? {};
+    changeLayout({ sizes: { ...VISUAL_SIZES } });
+    setLayoutUndo({ text: 'Visual layout on', patch: () => ({ sizes }) });
+  };
+  const declineLayout = () => {
+    setLayoutOffer(false);
+    focusEditLayout();
+    saveSettings({ layoutOffer: 'done' }).catch((err: Error) => setError(err.message));
+  };
+
   /** Stores a layout change right away, so closing the popup mid-edit loses nothing. */
   const changeLayout = (patch: LayoutPatch) => {
     const current = dbRef.current;
@@ -500,6 +519,9 @@ export function App() {
     layoutEdits.current[id] = { ...layoutEdits.current[id], ...patch };
     dbRef.current = next;
     setDb(next);
+    if (patch.sizes) setLayoutOffer(false);
+    // Undoing Reset would also undo what came after it; a hidden field can still come back.
+    setLayoutUndo((u) => (u?.hid && next.hidden.includes(u.hid) ? u : null));
     // Switching away and back starts from this list.
     setDbs((all) => all.map((d) => (d.dataSourceId === id ? next : d)));
     updateTracker(id, patch)
@@ -1058,6 +1080,8 @@ export function App() {
             schema={schema}
             values={values}
             onChange={changeLayout}
+            undo={layoutUndo}
+            onUndoable={setLayoutUndo}
             entering={entering.current}
           />
         ) : (
@@ -1066,14 +1090,39 @@ export function App() {
             <div key={db?.dataSourceId} className="fields">
               {order.map(fieldFor)}
             </div>
-            <EditLayoutButton
-              disabled={phase === 'saving'}
-              returning={inEditorRef.current}
-              onClick={() => {
-                entering.current = true;
-                setEditingLayout(true);
-              }}
-            />
+            {layoutOffer && db && !Object.keys(db.sizes).length && (
+              <div className="layout-offer">
+                <span>See pay, stage and follow-up drawn on their tiles.</span>
+                <button type="button" className="ghost" onClick={tryVisualLayout}>
+                  Try the visual layout
+                </button>
+                <button type="button" className="link-button" onClick={declineLayout}>
+                  No thanks
+                </button>
+              </div>
+            )}
+            <div className="layout-row">
+              {layoutUndo && (
+                <UndoToast
+                  text={layoutUndo.text}
+                  takeFocus={!inEditorRef.current}
+                  onUndo={() => {
+                    if (db) changeLayout(layoutUndo.patch(db));
+                    setLayoutUndo(null);
+                    focusEditLayout();
+                  }}
+                  onClose={() => setLayoutUndo(null)}
+                />
+              )}
+              <EditLayoutButton
+                disabled={phase === 'saving'}
+                returning={inEditorRef.current}
+                onClick={() => {
+                  entering.current = true;
+                  setEditingLayout(true);
+                }}
+              />
+            </div>
           </>
         )}
 
@@ -1110,6 +1159,10 @@ export function App() {
     </Shell>
   );
 }
+
+/** For answers whose own button goes away, so the keyboard keeps its place. */
+const focusEditLayout = () =>
+  document.querySelector<HTMLElement>('.edit-layout')?.focus({ preventScroll: true });
 
 /** Quiet button after the last tile. Takes the focus back when edit mode ends. */
 function EditLayoutButton({

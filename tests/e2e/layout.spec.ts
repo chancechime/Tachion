@@ -372,6 +372,28 @@ test('dragging a tile onto another stores the new order', async () => {
   await form.close();
 });
 
+test('pulling a corner down near the top edge doesn’t scroll the other way', async () => {
+  await setDatabases([db({ fieldOrder: ['salary', 'stage'] })]);
+  const form = await openForm('/job?id=drag-edge');
+  await editLayout(form);
+  // The corner's middle ends up 20px below the top of the scrolling part.
+  const at = await tile(form, 'Salary, Half').evaluate((el) => {
+    const scroller = el.closest('form')!;
+    const corner = () => el.querySelector('.tile-corner')!.getBoundingClientRect();
+    scroller.scrollTop += corner().top + 12 - scroller.getBoundingClientRect().top - 20;
+    return { x: corner().left + 12, y: corner().top + 12, scrolled: scroller.scrollTop };
+  });
+  expect(at.scrolled).toBeGreaterThan(20);
+  await form.mouse.move(at.x, at.y);
+  await form.mouse.down();
+  await form.mouse.move(at.x, at.y + 6);
+  // Long enough for the page to have scrolled all the way up.
+  await form.waitForTimeout(150);
+  expect(await form.locator('form').evaluate((el) => el.scrollTop)).toBe(at.scrolled);
+  await form.mouse.up();
+  await form.close();
+});
+
 test('dragging a corner resizes: down to Tall, out to Full row, back to Half', async () => {
   await setDatabases([db({ fieldOrder: ['salary', 'stage'] })]);
   const form = await openForm('/job?id=drag-size');
@@ -444,10 +466,10 @@ test('Reset returns to the default layout and keeps the column matches', async (
   await editLayout(form);
   await form.getByRole('button', { name: 'Reset layout' }).click();
   await expect(tile(form, /,/)).toHaveCount(3);
-  await expect(tile(form, 'Salary, Half')).toBeVisible();
+  await expect(tile(form, 'Salary, Full row')).toBeVisible();
   await expect.poll(async () => (await storedDb()).hidden).toEqual([]);
   const stored = await storedDb();
-  expect(stored.sizes).toEqual({});
+  expect(stored.sizes).toEqual({ salary: 'full', stage: 'full', followUp: 'tall' });
   expect(stored.fieldOrder.slice(0, 3)).toEqual(['role', 'workType', 'city']);
   expect(stored.map).toEqual(map);
   await form.close();

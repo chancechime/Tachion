@@ -12,7 +12,8 @@ import {
 import { toNotionProperties, EMPTY_FORM, type FormValues } from '@/lib/map';
 import { normalizeSchema } from '@/lib/notion';
 import type { NormalizedSchema } from '@/lib/schema';
-import { migrateSettings, DEFAULT_SETTINGS } from '@/lib/storage';
+import { migrateSettings, DEFAULT_SETTINGS, newTrackerDb } from '@/lib/storage';
+import { VISUAL_SIZES } from '@/lib/tiles';
 import { TRACKER_PROPERTIES } from '@/lib/template';
 import { AUTHOR_MAP } from './helpers';
 
@@ -260,6 +261,27 @@ describe('migrateSettings', () => {
     ]);
     expect(s.followUpDays).toBe(5);
     expect(s).not.toHaveProperty('dataSourceId');
+  });
+
+  it('starts new databases on the visual sizes and leaves stored ones alone', () => {
+    expect(newTrackerDb('new').sizes).toEqual(VISUAL_SIZES);
+    const sizesOf = (extra: object) =>
+      migrateSettings({ databases: [{ dataSourceId: 'a', title: 'A', ...extra } as never] })
+        .databases[0]!.sizes;
+    expect(sizesOf({})).toEqual({});
+    expect(sizesOf({ sizes: { salary: 'tall' } })).toEqual({ salary: 'tall' });
+  });
+
+  it('offers the visual layout only to existing installs that never changed a size', () => {
+    const offer = (stored: object) => migrateSettings(stored as never).layoutOffer;
+    const a = { dataSourceId: 'a', title: 'A' };
+    expect(offer({ databases: [a] })).toBe('pending');
+    expect(offer({ dataSourceId: 'ds-old' })).toBe('pending');
+    expect(offer({ databases: [a, { ...a, sizes: { salary: 'tall' } }] })).toBe('done');
+    expect(offer({ databases: [a], layoutOffer: 'done' })).toBe('done');
+    // New installs: nothing stored, or only a token.
+    expect(offer({})).toBe('done');
+    expect(offer({ notionToken: 't' })).toBe('done');
   });
 
   it('starts empty with no database and points activeDb at an existing one', () => {

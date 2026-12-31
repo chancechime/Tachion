@@ -212,6 +212,7 @@ export function useTileDrag(options: Options) {
     const { order, shown, sizes } = options;
     const pointerId = e.pointerId;
     const point = { x: e.clientX, y: e.clientY };
+    const pressedY = e.clientY;
     /** The pointer in grid coordinates, which scrolling doesn't change. */
     const inGrid = () => {
       const r = grid.getBoundingClientRect();
@@ -323,7 +324,10 @@ export function useTileDrag(options: Options) {
       flushSync(() => setDraft({ fieldOrder: nowOrder }));
     };
 
-    /** Scrolls while the pointer is held near the top or bottom of the visible tiles. */
+    /**
+     * Scrolls while the pointer is held near the top or bottom of the visible tiles, but only
+     * the way it was dragged: a corner pulled down from the top edge must not scroll up.
+     */
     const scroll = () => {
       frame = requestAnimationFrame(scroll);
       const form = grid.closest('form');
@@ -332,7 +336,9 @@ export function useTileDrag(options: Options) {
       if (!scroller) return;
       const top = scroller === form ? form.getBoundingClientRect().top : 0;
       const bottom = latest.current.panel.current?.getBoundingClientRect().top ?? innerHeight;
-      const by = point.y < top + EDGE ? -8 : point.y > bottom - EDGE ? 8 : 0;
+      const up = point.y < pressedY && point.y < top + EDGE;
+      const down = point.y > pressedY && point.y > bottom - EDGE;
+      const by = up ? -8 : down ? 8 : 0;
       if (!by) return;
       const was = scroller.scrollTop;
       scroller.scrollTop += by;

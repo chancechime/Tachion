@@ -30,8 +30,8 @@ const formCard = `
   <div class="tiles">
     <div class="tile wide"><label>Position/Role</label><span class="chip">Associate Product Manager</span></div>
     <div class="tile wide"><label>Work type</label><div class="seg"><span class="on">Hybrid</span><span>Remote</span><span>On-site</span></div></div>
-    <div class="tile"><label>Base ${spark}</label>PRODUCT</div>
-    <div class="tile"><label>Salary</label>$95,000.00</div>
+    <div class="tile wide"><label>Salary</label><div class="pay"><b>$95k to $110k</b><div class="axis"><i></i></div></div></div>
+    <div class="tile wide"><label>Stage</label><div class="track"><span class="done">Not Applied</span><span class="done now">Applied</span><span>Interview</span><span>Offer</span></div></div>
     <div class="tile wide"><label>Notes ${spark}</label>Pay: $95k–$110k · Benefits: medical, 401(k)<br>Schedule: hybrid, 3 days in office</div>
   </div>
   <div class="save">Save to Notion</div>
@@ -49,6 +49,12 @@ label{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b6b66;margi
 .chip{display:inline-block;background:${BRAND.blueSoft};color:${BRAND.blueDeep};border-radius:5px;padding:1px 7px;font-weight:500}
 .seg{display:flex;gap:2px}.seg span{flex:1;text-align:center;border-radius:5px;padding:4px 0;color:#666}
 .seg .on{background:${BRAND.blueSoft};color:${BRAND.blueDeep};font-weight:600}
+.pay{display:flex;align-items:center;gap:12px}.axis{flex:1;height:8px;border-radius:4px;background:#dcdcdc;position:relative}
+.axis i{position:absolute;left:63.3%;width:10%;top:0;bottom:0;border-radius:4px;background:${BRAND.blue}}
+.track{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:11px;color:#6b6b66}
+.track span{position:relative}.track span::before{content:'';display:block;position:relative;z-index:1;width:13px;height:13px;margin:0 auto 3px;border-radius:50%;border:3px solid #a5a5a0;background:#f3f3f3;box-sizing:border-box}
+.track span+span::after{content:'';position:absolute;top:5px;right:50%;width:100%;height:3px;background:#dcdcdc}
+.track .done::before{border-color:${BRAND.blue};background:${BRAND.blue}}.track .done+.done::after{background:${BRAND.blue}}.track .now{color:#1f1f1d;font-weight:600}
 .save{margin-top:12px;background:${BRAND.blue};color:#fff;text-align:center;border-radius:8px;padding:10px;font-weight:600}`;
 
 const heroCss = (w: number, h: number) => `

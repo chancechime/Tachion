@@ -1987,6 +1987,67 @@ form:has(> .layout-editor) {
   white-space: nowrap;
 }
 
+/* Undo and the one-time layout offer */
+.undo-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.undo-toast .link-button,
+.layout-offer .link-button {
+  min-height: 24px;
+  padding: 0 4px;
+}
+
+.layout-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.layout-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.layout-offer > span {
+  flex-basis: 100%;
+}
+
+.layout-offer .ghost {
+  padding: 4px 12px;
+}
+
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse) {
+  .step,
+  .pick,
+  .undo-toast .link-button,
+  .layout-foot .link-button,
+  .layout-offer button,
+  .fields .segmented button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .size-options .step {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .tile-corner {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* Less motion: nothing slides, grows or draws. Short fades stay. */
 @media (prefers-reduced-motion: reduce) {
   *,
