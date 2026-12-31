@@ -25,13 +25,12 @@ import {
   fieldOptions,
   locationOptions,
   mapProblems,
-  normalizeOrder,
   resolveMap,
   shownMap,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
-import { fullRowFields } from '@/lib/tiles';
+import { choiceStyle, editFirstLine, fullRowFields, shownFields, sizeOf } from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
 import { findDraft, sameValues } from '@/lib/drafts';
 import {
@@ -50,6 +49,7 @@ import {
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
+import { TileExtras } from './TileExtras';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -564,57 +564,79 @@ export function App() {
     return !!col && schema?.properties[col]?.type === 'select';
   };
 
-  const order = normalizeOrder(db?.fieldOrder).filter((k) => map[k]);
-  // A half-width field without a partner (its buddy ticked off) takes the whole row.
-  const fullRow = fullRowFields(order);
+  const order = shownFields(db?.fieldOrder, map);
+  // A Half tile without a partner (its buddy ticked off) takes the whole row, with Half content.
+  const fullRow = fullRowFields(order, db?.sizes);
+
+  const setRoles = (v: string[]) => {
+    set('roles', v);
+    const cur = valuesRef.current;
+    const next =
+      cur &&
+      baseForRoles(
+        v,
+        cur.base,
+        autoBaseRef.current,
+        initialRef.current?.base ?? '',
+        optionsFor('base'),
+      );
+    if (next) {
+      autoBaseRef.current = next;
+      set('base', next);
+    }
+  };
+
+  /** A field with one value out of a list: a dropdown or buttons, by its tile's size. */
+  const choice = (
+    key: 'workType' | 'source' | 'stage' | 'base' | 'tier',
+    label: string,
+    options: string[],
+    allowNew = false,
+  ) => {
+    const size = sizeOf(key, db?.sizes);
+    const props = {
+      label,
+      options,
+      value: values[key],
+      onChange: (v: string) => set(key, v),
+      allowNew,
+    };
+    return choiceStyle(key, size, options.length) === 'dropdown' ? (
+      <Select {...props} />
+    ) : (
+      <Segmented {...props} wrap={size === 'tall'} />
+    );
+  };
 
   const fieldFor = (key: FieldKey): ReactNode => {
-    const wide = fullRow.has(key);
+    const size = sizeOf(key, db?.sizes);
+    const tile = { size, wide: fullRow.has(key) };
+    const extras = { fieldKey: key, size, values };
     switch (key) {
       case 'role':
         return (
-          <Field key={key} label="Position/Role" ai={aiFilled.has('roles')} wide={wide}>
+          <Field key={key} label="Position/Role" ai={aiFilled.has('roles')} {...tile}>
             <Combobox
               label="Position/Role"
               options={roleOptions}
               value={values.roles}
               multiple={false}
-              onChange={(v) => {
-                set('roles', v);
-                const cur = valuesRef.current;
-                const next =
-                  cur &&
-                  baseForRoles(
-                    v,
-                    cur.base,
-                    autoBaseRef.current,
-                    initialRef.current?.base ?? '',
-                    optionsFor('base'),
-                  );
-                if (next) {
-                  autoBaseRef.current = next;
-                  set('base', next);
-                }
-              }}
+              onChange={setRoles}
               placeholder="Type to search roles"
               isNew={isText('role') ? undefined : isNewRole}
             />
+            <TileExtras {...extras} options={roleOptions} onPick={(v) => setRoles([v])} />
           </Field>
         );
       case 'workType':
         return (
-          <Field key={key} label="Work type" ai={aiFilled.has('workType')} wide={wide}>
-            <Segmented
-              label="Work type"
-              options={loc.workTypes}
-              value={values.workType}
-              onChange={(v) => set('workType', v)}
-            />
+          <Field key={key} label="Work type" ai={aiFilled.has('workType')} {...tile}>
+            {choice('workType', 'Work type', loc.workTypes)}
           </Field>
         );
       case 'city':
         return (
-          <Field key={key} label="City" ai={aiFilled.has('cities')} wide={wide}>
+          <Field key={key} label="City" ai={aiFilled.has('cities')} {...tile}>
             <Combobox
               label="City"
               options={loc.cities}
@@ -623,36 +645,30 @@ export function App() {
               placeholder="Type to search cities"
               isNew={isText('city') ? undefined : isNewCity}
             />
+            {/* Suggestions resemble the last city, so picking one replaces it. */}
+            <TileExtras
+              {...extras}
+              options={loc.cities}
+              onPick={(v) => set('cities', [...values.cities.slice(0, -1), v])}
+            />
           </Field>
         );
       case 'source':
       case 'stage':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
-            <Select
-              label={FIELD_BY_KEY[key].label}
-              options={optionsFor(key)}
-              value={values[key]}
-              onChange={(v) => set(key, v)}
-              allowNew={isSelect(key)}
-            />
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
+            {choice(key, FIELD_BY_KEY[key].label, optionsFor(key), isSelect(key))}
           </Field>
         );
       case 'base':
         return (
-          <Field key={key} label={baseLabel} ai={aiFilled.has('base')} wide={wide}>
-            <Select
-              label={baseLabel}
-              options={optionsFor('base')}
-              value={values.base}
-              onChange={(v) => set('base', v)}
-              allowNew={isSelect('base')}
-            />
+          <Field key={key} label={baseLabel} ai={aiFilled.has('base')} {...tile}>
+            {choice('base', baseLabel, optionsFor('base'), isSelect('base'))}
           </Field>
         );
       case 'salary':
         return (
-          <Field key={key} label="Salary" ai={aiFilled.has('salary')} wide={wide}>
+          <Field key={key} label="Salary" ai={aiFilled.has('salary')} {...tile}>
             <input
               aria-label="Salary"
               inputMode="decimal"
@@ -661,35 +677,32 @@ export function App() {
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
+            <TileExtras {...extras} />
           </Field>
         );
       case 'tier':
         return (
-          <Field key={key} label="Tier" wide={wide}>
-            <Segmented
-              label="Tier"
-              options={optionsFor('tier')}
-              value={values.tier}
-              onChange={(v) => set('tier', v)}
-            />
+          <Field key={key} label="Tier" {...tile}>
+            {choice('tier', 'Tier', optionsFor('tier'))}
           </Field>
         );
       case 'dateApplied':
       case 'followUp':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               type="date"
               aria-label={FIELD_BY_KEY[key].label}
               value={values[key]}
               onChange={(e) => set(key, e.target.value)}
             />
+            <TileExtras {...extras} onPick={(v) => set(key, v)} />
           </Field>
         );
       case 'website':
       case 'contact':
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} wide={wide}>
+          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               aria-label={FIELD_BY_KEY[key].label}
               value={values[key]}
@@ -699,13 +712,21 @@ export function App() {
         );
       case 'notes':
         return (
-          <Field key={key} label="Notes" ai={aiFilled.has('notes')} wide={wide}>
-            <textarea
-              aria-label="Notes"
-              rows={3}
-              value={values.notes}
-              onChange={(e) => set('notes', e.target.value)}
-            />
+          <Field key={key} label="Notes" ai={aiFilled.has('notes')} {...tile}>
+            {size === 'tall' ? (
+              <textarea
+                aria-label="Notes"
+                rows={3}
+                value={values.notes}
+                onChange={(e) => set('notes', e.target.value)}
+              />
+            ) : (
+              <input
+                aria-label="Notes"
+                value={values.notes.split('\n')[0]}
+                onChange={(e) => set('notes', editFirstLine(values.notes, e.target.value))}
+              />
+            )}
           </Field>
         );
       default:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ORDER } from '@/lib/fields';
 import { closestOptions, type NormalizedSchema } from '@/lib/schema';
+import { EMPTY_FORM } from '@/lib/map';
 import {
   choiceStyle,
   editFirstLine,
@@ -11,6 +12,7 @@ import {
   notesLines,
   sizeOf,
   sizesFor,
+  tileExtras,
 } from '@/lib/tiles';
 
 const prop = (type: string, options: string[] = []) => ({ type, options });
@@ -165,6 +167,61 @@ describe('choiceStyle', () => {
     expect(choiceStyle('stage', 'tall', 9)).toBe('buttons');
     expect(choiceStyle('source', 'full', 3)).toBe('dropdown');
     expect(choiceStyle('base', 'tall', 5)).toBe('buttons');
+  });
+});
+
+describe('tileExtras', () => {
+  const values = {
+    ...EMPTY_FORM,
+    roles: ['Senior Data Analyst'],
+    cities: ['Austin', 'New Redmond'],
+    dateApplied: '2026-12-31',
+    followUp: '',
+    notes: 'Pay: $70k\nBenefits: medical\nSchedule: Full-time',
+  };
+  const extras = (
+    key: Parameters<typeof tileExtras>[0],
+    size: 'half' | 'full' | 'tall',
+    options: string[] = [],
+  ) => tileExtras(key, size, values, options, '2026-12-31');
+
+  it('Half shows only the control', () => {
+    for (const key of DEFAULT_ORDER)
+      expect(extras(key, 'half', ['A'])).toEqual({ lines: [], picks: [] });
+  });
+
+  it('Salary: pay on a full row, everything known at Tall', () => {
+    expect(extras('salary', 'full').lines).toEqual([{ name: 'Pay', text: '$70k' }]);
+    expect(extras('salary', 'tall').lines.map((l) => l.name)).toEqual([
+      'Pay',
+      'Benefits',
+      'Schedule',
+    ]);
+    const bare = { ...values, notes: 'Nice team' };
+    expect(tileExtras('salary', 'tall', bare, [], '2026-12-31').lines).toEqual([]);
+  });
+
+  it('dates: the weekday, then quick picks counted from today', () => {
+    expect(extras('dateApplied', 'full').lines).toEqual([{ name: '', text: 'Thursday' }]);
+    expect(extras('followUp', 'full').lines).toEqual([]);
+    expect(extras('dateApplied', 'tall').picks.map((p) => p.value)).toEqual([
+      '2026-12-31',
+      '2026-12-30',
+    ]);
+    expect(extras('followUp', 'tall').picks.map((p) => p.value)).toEqual([
+      '2027-01-03',
+      '2027-01-07',
+      '2027-01-14',
+    ]);
+  });
+
+  it('role and city: the closest saved ones, without what is already picked', () => {
+    expect(extras('role', 'tall', ['Data Analyst ', 'Chef']).picks).toEqual([
+      { label: 'Data Analyst', value: 'Data Analyst ' },
+    ]);
+    expect(
+      extras('city', 'tall', ['Redmond', 'New York', 'Austin']).picks.map((p) => p.value),
+    ).toEqual(['Redmond', 'New York']);
   });
 });
 

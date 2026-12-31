@@ -6,7 +6,9 @@ import {
   type FieldKey,
   type FieldMap,
 } from './fields';
-import type { NormalizedSchema } from './schema';
+import { addDays } from './dates';
+import type { FormValues } from './map';
+import { closestOptions, optionKey, type NormalizedSchema } from './schema';
 import { move } from './sortable';
 
 /** How much room a field takes in the form: half a row, the full row, or the full row and more. */
@@ -132,4 +134,50 @@ export function choiceStyle(key: FieldKey, size: TileSize, count: number): 'drop
   if (size === 'tall') return 'buttons';
   if (size === 'half' || key === 'source' || key === 'base') return 'dropdown';
   return count > ROW_OPTIONS ? 'dropdown' : 'buttons';
+}
+
+/** What a tile shows beyond its control: read-only lines, and values to pick with one click. */
+export interface TileExtra {
+  lines: { name: string; text: string }[];
+  picks: { label: string; value: string }[];
+}
+
+/** "Thursday" for 2026-12-31; empty for no (or half-typed) date. */
+function weekday(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+export function tileExtras(
+  key: FieldKey,
+  size: TileSize,
+  values: FormValues,
+  options: string[],
+  today: string,
+): TileExtra {
+  const out: TileExtra = { lines: [], picks: [] };
+  if (size === 'half') return out;
+  const tall = size === 'tall';
+  const closest = (current: string, taken: string[]) => {
+    const skip = new Set(taken.map(optionKey));
+    const free = options.filter((o) => !skip.has(optionKey(o)));
+    return closestOptions(free, current).map((value) => ({ label: value.trim(), value }));
+  };
+  const inDays = (label: string, days: number) => ({ label, value: addDays(today, days) });
+
+  if (key === 'salary') {
+    const { pay, benefits, schedule } = notesLines(values.notes);
+    if (pay) out.lines.push({ name: 'Pay', text: pay });
+    if (tall && benefits) out.lines.push({ name: 'Benefits', text: benefits });
+    if (tall && schedule) out.lines.push({ name: 'Schedule', text: schedule });
+  } else if (key === 'dateApplied' || key === 'followUp') {
+    if (!tall) {
+      const text = weekday(values[key]);
+      if (text) out.lines.push({ name: '', text });
+    } else if (key === 'dateApplied') out.picks = [inDays('Today', 0), inDays('Yesterday', -1)];
+    else out.picks = [3, 7, 14].map((n) => inDays(`In ${n} days`, n));
+  } else if (tall && key === 'role') out.picks = closest(values.roles[0] ?? '', values.roles);
+  else if (tall && key === 'city') out.picks = closest(values.cities.at(-1) ?? '', values.cities);
+  return out;
 }

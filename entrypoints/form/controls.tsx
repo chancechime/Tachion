@@ -1,5 +1,28 @@
 import { useState, type ReactNode } from 'react';
 import { matchOption } from '@/lib/schema';
+import type { TileSize } from '@/lib/tiles';
+
+/** Who fills fields automatically. One place to change when there's another provider. */
+export const AI_PROVIDER = 'Claude';
+
+/** Marks a field the AI filled and the user hasn't edited since. */
+function Sparkle() {
+  return (
+    <span
+      className="ai-badge"
+      role="img"
+      aria-label={`Filled by ${AI_PROVIDER}`}
+      title={`Filled by ${AI_PROVIDER}. Check it before saving.`}
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path
+          d="M6 0.5C6.5 3.9 8.1 5.5 11.5 6 8.1 6.5 6.5 8.1 6 11.5 5.5 8.1 3.9 6.5 0.5 6 3.9 5.5 5.5 3.9 6 0.5Z"
+          fill="currentColor"
+        />
+      </svg>
+    </span>
+  );
+}
 
 export function Field({
   label,
@@ -7,24 +30,22 @@ export function Field({
   ai,
   className,
   wide,
+  size,
 }: {
   label: string;
   children: ReactNode;
   ai?: boolean;
   className?: string;
+  /** Takes the whole row (a Half tile without a neighbor does too). */
   wide?: boolean;
+  size?: TileSize;
 }) {
+  const classes = ['field', className, size, wide && 'wide', ai && 'ai'];
   return (
-    <div
-      className={`field${className ? ` ${className}` : ''}${wide ? ' wide' : ''}${ai ? ' ai' : ''}`}
-    >
+    <div className={classes.filter(Boolean).join(' ')}>
       <span className="label">
-        {label}
-        {ai && (
-          <span className="ai-badge" title="Filled by Claude. Check it before saving.">
-            Claude
-          </span>
-        )}
+        <span className="label-text">{label}</span>
+        {ai && <Sparkle />}
       </span>
       {children}
     </div>
@@ -32,6 +53,45 @@ export function Field({
 }
 
 const ADD_NEW = '\u0000add';
+
+/** Text box for an option that isn't in Notion yet. Enter or leaving it keeps the value, Esc doesn't. */
+function NewOption({
+  label,
+  options,
+  onDone,
+}: {
+  label: string;
+  options: string[];
+  /** The typed value (an existing option when it matches one), or null when cancelled or empty. */
+  onDone: (value: string | null) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const finish = (keep: boolean) => {
+    const typed = keep ? draft.trim() : '';
+    onDone(typed ? (matchOption(options, typed) ?? typed) : null);
+  };
+  return (
+    <input
+      aria-label={`New ${label}`}
+      placeholder={`New ${label.toLowerCase()} option`}
+      autoFocus
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(true);
+        } else if (e.key === 'Escape') {
+          // Leave the text box, not the whole form.
+          e.preventDefault();
+          finish(false);
+        }
+      }}
+    />
+  );
+}
 
 /**
  * Dropdown over the column's options. With `allowNew` (a select column) it ends in "Add new…",
@@ -51,34 +111,16 @@ export function Select({
   allowNew?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState('');
   const isNew = !!value && !options.includes(value);
 
   if (adding) {
-    const finish = (keep: boolean) => {
-      const typed = draft.trim();
-      if (keep && typed) onChange(matchOption(options, typed) ?? typed);
-      setAdding(false);
-      setDraft('');
-    };
     return (
-      <input
-        aria-label={`New ${label}`}
-        placeholder={`New ${label.toLowerCase()} option`}
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => finish(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            e.stopPropagation();
-            finish(true);
-          } else if (e.key === 'Escape') {
-            // Leave the text box, not the whole form.
-            e.preventDefault();
-            finish(false);
-          }
+      <NewOption
+        label={label}
+        options={options}
+        onDone={(v) => {
+          if (v) onChange(v);
+          setAdding(false);
         }}
       />
     );
@@ -105,22 +147,45 @@ export function Select({
   );
 }
 
-/** Single-choice buttons; clicking the selected one clears it. */
+/**
+ * Single-choice buttons; clicking the selected one clears it. With `allowNew` (a select column)
+ * they end in "Add new…", as in Select.
+ */
 export function Segmented({
   label,
   options,
   value,
   onChange,
+  allowNew,
+  wrap,
 }: {
   label: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
+  allowNew?: boolean;
+  /** Buttons keep their own width and run over several lines (Tall tiles). */
+  wrap?: boolean;
 }) {
-  if (!options.length) return <span className="muted small">No options in Notion</span>;
+  const [adding, setAdding] = useState(false);
+  if (!options.length && !allowNew)
+    return <span className="muted small">No options in Notion</span>;
+  if (adding) {
+    return (
+      <NewOption
+        label={label}
+        options={options}
+        onDone={(v) => {
+          if (v) onChange(v);
+          setAdding(false);
+        }}
+      />
+    );
+  }
+  const isNew = !!allowNew && !!value && !options.includes(value);
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
+    <div className={`segmented${wrap ? ' wrap' : ''}`} role="radiogroup" aria-label={label}>
+      {[...options, ...(isNew ? [value] : [])].map((o) => (
         <button
           key={o}
           type="button"
@@ -130,8 +195,14 @@ export function Segmented({
           onClick={() => onChange(value === o ? '' : o)}
         >
           {o.trim()}
+          {isNew && o === value && ' (new)'}
         </button>
       ))}
+      {allowNew && (
+        <button type="button" className="add-new" onClick={() => setAdding(true)}>
+          Add new…
+        </button>
+      )}
     </div>
   );
 }
