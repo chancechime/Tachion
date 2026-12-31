@@ -98,8 +98,21 @@ test('Salary: the amount is the headline, and a click anywhere on the tile edits
     ] as const;
     for (const [i, [x, y]] of spots.entries()) {
       await amount.blur();
-      await salary.click({ position: { x: box.width * x, y: box.height * y } });
+      const position = { x: box.width * x, y: box.height * y };
+      // The posting's lowest and highest pay have boxes of their own. Where they sit depends on
+      // the computer's fonts, so a spot can fall on one.
+      const onRange = await form.evaluate(
+        ([px, py]) => !!document.elementFromPoint(px!, py!)?.closest('.pay-range input'),
+        [box.x + position.x, box.y + position.y],
+      );
+      if (onRange) continue;
+      await salary.click({ position });
       await expect(amount, `${size}, spot ${i}`).toBeFocused();
+    }
+    if (size !== 'half') {
+      const highest = form.getByLabel('Posting’s highest pay');
+      await highest.click();
+      await expect(highest).toBeFocused();
     }
     // Outside the amount itself, a click selects it, so typing replaces it.
     await amount.blur();

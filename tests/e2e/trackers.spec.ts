@@ -109,7 +109,7 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   await expect(page.getByLabel('Parent page')).toHaveValue('page-root');
   await page.getByLabel('Tracker name').fill('My applications');
   await page.getByRole('button', { name: 'Create tracker' }).click();
-  expect(mock.databases).toHaveLength(1);
+  await expect.poll(() => mock.databases).toHaveLength(1);
   expect(mock.databases[0]!.title).toBe('My applications');
   expect(Object.keys(mock.databases[0]!.properties)).toContain('Resume');
   // Connecting moves on to the field matches.
