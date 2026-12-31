@@ -7,7 +7,7 @@ import { DEFAULT_ORDER, type FieldKey, type FieldMap } from './fields';
 import type { NormalizedSchema } from './schema';
 import { bumpTally, normalizeTally, type Tally } from './counter';
 import { today } from './dates';
-import type { TileSizes } from './tiles';
+import { VISUAL_SIZES, type TileSizes } from './tiles';
 
 export type DisplayMode = 'popup' | 'split';
 /** Native = Chrome's built-in Split View; window = resize + popup window. Dia accepts the native call but doesn't show the split. */
@@ -49,6 +49,11 @@ export interface Settings {
   claudeModel: string;
   /** Ask Claude automatically when the form opens (otherwise only on "Fill with Claude"). */
   claudeAuto: boolean;
+  /**
+   * "Try the visual layout", offered once to people who used Tachion before tiles had visuals.
+   * Done after either answer or any change of size, and from the start for new installs.
+   */
+  layoutOffer: 'pending' | 'done';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -63,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   anthropicKey: '',
   claudeModel: DEFAULT_CLAUDE_MODEL,
   claudeAuto: true,
+  layoutOffer: 'done',
 };
 
 export function newTrackerDb(dataSourceId: string, title = ''): TrackerDb {
@@ -72,7 +78,7 @@ export function newTrackerDb(dataSourceId: string, title = ''): TrackerDb {
     map: {},
     fieldOrder: [...DEFAULT_ORDER],
     hidden: [],
-    sizes: {},
+    sizes: { ...VISUAL_SIZES },
     defaultStage: '',
     defaultTier: '',
     defaultBase: '',
@@ -95,13 +101,21 @@ export function migrateSettings(stored: Partial<Settings> & LegacySettings): Set
     s.databases = [
       {
         ...newTrackerDb(dataSourceId),
+        sizes: {},
         defaultStage: defaultStage ?? '',
         defaultTier: defaultTier ?? '',
         defaultBase: defaultBase ?? '',
       },
     ];
   }
-  s.databases = s.databases.map((d) => ({ ...newTrackerDb(d.dataSourceId), ...d }));
+  // Layouts from before sizes were stored keep the look they had.
+  s.databases = s.databases.map((d) => ({
+    ...newTrackerDb(d.dataSourceId),
+    ...d,
+    sizes: d.sizes ?? {},
+  }));
+  if (!stored.layoutOffer && s.databases.length)
+    s.layoutOffer = s.databases.some((d) => Object.keys(d.sizes).length) ? 'done' : 'pending';
   if (!s.databases.some((d) => d.dataSourceId === s.activeDb))
     s.activeDb = s.databases[0]?.dataSourceId ?? '';
   return s;
@@ -128,27 +142,27 @@ export async function getSettings(): Promise<Settings> {
   return migrateSettings((got[SETTINGS_KEY] as Partial<Settings> | undefined) ?? {});
 }
 
-// Serialize read-modify-write so two quick changes can't overwrite each other.
-let settingsQueue: Promise<unknown> = Promise.resolve();
-
 export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   return updateSettings((s) => ({ ...s, ...patch }));
 }
 
+/**
+ * Reads, changes and writes settings as one step. The lock is shared by every Tachion page and
+ * the background, so changes made at the same time can't overwrite each other.
+ */
 export function updateSettings(fn: (s: Settings) => Settings): Promise<Settings> {
-  const next = settingsQueue.then(async () => {
+  return navigator.locks.request('tachion-settings', async () => {
     const s = migrateSettings(fn(await getSettings()));
     await browser.storage.local.set({ [SETTINGS_KEY]: s });
     return s;
   });
-  settingsQueue = next.catch(() => {});
-  return next;
 }
 
 /** Changes one database's settings. */
 export function updateTracker(id: string, patch: Partial<TrackerDb>): Promise<Settings> {
   return updateSettings((s) => ({
     ...s,
+    layoutOffer: patch.sizes ? 'done' : s.layoutOffer,
     databases: s.databases.map((d) => (d.dataSourceId === id ? { ...d, ...patch } : d)),
   }));
 }

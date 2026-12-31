@@ -201,7 +201,7 @@ describe('applySuggestion', () => {
       roles: ['Associate Product Manager'],
       cities: ['El Segundo'],
       workType: 'Hybrid',
-      salary: '$95,000.00',
+      salary: '$95,000',
       base: 'PRODUCT',
       notes: 'Pay: $95k',
     });
@@ -226,7 +226,7 @@ describe('applySuggestion', () => {
       roles: ['Product Support Specialist'],
       cities: ['Los Angeles'],
       workType: 'Remote ',
-      salary: '$80,000.00',
+      salary: '$80,000',
       base: 'DATA',
       notes: 'mine',
     });

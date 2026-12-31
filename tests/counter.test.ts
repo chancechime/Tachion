@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bumpTally, cheer, countToday, normalizeTally, todayTitle, totalLine } from '@/lib/counter';
+import {
+  bumpTally,
+  cheer,
+  countToday,
+  normalizeTally,
+  todayTitle,
+  totalLine,
+  celebrates,
+} from '@/lib/counter';
 
 const EMPTY = { date: '', count: 0, total: 0 };
 
@@ -77,5 +85,11 @@ describe('todayTitle', () => {
     [3, 42, '3 applications logged today, 42 in all'],
   ])('%i today, %i in all', (today, total, text) => {
     expect(todayTitle(today, total)).toBe(text);
+  });
+});
+
+describe('celebrates', () => {
+  it('marks the first, fifth and tenth save of the day', () => {
+    expect([0, 1, 2, 5, 9, 10, 11].filter(celebrates)).toEqual([1, 5, 10]);
   });
 });

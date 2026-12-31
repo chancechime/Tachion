@@ -3,17 +3,19 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { browser } from 'wxt/browser';
 import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
-import { cheer, countToday, todayTitle, totalLine } from '@/lib/counter';
+import { cheer, countToday, todayTitle, totalLine, celebrates } from '@/lib/counter';
 import { today } from '@/lib/dates';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
@@ -22,23 +24,33 @@ import { buildInitialValues, reconcile } from '@/lib/prefill';
 import { normalizeLink } from '@/lib/url';
 import {
   FIELD_BY_KEY,
+  fieldColors,
   fieldOptions,
+  isColumnGone,
   locationOptions,
   mapProblems,
+  normalizeOrder,
   resolveMap,
   shownMap,
+  stageGroups,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
 import {
+  addText,
   choiceStyle,
   editFirstLine,
   fieldLabel,
   fullRowFields,
+  linesNote,
+  noteChips,
+  payFacts,
   shownFields,
   sizeOf,
+  VISUAL_SIZES,
 } from '@/lib/tiles';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
+import { stageTrack } from '@/lib/visuals';
 import { findDraft, sameValues } from '@/lib/drafts';
 import {
   activeTracker,
@@ -53,13 +65,20 @@ import {
   updateTracker,
   type Settings,
   type TrackerDb,
+  saveSettings,
 } from '@/lib/storage';
 import { Combobox } from './Combobox';
 import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
-import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
+import { FieldIcon, WarningIcon } from './FieldIcon';
+import { UndoToast } from '@/components/UndoToast';
+import { LayoutEditor, type LayoutPatch, type LayoutUndo } from './LayoutEditor';
+import { leaveEditor, play, revealFilled } from './motion';
+import { SavedMark } from './SavedMark';
 import { StageUpdate } from './StageUpdate';
-import { TileExtras } from './TileExtras';
+import { Facts, PayView, SoonView, TileExtras, whenText } from './TileExtras';
+import { optionMark } from './visuals/marks';
+import { StageTrackView } from './visuals/StageTrackView';
 
 const params = new URLSearchParams(location.search);
 type Mode = 'popup' | 'split' | 'panel';
@@ -180,6 +199,16 @@ export function App() {
   const fullMap: FieldMap = useMemo(() => resolveMap(db?.map, schema), [db, schema]);
   const map: FieldMap = useMemo(() => shownMap(fullMap, db?.hidden), [fullMap, db]);
   const [editingLayout, setEditingLayout] = useState(false);
+  /** Edit layout was just pressed, so entering plays; not when the editor remounts. */
+  const entering = useRef(false);
+  const stopEditing = useCallback(() => {
+    const playLeave = leaveEditor();
+    flushSync(() => setEditingLayout(false));
+    playLeave();
+  }, []);
+  const [layoutUndo, setLayoutUndo] = useState<LayoutUndo | null>(null);
+  /** "Try the visual layout" hasn't been answered yet. */
+  const [layoutOffer, setLayoutOffer] = useState(false);
   /** Edit mode on screen right now (Esc leaves it instead of closing the form). */
   const inEditorRef = useRef(false);
   /** Layout changes made in this form, per database: a settings read that raced one can't undo it. */
@@ -189,6 +218,29 @@ export function App() {
     ...layoutEdits.current[d.dataSourceId],
   });
   const mapRef = useRef<FieldMap>({});
+  /** Fields Claude filled a moment ago, until they've faded in. */
+  const justFilled = useRef<(keyof FormValues)[]>([]);
+  /** The posting's pay is on the bar (or was when the form opened): it draws only once. */
+  const payKnown = useRef<boolean | null>(null);
+  useLayoutEffect(() => {
+    if (!values || phase !== 'ready') return;
+    if (justFilled.current.length) {
+      const filled = new Set<string>(
+        justFilled.current.map((k) => (k === 'roles' ? 'role' : k === 'cities' ? 'city' : k)),
+      );
+      justFilled.current = [];
+      const inOrder = ['company', ...normalizeOrder(dbRef.current?.fieldOrder)];
+      revealFilled(inOrder.filter((k) => filled.has(k)));
+    }
+    const known = payFacts(values.notes).range !== null;
+    if (known && payKnown.current === false)
+      play(
+        document.querySelector('.fields .pay-fill'),
+        [{ transform: 'scaleX(0)' }, { transform: 'none' }],
+        'draw',
+      );
+    payKnown.current ||= known;
+  }, [values, phase]);
 
   useEffect(() => {
     valuesRef.current = values;
@@ -199,6 +251,9 @@ export function App() {
   useEffect(() => {
     mapRef.current = map;
   }, [map]);
+  useEffect(() => {
+    if (editingLayout) entering.current = false;
+  }, [editingLayout]);
   useEffect(() => {
     inEditorRef.current = editingLayout && phase === 'ready' && !contactJob;
   }, [editingLayout, phase, contactJob]);
@@ -233,6 +288,7 @@ export function App() {
       });
       setValues(reconcile(next, sc, m));
       setAiFilled((f) => new Set([...f, ...filled]));
+      justFilled.current = filled;
       setClaude({
         kind: 'done',
         text: filled.length
@@ -252,12 +308,12 @@ export function App() {
       if (inEditorRef.current) {
         // Without this Chrome closes the toolbar popup itself.
         e.preventDefault();
-        setEditingLayout(false);
+        stopEditing();
       } else void closeForm();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [stopEditing]);
 
   useEffect(() => {
     void (async () => {
@@ -269,6 +325,7 @@ export function App() {
       }
       dbRef.current = active;
       setDbs(settings.databases);
+      setLayoutOffer(settings.layoutOffer === 'pending');
       setContactsDb(settings.contactsDb);
       setDb(active);
       const [cached, lastBase, tabId, cityList] = await Promise.all([
@@ -401,6 +458,7 @@ export function App() {
     const next = dbs.find((d) => d.dataSourceId === id);
     if (!next || next.dataSourceId === dbRef.current?.dataSourceId) return;
     dbRef.current = next;
+    setLayoutUndo(null);
     setDb(next);
     setDuplicate(null);
     setConfirmDup(false);
@@ -441,6 +499,19 @@ export function App() {
     }
   };
 
+  /** The visual layout would change something: one of its fields is in the form. */
+  const canDraw = (Object.keys(VISUAL_SIZES) as FieldKey[]).some((key) => map[key]);
+  const tryVisualLayout = () => {
+    const sizes = dbRef.current?.sizes ?? {};
+    changeLayout({ sizes: { ...VISUAL_SIZES } });
+    setLayoutUndo({ text: 'Visual layout on', patch: () => ({ sizes }) });
+  };
+  const declineLayout = () => {
+    setLayoutOffer(false);
+    focusEditLayout();
+    saveSettings({ layoutOffer: 'done' }).catch((err: Error) => setError(err.message));
+  };
+
   /** Stores a layout change right away, so closing the popup mid-edit loses nothing. */
   const changeLayout = (patch: LayoutPatch) => {
     const current = dbRef.current;
@@ -450,6 +521,9 @@ export function App() {
     layoutEdits.current[id] = { ...layoutEdits.current[id], ...patch };
     dbRef.current = next;
     setDb(next);
+    if (patch.sizes) setLayoutOffer(false);
+    // Undoing Reset would also undo what came after it; a hidden field can still come back.
+    setLayoutUndo((u) => (u?.hid && next.hidden.includes(u.hid) ? u : null));
     // Switching away and back starts from this list.
     setDbs((all) => all.map((d) => (d.dataSourceId === id ? next : d)));
     updateTracker(id, patch)
@@ -587,6 +661,7 @@ export function App() {
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
+          <SavedMark full={celebrates(counts.today)} />
           <h2>{cheer(counts.today) || 'Saved'}</h2>
           {counts.today > 0 && <p className="muted small">Saved to Notion</p>}
           <p>
@@ -673,17 +748,45 @@ export function App() {
       value: values[key],
       onChange: (v: string) => set(key, v),
       allowNew,
+      mark: optionMark(key, options, fieldColors(schema, map, key)),
     };
-    return choiceStyle(key, size, options.length) === 'dropdown' ? (
-      <Select {...props} />
-    ) : (
-      <Segmented {...props} wrap={size === 'tall'} />
-    );
+    if (choiceStyle(key, size, options.length) === 'dropdown')
+      return <Select {...props} empty={addText(key, map)} />;
+    if (key === 'tier' && size === 'full')
+      // One set of bars for the current tier; at Tall each option has its own.
+      return (
+        <div className="tile-with-bars">
+          {props.mark(values.tier)}
+          <Segmented {...props} mark={undefined} />
+        </div>
+      );
+    return <Segmented {...props} wrap={size === 'tall'} />;
   };
 
   const fieldFor = (key: FieldKey): ReactNode => {
     const size = sizeOf(key, db?.sizes);
-    const tile = { size, wide: fullRow.has(key) };
+    const gone = isColumnGone(schema, map, key);
+    const tile = {
+      size,
+      fieldKey: key,
+      wide: fullRow.has(key),
+      icon: gone ? <WarningIcon /> : <FieldIcon fieldKey={key} />,
+    };
+    if (gone)
+      return (
+        <Field key={key} label={fieldLabel(key, map)} className="gone" {...tile}>
+          <span>
+            Column is gone.{' '}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => void browser.runtime.openOptionsPage()}
+            >
+              Fix in options
+            </button>
+          </span>
+        </Field>
+      );
     const extras = { fieldKey: key, size, values };
     switch (key) {
       case 'role':
@@ -695,8 +798,9 @@ export function App() {
               value={values.roles}
               multiple={false}
               onChange={setRoles}
-              placeholder="Type to search roles"
+              placeholder={addText('role', map)}
               isNew={isText('role') ? undefined : isNewRole}
+              tagNew={size !== 'half'}
             />
             <TileExtras {...extras} options={roleOptions} onPick={(v) => setRoles([v])} />
           </Field>
@@ -705,6 +809,11 @@ export function App() {
         return (
           <Field key={key} label="Work type" ai={aiFilled.has('workType')} {...tile}>
             {choice('workType', 'Work type', loc.workTypes)}
+            {size === 'tall' && map.city && values.cities.length > 0 && (
+              <span className="tile-extra-line">
+                {values.cities.map((c) => c.trim()).join(', ')}
+              </span>
+            )}
           </Field>
         );
       case 'city':
@@ -715,8 +824,9 @@ export function App() {
               options={loc.cities}
               value={values.cities}
               onChange={(v) => set('cities', v)}
-              placeholder="Type to search cities"
+              placeholder={values.cities.length ? 'Add another' : addText('city', map)}
               isNew={isText('city') ? undefined : isNewCity}
+              tagNew={size !== 'half'}
             />
             {/* Suggestions resemble the last city, so picking one replaces it. */}
             <TileExtras
@@ -726,8 +836,25 @@ export function App() {
             />
           </Field>
         );
+      case 'stage': {
+        const track = stageTrack(values.stage, optionsFor('stage'), stageGroups(schema, map));
+        const steps = size !== 'half' && track.kind !== 'none';
+        return (
+          <Field key={key} label="Stage" {...tile}>
+            {steps && (
+              <StageTrackView
+                track={track}
+                current={values.stage}
+                onPick={(v) => set('stage', v)}
+                pointerOnly={size === 'tall'}
+              />
+            )}
+            {(!steps || size === 'tall' || track.kind === 'groups') &&
+              choice('stage', 'Stage', optionsFor('stage'), isSelect('stage'))}
+          </Field>
+        );
+      }
       case 'source':
-      case 'stage':
         return (
           <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             {choice(key, FIELD_BY_KEY[key].label, optionsFor(key), isSelect(key))}
@@ -739,20 +866,26 @@ export function App() {
             {choice('base', baseLabel, optionsFor('base'), isSelect('base'))}
           </Field>
         );
-      case 'salary':
+      case 'salary': {
+        const range = size === 'half' ? null : payFacts(values.notes).range;
+        const large = size === 'tall' && !range;
         return (
           <Field key={key} label="Salary" ai={aiFilled.has('salary')} {...tile}>
+            {size === 'tall' && <PayView notes={values.notes} size={size} />}
+            {size === 'tall' && range && <span className="saved-label">Saved amount</span>}
             <input
               aria-label="Salary"
+              className={large ? 'big' : undefined}
               inputMode="decimal"
-              placeholder="$"
+              placeholder={addText('salary', map)}
               value={values.salary}
               onChange={(e) => set('salary', e.target.value)}
               onBlur={(e) => set('salary', formatSalary(e.target.value))}
             />
-            <TileExtras {...extras} />
+            {size === 'full' && <PayView notes={values.notes} size={size} />}
           </Field>
         );
+      }
       case 'tier':
         return (
           <Field key={key} label="Tier" {...tile}>
@@ -760,9 +893,16 @@ export function App() {
           </Field>
         );
       case 'dateApplied':
-      case 'followUp':
+      case 'followUp': {
+        const large = key === 'followUp' && size === 'tall';
         return (
-          <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
+          <Field
+            key={key}
+            label={FIELD_BY_KEY[key].label}
+            note={large ? undefined : whenText(values[key])}
+            {...tile}
+          >
+            {large && <SoonView date={values.followUp} />}
             <input
               type="date"
               aria-label={FIELD_BY_KEY[key].label}
@@ -772,12 +912,14 @@ export function App() {
             <TileExtras {...extras} onPick={(v) => set(key, v)} />
           </Field>
         );
+      }
       case 'website':
       case 'contact':
         return (
           <Field key={key} label={FIELD_BY_KEY[key].label} {...tile}>
             <input
               aria-label={FIELD_BY_KEY[key].label}
+              placeholder={addText(key, map)}
               value={values[key]}
               onChange={(e) => set(key, e.target.value)}
             />
@@ -785,17 +927,26 @@ export function App() {
         );
       case 'notes':
         return (
-          <Field key={key} label="Notes" ai={aiFilled.has('notes')} {...tile}>
+          <Field
+            key={key}
+            label="Notes"
+            ai={aiFilled.has('notes')}
+            note={size === 'full' ? linesNote(values.notes) : undefined}
+            {...tile}
+          >
+            {size === 'tall' && <Facts items={noteChips(values.notes).chips} />}
             {size === 'tall' ? (
               <textarea
                 aria-label="Notes"
                 rows={3}
+                placeholder={addText('notes', map)}
                 value={values.notes}
                 onChange={(e) => set('notes', e.target.value)}
               />
             ) : (
               <input
                 aria-label="Notes"
+                placeholder={addText('notes', map)}
                 value={values.notes.split('\n')[0]}
                 onChange={(e) => set('notes', editFirstLine(values.notes, e.target.value))}
               />
@@ -808,7 +959,7 @@ export function App() {
   };
 
   return (
-    <Shell switcher={switcher} onDone={editingLayout ? () => setEditingLayout(false) : undefined}>
+    <Shell switcher={switcher} onDone={editingLayout ? stopEditing : undefined}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -911,7 +1062,7 @@ export function App() {
           </div>
         )}
 
-        <Field label="Company" ai={aiFilled.has('company')} className="title">
+        <Field label="Company" ai={aiFilled.has('company')} className="title" fieldKey="company">
           <input
             ref={companyRef}
             aria-label="Company"
@@ -931,15 +1082,49 @@ export function App() {
             schema={schema}
             values={values}
             onChange={changeLayout}
+            undo={layoutUndo}
+            onUndoable={setLayoutUndo}
+            entering={entering.current}
           />
         ) : (
           <>
-            <div className="fields">{order.map(fieldFor)}</div>
-            <EditLayoutButton
-              disabled={phase === 'saving'}
-              returning={inEditorRef.current}
-              onClick={() => setEditingLayout(true)}
-            />
+            {/* Another tracker starts fresh, so its values don't slide over from this one's. */}
+            <div key={db?.dataSourceId} className="fields">
+              {order.map(fieldFor)}
+            </div>
+            {layoutOffer && db && !Object.keys(db.sizes).length && canDraw && (
+              <div className="layout-offer">
+                <span>See pay, stage and follow-up drawn on their tiles.</span>
+                <button type="button" className="ghost" onClick={tryVisualLayout}>
+                  Try the visual layout
+                </button>
+                <button type="button" className="link-button" onClick={declineLayout}>
+                  No thanks
+                </button>
+              </div>
+            )}
+            <div className="layout-row">
+              {layoutUndo && (
+                <UndoToast
+                  text={layoutUndo.text}
+                  takeFocus={!inEditorRef.current}
+                  onUndo={() => {
+                    if (db) changeLayout(layoutUndo.patch(db));
+                    setLayoutUndo(null);
+                    focusEditLayout();
+                  }}
+                  onClose={() => setLayoutUndo(null)}
+                />
+              )}
+              <EditLayoutButton
+                disabled={phase === 'saving'}
+                returning={inEditorRef.current}
+                onClick={() => {
+                  entering.current = true;
+                  setEditingLayout(true);
+                }}
+              />
+            </div>
           </>
         )}
 
@@ -976,6 +1161,10 @@ export function App() {
     </Shell>
   );
 }
+
+/** For answers whose own button goes away, so the keyboard keeps its place. */
+const focusEditLayout = () =>
+  document.querySelector<HTMLElement>('.edit-layout')?.focus({ preventScroll: true });
 
 /** Quiet button after the last tile. Takes the focus back when edit mode ends. */
 function EditLayoutButton({

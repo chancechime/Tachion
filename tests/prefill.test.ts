@@ -62,7 +62,7 @@ describe('buildInitialValues', () => {
       stage: 'Applied ',
       tier: '2 Reachable',
       base: 'PRODUCT',
-      salary: '$90,000.00',
+      salary: '$90,000',
     });
   });
 

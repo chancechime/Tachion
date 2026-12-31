@@ -286,10 +286,25 @@ export function normalizeSchema(ds: {
   const properties: Record<string, NormalizedProperty> = {};
   for (const [name, prop] of Object.entries(ds.properties)) {
     const typed = prop[prop.type] as
-      { options?: { name: string }[]; data_source_id?: string } | undefined;
+      | {
+          options?: { id?: string; name: string; color?: string }[];
+          groups?: { name: string; option_ids?: string[] }[];
+          data_source_id?: string;
+        }
+      | undefined;
+    const options = typed?.options ?? [];
+    const colors = Object.fromEntries(
+      options.flatMap((o) => (o.color ? [[o.name, o.color] as const] : [])),
+    );
+    const groups = (typed?.groups ?? []).map((g) => ({
+      name: g.name,
+      options: options.filter((o) => o.id && g.option_ids?.includes(o.id)).map((o) => o.name),
+    }));
     properties[name] = {
       type: prop.type,
-      options: (typed?.options ?? []).map((o) => o.name),
+      options: options.map((o) => o.name),
+      ...(Object.keys(colors).length > 0 && { colors }),
+      ...(groups.length > 0 && { groups }),
       ...(prop.type === 'relation' && { relatedTo: typed?.data_source_id }),
     };
   }

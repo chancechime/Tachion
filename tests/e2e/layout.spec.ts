@@ -8,12 +8,11 @@ import {
 } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { E2E_BASE, E2E_PORT } from './constants';
+import { join } from 'node:path';
+import { E2E_BASE, E2E_PORT, EXT_PATH } from './constants';
 import { startMockNotion, type MockNotion } from './mock-notion';
 
 /** Tile layout: field sizes in the form, and editing the layout on the form itself. */
-const EXT_PATH = resolve(import.meta.dirname, '../../.output/e2e/chrome-mv3');
 
 let context: BrowserContext;
 let worker: Worker;
@@ -125,12 +124,17 @@ test('sizes from settings shape the form', async () => {
   await expect(field(form, 'Salary')).toHaveClass(/\bwide\b/);
   await expect(field(form, 'Salary')).toHaveClass(/\btall\b/);
   const stage = form.getByRole('radiogroup', { name: 'Stage' });
-  await expect(stage.getByRole('radio')).toHaveText(['Not Applied', 'Applied', 'Offer']);
+  await expect(stage.getByRole('radio')).toHaveText([
+    'Not Applied',
+    'Applied',
+    'Offer',
+    'Rejected',
+  ]);
   await expect(form.getByRole('combobox', { name: 'Stage' })).toHaveCount(0);
 
   // Salary shows the Pay line from Notes, read only.
   await form.getByLabel('Notes').fill('Pay: $70k–$90k\nBenefits: medical\nGood team');
-  await expect(field(form, 'Salary')).toContainText('$70k–$90k');
+  await expect(field(form, 'Salary')).toContainText('$70k to $90k');
   await expect(field(form, 'Salary')).toContainText('medical');
 
   // Role offers the closest saved roles; picking one replaces the role and moves Base along.
@@ -317,9 +321,10 @@ test('keyboard: 1–3 resize, arrows move, changes are announced', async () => {
   await form.keyboard.press('ArrowDown');
   await expect(live).toHaveText('Salary moved to position 7 of 12');
   await expect(tile(form, 'Salary, Tall')).toBeFocused();
-  const stored = await storedDb();
-  expect(stored.sizes).toEqual({ salary: 'tall' });
-  expect(stored.fieldOrder.slice(5, 9)).toEqual(['base', 'tier', 'salary', 'dateApplied']);
+  await expect
+    .poll(async () => (await storedDb()).fieldOrder.slice(5, 9))
+    .toEqual(['base', 'tier', 'salary', 'dateApplied']);
+  expect((await storedDb()).sizes).toEqual({ salary: 'tall' });
 
   // Website has no Tall.
   await tile(form, 'Website, Half').focus();
@@ -365,6 +370,28 @@ test('dragging a tile onto another stores the new order', async () => {
   await expect(tile(form, /,/).first()).toHaveAccessibleName('City, Full row');
   await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
   expect((await storedDb()).fieldOrder.slice(0, 3)).toEqual(['city', 'role', 'workType']);
+  await form.close();
+});
+
+test('pulling a corner down near the top edge doesn’t scroll the other way', async () => {
+  await setDatabases([db({ fieldOrder: ['salary', 'stage'] })]);
+  const form = await openForm('/job?id=drag-edge');
+  await editLayout(form);
+  // The corner's middle ends up 20px below the top of the scrolling part.
+  const at = await tile(form, 'Salary, Half').evaluate((el) => {
+    const scroller = el.closest('form')!;
+    const corner = () => el.querySelector('.tile-corner')!.getBoundingClientRect();
+    scroller.scrollTop += corner().top + 12 - scroller.getBoundingClientRect().top - 20;
+    return { x: corner().left + 12, y: corner().top + 12, scrolled: scroller.scrollTop };
+  });
+  expect(at.scrolled).toBeGreaterThan(20);
+  await form.mouse.move(at.x, at.y);
+  await form.mouse.down();
+  await form.mouse.move(at.x, at.y + 6);
+  // Long enough for the page to have scrolled all the way up.
+  await form.waitForTimeout(150);
+  expect(await form.locator('form').evaluate((el) => el.scrollTop)).toBe(at.scrolled);
+  await form.mouse.up();
   await form.close();
 });
 
@@ -425,7 +452,7 @@ test('tiles slide to their places, but not under reduced motion', async () => {
     }, key);
   expect(await animations('ArrowDown')).toBeGreaterThan(0);
   await form.emulateMedia({ reducedMotion: 'reduce' });
-  await form.waitForTimeout(250);
+  await form.waitForFunction(() => document.getAnimations().length === 0);
   expect(await animations('ArrowDown')).toBe(0);
   await expect(tile(form, /,/).nth(2)).toHaveAccessibleName('Position/Role, Full row');
   await form.close();
@@ -440,10 +467,10 @@ test('Reset returns to the default layout and keeps the column matches', async (
   await editLayout(form);
   await form.getByRole('button', { name: 'Reset layout' }).click();
   await expect(tile(form, /,/)).toHaveCount(3);
-  await expect(tile(form, 'Salary, Half')).toBeVisible();
+  await expect(tile(form, 'Salary, Full row')).toBeVisible();
   await expect.poll(async () => (await storedDb()).hidden).toEqual([]);
   const stored = await storedDb();
-  expect(stored.sizes).toEqual({});
+  expect(stored.sizes).toEqual({ salary: 'full', stage: 'full', followUp: 'tall' });
   expect(stored.fieldOrder.slice(0, 3)).toEqual(['role', 'workType', 'city']);
   expect(stored.map).toEqual(map);
   await form.close();

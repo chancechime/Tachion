@@ -1,15 +1,14 @@
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { E2E_BASE, E2E_PORT } from './constants';
+import { join } from 'node:path';
+import { E2E_BASE, E2E_PORT, EXT_PATH } from './constants';
 import { startMockNotion, type MockNotion } from './mock-notion';
 
 /**
  * Any Notion tracker: setup (token, create a tracker, match fields), saving into a database
  * with other column names, switching databases in the form, and drag-handle reordering.
  */
-const EXT_PATH = resolve(import.meta.dirname, '../../.output/e2e/chrome-mv3');
 
 let context: BrowserContext;
 let worker: Worker;

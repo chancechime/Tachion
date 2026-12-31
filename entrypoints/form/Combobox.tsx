@@ -12,6 +12,8 @@ interface Props {
   placeholder?: string;
   /** Marks values that are not existing Notion options. */
   isNew?: (v: string) => boolean;
+  /** Also write "new" beside those values. */
+  tagNew?: boolean;
 }
 
 type Row = { kind: 'option'; value: string } | { kind: 'create'; value: string };
@@ -40,6 +42,7 @@ export function Combobox({
   multiple = true,
   placeholder,
   isNew,
+  tagNew,
 }: Props) {
   const id = useId();
   const listId = `${id}-list`;
@@ -106,6 +109,7 @@ export function Combobox({
             title={isNew?.(v) ? 'New option' : undefined}
           >
             {v.trim()}
+            {tagNew && isNew?.(v) && <span className="new-mark">new</span>}
             <button
               type="button"
               className="chip-x"

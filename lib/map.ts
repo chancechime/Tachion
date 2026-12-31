@@ -61,7 +61,7 @@ export function parseSalary(input: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Formats salary text as dollars with cents ("95000" -> "$95,000.00"). Leaves unparseable text as typed. */
+/** Formats salary text as dollars, with cents only when there are some ("95000" -> "$95,000"). Leaves unparseable text as typed. */
 export function formatSalary(input: string): string {
   if (!input.trim()) return '';
   const n = parseSalary(input);
@@ -69,7 +69,7 @@ export function formatSalary(input: string): string {
   return n.toLocaleString('en-US', {
     style: 'currency',
     currency: 'USD',
-    minimumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
     maximumFractionDigits: 2,
   });
 }

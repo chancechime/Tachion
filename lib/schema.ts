@@ -7,6 +7,10 @@ export interface NormalizedProperty {
   options: string[];
   /** Relation columns: data source ID of the database they point at. */
   relatedTo?: string;
+  /** Option name -> Notion color name. Missing in schemas cached before tiles had colors. */
+  colors?: Record<string, string>;
+  /** Status columns: Notion's groups (To-do, In progress, Complete) with their options. */
+  groups?: { name: string; options: string[] }[];
 }
 
 export interface NormalizedSchema {

@@ -31,6 +31,9 @@ export function Field({
   className,
   wide,
   size,
+  icon,
+  note,
+  fieldKey,
 }: {
   label: string;
   children: ReactNode;
@@ -39,13 +42,20 @@ export function Field({
   /** Takes the whole row (a Half tile without a neighbor does too). */
   wide?: boolean;
   size?: TileSize;
+  icon?: ReactNode;
+  /** Small text at the right end of the label line ("In 7 days"). */
+  note?: string;
+  /** The field's key, so motion can match it with its tile. */
+  fieldKey?: string;
 }) {
   const classes = ['field', className, size, wide && 'wide', ai && 'ai'];
   return (
-    <div className={classes.filter(Boolean).join(' ')}>
+    <div className={classes.filter(Boolean).join(' ')} data-field={fieldKey}>
       <span className="label">
+        {icon}
         <span className="label-text">{label}</span>
         {ai && <Sparkle />}
+        {note && <span className="label-note">{note}</span>}
       </span>
       {children}
     </div>
@@ -103,12 +113,18 @@ export function Select({
   value,
   onChange,
   allowNew,
+  mark,
+  empty = '—',
 }: {
   label: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
   allowNew?: boolean;
+  /** Small picture beside the current value (see visuals/marks.tsx). */
+  mark?: (option: string) => ReactNode;
+  /** Shown while nothing is chosen. */
+  empty?: string;
 }) {
   const [adding, setAdding] = useState(false);
   const isNew = !!value && !options.includes(value);
@@ -127,23 +143,27 @@ export function Select({
   }
 
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => {
-        if (e.target.value === ADD_NEW) setAdding(true);
-        else onChange(e.target.value);
-      }}
-    >
-      <option value="">—</option>
-      {isNew && <option value={value}>{value.trim()} (new)</option>}
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o.trim()}
-        </option>
-      ))}
-      {allowNew && <option value={ADD_NEW}>Add new…</option>}
-    </select>
+    <div className="select-row">
+      {mark?.(value)}
+      <select
+        aria-label={label}
+        className={value ? undefined : 'empty'}
+        value={value}
+        onChange={(e) => {
+          if (e.target.value === ADD_NEW) setAdding(true);
+          else onChange(e.target.value);
+        }}
+      >
+        <option value="">{value ? '—' : empty}</option>
+        {isNew && <option value={value}>{value.trim()} (new)</option>}
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o.trim()}
+          </option>
+        ))}
+        {allowNew && <option value={ADD_NEW}>Add new…</option>}
+      </select>
+    </div>
   );
 }
 
@@ -158,6 +178,7 @@ export function Segmented({
   onChange,
   allowNew,
   wrap,
+  mark,
 }: {
   label: string;
   options: string[];
@@ -166,6 +187,8 @@ export function Segmented({
   allowNew?: boolean;
   /** Buttons keep their own width and run over several lines (Tall tiles). */
   wrap?: boolean;
+  /** Small picture before each option's name. */
+  mark?: (option: string) => ReactNode;
 }) {
   const [adding, setAdding] = useState(false);
   if (!options.length && !allowNew)
@@ -194,6 +217,7 @@ export function Segmented({
           className={value === o ? 'on' : ''}
           onClick={() => onChange(value === o ? '' : o)}
         >
+          {mark?.(o)}
           {o.trim()}
           {isNew && o === value && ' (new)'}
         </button>

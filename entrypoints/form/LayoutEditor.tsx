@@ -9,10 +9,13 @@ import {
 } from 'react';
 import {
   DEFAULT_ORDER,
+  fieldColors,
   fieldOptions,
+  isColumnGone,
   locationOptions,
   normalizeOrder,
   shownMap,
+  stageGroups,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
@@ -20,6 +23,7 @@ import type { FormValues } from '@/lib/map';
 import type { NormalizedSchema } from '@/lib/schema';
 import type { TrackerDb } from '@/lib/storage';
 import {
+  addText,
   defaultLayout,
   fieldLabel,
   freeColumns,
@@ -32,6 +36,8 @@ import {
   type TileSize,
 } from '@/lib/tiles';
 import { GripIcon } from '@/components/Sortable';
+import { UndoToast } from '@/components/UndoToast';
+import { ghost, leave, play } from './motion';
 import { TilePreview } from './TilePreview';
 import { useTileDrag } from './useTileDrag';
 
@@ -53,13 +59,38 @@ interface Props {
   schema: NormalizedSchema | null;
   values: FormValues;
   onChange: (patch: LayoutPatch) => void;
+  /** The last Hide or Reset, while it can be undone. */
+  undo: LayoutUndo | null;
+  onUndoable: (undo: LayoutUndo | null) => void;
+  /** Edit layout was just pressed: tiles settle and the panel rises. */
+  entering: boolean;
+}
+
+const UNDO_KEYS = navigator.platform.startsWith('Mac') ? 'Command Z' : 'Control Z';
+
+/** A layout change that can be taken back for a few seconds. */
+export interface LayoutUndo {
+  text: string;
+  /** What to change to take it back, given the layout at that time. */
+  patch: (db: TrackerDb) => LayoutPatch;
+  /** The field that was hidden: later changes to other fields don't end the Undo. */
+  hid?: FieldKey;
 }
 
 /**
  * Edit mode: the form's fields as read-only tiles, and a panel to change the selected one.
  * No inputs, so arranging can't change a value. Company stays pinned above, outside of this.
  */
-export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
+export function LayoutEditor({
+  db,
+  map,
+  schema,
+  values,
+  onChange,
+  undo,
+  onUndoable,
+  entering,
+}: Props) {
   const hintId = useId();
   const columnId = useId();
   const visible = shownMap(map, db.hidden);
@@ -71,7 +102,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
 
-  const { draft, dragging, startDrag } = useTileDrag({
+  const { draft, dragging, startDrag, flowNext } = useTileDrag({
     tiles,
     grid,
     panel,
@@ -111,6 +142,39 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
     if (document.activeElement === document.body && shown[0]) tiles.current.get(shown[0])?.focus();
   }, []);
 
+  useLayoutEffect(() => {
+    if (!entering) return;
+    play(
+      panel.current,
+      [
+        { opacity: 0, transform: 'translateY(40px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      'panel-in',
+    );
+    shown.forEach((key, i) => {
+      const el = tiles.current.get(key);
+      const frames = [{ transform: 'scale(0.97)' }, { transform: 'none' }];
+      play(el, frames, 'base', { delay: Math.min(i * 20, 120) });
+      for (const handle of el?.querySelectorAll('.tile-grip, .tile-corner') ?? [])
+        play(handle, [{ opacity: 0 }, { opacity: 1 }], 'fast');
+    });
+  }, []);
+  // Another tile selected: its size previews fade in over the last one's place.
+  const lastSelected = useRef(selected);
+  useLayoutEffect(() => {
+    if (lastSelected.current === selected) return;
+    lastSelected.current = selected;
+    for (const el of panel.current?.querySelectorAll('.size-options .tile-preview') ?? [])
+      play(el, [{ opacity: 0 }, { opacity: 1 }], 'fast');
+  }, [selected]);
+
+  /** A change made here, which plays; layouts that arrive from elsewhere just appear. */
+  const change = (patch: LayoutPatch, flow: Parameters<typeof flowNext>[0] = {}) => {
+    flowNext(flow);
+    onChange(patch);
+  };
+
   const location = useMemo(() => locationOptions(schema, map), [schema, map]);
   const optionsFor = (key: FieldKey) =>
     key === 'workType'
@@ -119,6 +183,12 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
         ? location.cities
         : fieldOptions(schema, map, key);
   const label = (key: FieldKey) => fieldLabel(key, map);
+  const look = (key: FieldKey) => ({
+    colors: fieldColors(schema, map, key),
+    groups: stageGroups(schema, map),
+    empty: addText(key, map),
+    gone: isColumnGone(schema, map, key),
+  });
 
   const resize = (key: FieldKey, size: TileSize) => {
     setPicked(key);
@@ -126,15 +196,15 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
       setAnnouncement(`${label(key)} has no ${SIZE_NAMES[size]} size`);
       return;
     }
-    if (size !== sizeOf(key, db.sizes)) onChange({ sizes: { ...db.sizes, [key]: size } });
+    if (size !== sizeOf(key, db.sizes)) change({ sizes: { ...db.sizes, [key]: size } });
     setAnnouncement(`${label(key)}, ${SIZE_NAMES[size]}`);
   };
 
-  const moveTo = (key: FieldKey, to: number) => {
+  const moveTo = (key: FieldKey, to: number, skip: boolean) => {
     setPicked(key);
     const at = Math.max(0, Math.min(shown.length - 1, to));
     if (at !== shown.indexOf(key))
-      onChange({ fieldOrder: moveShown(normalizeOrder(db.fieldOrder), shown, key, at) });
+      change({ fieldOrder: moveShown(normalizeOrder(db.fieldOrder), shown, key, at) }, { skip });
     setAnnouncement(`${label(key)} moved to position ${at + 1} of ${shown.length}`);
   };
 
@@ -143,30 +213,86 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
     const next = shown[at + 1] ?? shown[at - 1] ?? null;
     setPicked(next);
     focusNext.current = next;
-    onChange({ hidden: [...db.hidden.filter((k) => k !== key), key] });
-    setAnnouncement(`${label(key)} hidden`);
+    const el = tiles.current.get(key);
+    if (el && grid.current) {
+      // It fades where it was.
+      const copy = ghost(el);
+      Object.assign(copy.style, {
+        position: 'absolute',
+        left: `${el.offsetLeft}px`,
+        top: `${el.offsetTop}px`,
+        width: `${el.offsetWidth}px`,
+        height: `${el.offsetHeight}px`,
+      });
+      grid.current.append(copy);
+      leave(
+        copy,
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'scale(0.95)' },
+        ],
+        'fast',
+      );
+    }
+    // The others close up once it has faded.
+    change({ hidden: [...db.hidden.filter((k) => k !== key), key] }, { delay: 120 });
+    onUndoable({
+      text: `${label(key)} hidden`,
+      patch: (now) => ({ hidden: now.hidden.filter((k) => k !== key) }),
+      hid: key,
+    });
+    setAnnouncement(`${label(key)} hidden. Undo with ${UNDO_KEYS}`);
   };
 
   const add = (key: FieldKey) => {
     setPicked(key);
     focusNext.current = key;
-    onChange({ hidden: db.hidden.filter((k) => k !== key) });
+    change({ hidden: db.hidden.filter((k) => k !== key) });
     setAnnouncement(`${label(key)} added`);
   };
 
   const setColumn = (key: FieldKey, column: string) => {
-    onChange({ map: { ...map, [key]: column } });
+    change({ map: { ...map, [key]: column } });
     setAnnouncement(`${label(key)} writes to ${column.trim()}`);
   };
 
   const reset = () => {
-    onChange(defaultLayout());
-    setAnnouncement('Default layout restored');
+    const { fieldOrder, sizes, hidden } = db;
+    const next = defaultLayout();
+    const same =
+      hidden.length === 0 &&
+      normalizeOrder(fieldOrder).join() === next.fieldOrder.join() &&
+      DEFAULT_ORDER.every((k) => sizeOf(k, sizes) === sizeOf(k, next.sizes));
+    // Nothing to do, and nothing that should end the Undo of an earlier Reset.
+    if (same) {
+      setAnnouncement('This is the default layout');
+      return;
+    }
+    change(next);
+    onUndoable({ text: 'Layout reset', patch: () => ({ fieldOrder, sizes, hidden }) });
+    setAnnouncement(`Default layout restored. Undo with ${UNDO_KEYS}`);
+  };
+
+  const takeBack = () => {
+    if (!undo) return;
+    const key = undo.hid ?? selected;
+    if (key) {
+      setPicked(key);
+      focusNext.current = key;
+    }
+    change(undo.patch(db));
+    onUndoable(null);
+    setAnnouncement('Undone');
   };
 
   /** Arrows move and 1–3 resize the focused tile, or the selected one from the panel. */
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
+    if (undo && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      takeBack();
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey || target.tagName === 'SELECT') return;
     const focused = target.closest<HTMLElement>('[data-field]')?.dataset.field as
       FieldKey | undefined;
@@ -178,7 +304,8 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
     e.preventDefault();
     if (focused) focusNext.current = key;
     if (size) resize(key, size);
-    else moveTo(key, shown.indexOf(key) + step!);
+    // Held down, moves come faster than they could play.
+    else moveTo(key, shown.indexOf(key) + step!, e.repeat);
   };
 
   const columns = selected ? freeColumns(selected, map, schema) : [];
@@ -206,13 +333,17 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                 onPointerDown={(e) => startDrag(e, key)}
                 onClick={() => setPicked(key)}
               >
+                <span className="tile-shadow" />
+                <span className="tile-bg" />
                 <TilePreview
                   fieldKey={key}
                   size={size}
                   values={values}
                   label={label(key)}
                   options={optionsFor(key)}
+                  {...look(key)}
                 />
+                <span className="tile-ring" />
                 <span className="tile-grip">
                   <GripIcon />
                 </span>
@@ -247,6 +378,8 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                     values={values}
                     label={label(selected)}
                     options={optionsFor(selected)}
+                    {...look(selected)}
+                    mini
                   />
                   <span className="size-name">{SIZE_NAMES[size]}</span>
                 </button>
@@ -296,7 +429,10 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
           </div>
         )}
         <div className="layout-foot">
-          <span id={hintId} className="muted">
+          {undo && (
+            <UndoToast text={undo.text} onUndo={takeBack} onClose={() => onUndoable(null)} />
+          )}
+          <span id={hintId} className={undo ? 'sr-only' : 'muted'}>
             Drag tiles or their corners, or use arrows and 1–3
           </span>
           <button type="button" className="link-button" onClick={reset}>

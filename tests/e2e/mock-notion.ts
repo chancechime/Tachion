@@ -31,12 +31,33 @@ export interface MockNotion {
   close: () => Promise<void>;
 }
 
+/** The author's tracker with more stages than a track has steps for. */
+function manyStages() {
+  const names = ['Not Applied ', 'Applied ', 'Phone screen', 'Interview', 'Final round', 'Offer '];
+  const options = names.map((name, i) => ({ id: `m-${i}`, name, color: 'blue' }));
+  const groups = [
+    { id: 'mg-1', name: 'To-do', option_ids: ['m-0'] },
+    { id: 'mg-2', name: 'In progress', option_ids: ['m-1', 'm-2', 'm-3', 'm-4'] },
+    { id: 'mg-3', name: 'Complete', option_ids: ['m-5'] },
+  ];
+  const stage = { type: 'status', status: { options, groups } };
+  return {
+    ...SCHEMA,
+    id: 'ds-stages',
+    properties: { ...SCHEMA.properties, 'Interview Stage ': stage },
+  };
+}
+
 /** A posting with no JSON-LD or useful title, so only Claude can fill the fields. */
 const PLAIN_JOB = `<!doctype html><html><head><title>Open role</title></head><body>
 <h1>Careers</h1>
 <p>Contoso is hiring a Product Manager in Seattle. This role is remote-friendly.</p>
 <p>Pay: $120,000 - $140,000 per year. Benefits: medical, 401(k). Must-haves: 2+ years in product.</p>
 </body></html>`;
+
+/** Options with a color each, as Notion returns them. */
+const COLORS = ['orange', 'blue', 'purple', 'green', 'yellow', 'pink'];
+const colored = (names: string[]) => names.map((name, i) => ({ name, color: COLORS[i] }));
 
 const SCHEMA = {
   object: 'data_source',
@@ -59,14 +80,24 @@ const SCHEMA = {
     'Date Applied ': { type: 'date', date: {} },
     'Interview Stage ': {
       type: 'status',
-      status: { options: [{ name: 'Not Applied ' }, { name: 'Applied ' }, { name: 'Offer ' }] },
+      status: {
+        options: [
+          { id: 'st-1', name: 'Not Applied ', color: 'default' },
+          { id: 'st-2', name: 'Applied ', color: 'blue' },
+          { id: 'st-3', name: 'Offer ', color: 'green' },
+          { id: 'st-4', name: 'Rejected ', color: 'red' },
+        ],
+        groups: [
+          { id: 'g-1', name: 'To-do', option_ids: ['st-1'] },
+          { id: 'g-2', name: 'In progress', option_ids: ['st-2'] },
+          { id: 'g-3', name: 'Complete', option_ids: ['st-3', 'st-4'] },
+        ],
+      },
     },
     Source: {
       type: 'select',
       select: {
-        options: ['Feed', 'LinkedIn', 'Indeed', 'Handshake', 'Direct', 'Agency'].map((name) => ({
-          name,
-        })),
+        options: colored(['Feed', 'LinkedIn', 'Indeed', 'Handshake', 'Direct', 'Agency']),
       },
     },
     'Location ': {
@@ -79,12 +110,12 @@ const SCHEMA = {
     Base: {
       type: 'select',
       select: {
-        options: ['ADMIN', 'DATA', 'PRODUCT', 'SUPPORT', 'GENERAL'].map((name) => ({ name })),
+        options: colored(['ADMIN', 'DATA', 'PRODUCT', 'SUPPORT', 'GENERAL']),
       },
     },
     Tier: {
       type: 'select',
-      select: { options: ['1 Want', '2 Reachable', '3 Stretch'].map((name) => ({ name })) },
+      select: { options: colored(['1 Want', '2 Reachable', '3 Stretch']) },
     },
     'Follow-up': { type: 'date', date: {} },
     Contact: { type: 'rich_text', rich_text: {} },
@@ -173,7 +204,12 @@ export function startMockNotion(port: number): Promise<MockNotion> {
   const sources: Record<
     string,
     { id: string; title: { plain_text: string }[]; properties: object }
-  > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN, 'ds-contacts': CONTACTS };
+  > = {
+    'ds-mock': SCHEMA,
+    'ds-foreign': FOREIGN,
+    'ds-contacts': CONTACTS,
+    'ds-stages': manyStages(),
+  };
   const claudeRequests: MockNotion['claudeRequests'] = [];
   const mock = { claude: { status: 200 } as ClaudeReply, shared: true, failUpdates: false };
   const jobPage = readFileSync(
@@ -273,7 +309,9 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           ? []
           : body.filter?.value === 'page'
             ? [ROOT_PAGE]
-            : Object.values(sources).map((d) => ({ ...d, object: 'data_source' }));
+            : Object.values(sources)
+                .filter((d) => d.id !== 'ds-stages')
+                .map((d) => ({ ...d, object: 'data_source' }));
         return json(200, { object: 'list', results, has_more: false, next_cursor: null });
       }
       if (req.method === 'POST' && url === '/v1/databases') {

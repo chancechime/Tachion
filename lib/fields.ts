@@ -295,6 +295,31 @@ export function fieldOptions(
   return (col && schema?.properties[col]?.options) || [];
 }
 
+/** Notion's color of each option of a field's column; undefined when the schema has none. */
+export function fieldColors(
+  schema: NormalizedSchema | null,
+  map: FieldMap,
+  key: FieldKey,
+): Record<string, string> | undefined {
+  const col = map[key];
+  return col ? schema?.properties[col]?.colors : undefined;
+}
+
+/** Notion's status groups of the Stage column; undefined for a select column or an old cache. */
+export function stageGroups(schema: NormalizedSchema | null, map: FieldMap) {
+  return map.stage ? schema?.properties[map.stage]?.groups : undefined;
+}
+
+/** The field is matched to a column that isn't in Notion any more. */
+export function isColumnGone(
+  schema: NormalizedSchema | null,
+  map: FieldMap,
+  key: FieldKey,
+): boolean {
+  const col = map[key];
+  return !!col && !!schema && !schema.properties[col];
+}
+
 /**
  * Work types and cities to offer. When both fields share one column its options are split;
  * a separate work type column offers its own options; a text column offers the standard three.

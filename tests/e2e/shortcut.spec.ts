@@ -1,13 +1,13 @@
 import { chromium, expect, test, type BrowserContext, type Worker } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { EXT_PATH } from './constants';
 
 /**
  * The keyboard shortcut. Playwright's key presses go to the page, not to the browser, so these
  * check what the browser registered and what the options page says, not the key press itself.
  */
-const EXT_PATH = resolve(import.meta.dirname, '../../.output/e2e/chrome-mv3');
 
 let context: BrowserContext;
 let worker: Worker;

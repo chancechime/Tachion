@@ -38,6 +38,11 @@ export function cheer(n: number): string {
   return `${n} today. On fire!`;
 }
 
+/** Saves of the day that get the full Saved animation: where the cheer line changes. */
+export function celebrates(n: number): boolean {
+  return n === 1 || n === 5 || n === 10;
+}
+
 const applications = (n: number) => `${n} ${n === 1 ? 'application' : 'applications'}`;
 
 /** All-time total for the Saved screen; '' at zero. */
