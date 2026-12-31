@@ -32,7 +32,7 @@ You need **Chrome, Edge or Dia**, a **Notion** account, and **[Node.js](https://
 ### 1. Build and load it
 
 ```sh
-git clone <this repository> tachion
+git clone https://github.com/chancechime/Tachion.git tachion
 cd tachion
 npm install
 npm run build        # Edge: npm run build:edge
@@ -143,7 +143,6 @@ CI runs lint, unit tests, both builds and the end-to-end tests on every push.
 - [How it works](docs/how-it-works.md): how each field is read and filled.
 - [Manual QA checklist](docs/qa-checklist.md): what to check in a real browser before a release.
 - [PLAN.md](PLAN.md): build plan and progress.
-- [CLAUDE.md](CLAUDE.md): project rules and architecture, for contributors and coding agents.
 
 <details>
 <summary>Refreshing the eval option lists</summary>
