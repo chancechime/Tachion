@@ -52,9 +52,9 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 ## Phase 2 (Claude)
 
 - [ ] Options: paste the Anthropic key; a wrong key makes **Fill with Claude** show "Anthropic rejected the API key".
-- [ ] Auto-run on: opening the form on a posting shows "Claude is reading the posting…", then "Claude filled …"; each filled field has a **Claude** tag.
+- [ ] Auto-run on: opening the form on a posting shows "Claude is reading the posting…", then "Claude filled …"; each filled field has a sparkle after its label (tooltip "Filled by Claude").
 - [ ] Auto-run off: nothing is sent until **Fill with Claude** is pressed.
-- [ ] Editing a tagged field removes its tag; a field you typed in before Claude finished keeps your value.
+- [ ] Editing a field with a sparkle removes it; a field you typed in before Claude finished keeps your value.
 - [ ] A posting with no structured data (e.g. a company careers page or a LinkedIn post): company, role and city come from Claude.
 - [ ] Role and City: Claude picks an existing option (solid chip) when your list has it, e.g. a slightly different spelling of a role you've logged before.
 - [ ] Hourly pay or pay in another currency: Salary stays empty; Notes mentions the pay.
@@ -83,6 +83,20 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Untick a field (e.g. Resume version / Base): it leaves the form, the field beside it (Salary) takes the whole row, and the saved row has no value in that column; ticking it back on needs no re-matching.
 - [ ] Switch database in the form: typed values stay, the duplicate check runs in the new database, the next posting opens on the same database.
 - [ ] Existing install (one database from before): it still logs to it with no setup; its fields are matched automatically.
+
+## Tile layout
+
+- [ ] Existing install, before touching anything: same fields, order and widths as before the update (Role, Work type, City, Tier and Notes across; the rest in pairs).
+- [ ] **Edit layout** in the popup, the split view and the in-page panel: tiles can be dragged, corners resize them, dragging near the top or bottom edge scrolls, and the panel stays at the bottom.
+- [ ] Popup: change a size, then click the page without pressing **Done**; reopen: the size is kept, and so is anything typed before.
+- [ ] Popup: Esc in edit mode goes back to the form and doesn't close the popup.
+- [ ] Resize a tile in the right column by pulling its corner past the edge of the popup.
+- [ ] Light and dark: tiles, previews, sparkles and the dashed space are easy to read.
+- [ ] Keyboard only: Tab to **Edit layout**, Enter, arrows and 1–3 on a tile, Enter to select one, Tab on to its column and **Hide**, Esc. With VoiceOver, size and position changes are spoken.
+- [ ] Move Source to another select column, save an entry: the value is in the new column in Notion.
+- [ ] Two trackers: each keeps its own layout, also when switching while editing.
+- [ ] Role and City lists open over the tiles below and aren't cut off.
+- [ ] System setting "Reduce motion" on: tiles jump to their places instead of sliding.
 
 ## Daily counter
 

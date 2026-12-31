@@ -7,6 +7,7 @@ import { DEFAULT_ORDER, type FieldKey, type FieldMap } from './fields';
 import type { NormalizedSchema } from './schema';
 import { bumpTally, normalizeTally, type Tally } from './counter';
 import { today } from './dates';
+import type { TileSizes } from './tiles';
 
 export type DisplayMode = 'popup' | 'split';
 /** Native = Chrome's built-in Split View; window = resize + popup window. Dia accepts the native call but doesn't show the split. */
@@ -23,6 +24,8 @@ export interface TrackerDb {
   fieldOrder: FieldKey[];
   /** Fields ticked off: kept matched to their column, but not shown in the form or saved. */
   hidden: FieldKey[];
+  /** Tile sizes the user chose; a missing field has its default size. */
+  sizes: TileSizes;
   defaultStage: string;
   defaultTier: string;
   defaultBase: string;
@@ -69,6 +72,7 @@ export function newTrackerDb(dataSourceId: string, title = ''): TrackerDb {
     map: {},
     fieldOrder: [...DEFAULT_ORDER],
     hidden: [],
+    sizes: {},
     defaultStage: '',
     defaultTier: '',
     defaultBase: '',

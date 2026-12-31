@@ -353,12 +353,12 @@ test.describe('Claude suggestions', () => {
     );
     // Salary came from the page text before Claude answered, so Claude left it alone.
     await expect(form.getByLabel('Salary')).toHaveValue('$120,000.00');
-    await expect(fieldOf(form, 'Salary').locator('.ai-badge')).toHaveCount(0);
+    await expect(fieldOf(form, 'Salary').getByLabel('Filled by Claude')).toHaveCount(0);
     await expect(form.getByLabel('Base')).toHaveValue('PRODUCT');
     // Claude's notes replace the pay line prefilled from the page (untouched by the user).
     await expect(form.getByLabel('Notes')).toHaveValue(/Benefits: medical/);
-    await expect(form.locator('.ai-badge')).toHaveCount(6);
-    await expect(fieldOf(form, 'Company').locator('.ai-badge')).toBeVisible();
+    await expect(form.getByLabel('Filled by Claude')).toHaveCount(6);
+    await expect(fieldOf(form, 'Company').getByLabel('Filled by Claude')).toBeVisible();
 
     // The request went to the mock with the key and the page text; the result is review-only.
     expect(mock.claudeRequests).toHaveLength(asked + 1);
@@ -369,11 +369,11 @@ test.describe('Claude suggestions', () => {
 
     // Editing a field means the user owns it now: its tag goes, the others stay.
     await form.getByLabel('Company', { exact: true }).fill('Contoso Ltd');
-    await expect(fieldOf(form, 'Company').locator('.ai-badge')).toHaveCount(0);
-    await expect(form.locator('.ai-badge')).toHaveCount(5);
+    await expect(fieldOf(form, 'Company').getByLabel('Filled by Claude')).toHaveCount(0);
+    await expect(form.getByLabel('Filled by Claude')).toHaveCount(5);
     await form.getByLabel('Base').selectOption('DATA');
-    await expect(fieldOf(form, 'Base').locator('.ai-badge')).toHaveCount(0);
-    await expect(form.locator('.ai-badge')).toHaveCount(4);
+    await expect(fieldOf(form, 'Base').getByLabel('Filled by Claude')).toHaveCount(0);
+    await expect(form.getByLabel('Filled by Claude')).toHaveCount(4);
     await form.close();
   });
 
@@ -397,7 +397,7 @@ test.describe('Claude suggestions', () => {
       'true',
     );
     await expect(form.getByLabel('Base')).toHaveValue('DATA');
-    await expect(form.locator('.ai-badge')).toHaveCount(0);
+    await expect(form.getByLabel('Filled by Claude')).toHaveCount(0);
     await form.close();
   });
 
@@ -409,7 +409,7 @@ test.describe('Claude suggestions', () => {
     );
     await expect(form.getByRole('button', { name: 'Fill with Claude' })).toBeEnabled();
     await expect(form.getByLabel('Company', { exact: true })).toHaveValue('');
-    await expect(form.locator('.ai-badge')).toHaveCount(0);
+    await expect(form.getByLabel('Filled by Claude')).toHaveCount(0);
     await form.close();
   });
 });

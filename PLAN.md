@@ -86,7 +86,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 ## 0.2 (planned 2026-12-31)
 Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); Claude autofill stays as it is.
 - [x] Briefcase icon and README fixes (still to check by eye in Dia's toolbar)
-- [ ] Tile layout: move, resize, re-map and hide fields on the form
+- [x] Tile layout: move, resize, re-map and hide fields on the form
 - [x] Keyboard shortcut, all-time total, "Update stage" on jobs already logged
 - [x] Accuracy test tooling (`docs/accuracy-test.md`) and release run-through (`docs/release-0.2-checks.md`)
 - [ ] Accuracy test of the built-in reader on 20 real postings: right, blank and wrong per field; results published

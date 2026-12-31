@@ -41,29 +41,32 @@ test.afterAll(async () => {
   if (profileDir) rmSync(profileDir, { recursive: true, force: true });
 });
 
-async function openForm(hidden: string[] = []) {
-  await worker.evaluate(async (hiddenFields) => {
-    await chrome.storage.local.clear();
-    await chrome.storage.local.set({
-      settings: {
-        notionToken: 'test-token',
-        mode: 'popup',
-        activeDb: 'ds-mock',
-        databases: [
-          {
-            dataSourceId: 'ds-mock',
-            title: 'Tracker',
-            map: {},
-            fieldOrder: [],
-            hidden: hiddenFields,
-            defaultStage: '',
-            defaultTier: '',
-            defaultBase: '',
-          },
-        ],
-      },
-    });
-  }, hidden);
+async function openForm(hidden: string[] = [], map: Record<string, string> = {}) {
+  await worker.evaluate(
+    async ([hiddenFields, columns]) => {
+      await chrome.storage.local.clear();
+      await chrome.storage.local.set({
+        settings: {
+          notionToken: 'test-token',
+          mode: 'popup',
+          activeDb: 'ds-mock',
+          databases: [
+            {
+              dataSourceId: 'ds-mock',
+              title: 'Tracker',
+              map: columns,
+              fieldOrder: [],
+              hidden: hiddenFields,
+              defaultStage: '',
+              defaultTier: '',
+              defaultBase: '',
+            },
+          ],
+        },
+      });
+    },
+    [hidden, map] as const,
+  );
   const job = await context.newPage();
   await job.goto(JOB);
   const tabId = await worker.evaluate(
@@ -135,6 +138,28 @@ test('no stage control when Stage is ticked off', async () => {
   const { form, close } = await openForm(['stage']);
   await expect(form.getByLabel('Source')).toBeVisible();
   await expect(form.locator('.stage-update')).toHaveCount(0);
+  await close();
+});
+
+test('pointing Stage at another column in the layout editor re-reads the logged stage', async () => {
+  // Base's column is free, so Stage can move to it.
+  const { form, close } = await openForm([], {
+    company: 'Company ',
+    link: 'Link',
+    stage: 'Interview Stage ',
+  });
+  const banner = form.locator('.stage-update');
+  await expect(banner).toContainText('Stage: Offer');
+  await form.getByLabel('Change logged stage').selectOption('Applied ');
+
+  await form.getByRole('button', { name: 'Edit layout' }).click();
+  await form.getByLabel('Writes to Notion column').selectOption('Base');
+  await form.getByRole('button', { name: 'Done' }).click();
+
+  // The row has nothing in Base, and the choice from the old column is gone.
+  await expect(banner).toContainText('Stage: none');
+  await expect(form.getByLabel('Change logged stage')).toHaveValue('');
+  await expect(form.getByRole('button', { name: 'Update stage' })).toBeDisabled();
   await close();
 });
 

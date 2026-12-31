@@ -20,16 +20,20 @@ const page = (body: string, css = '') =>
 
 const onBlue = (size: number) => `<span style="display:flex">${markOnBlueSvg(size)}</span>`;
 
+const spark = `<svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 0.5C6.5 3.9 8.1 5.5 11.5 6 8.1 6.5 6.5 8.1 6 11.5 5.5 8.1 3.9 6.5 0.5 6 3.9 5.5 5.5 3.9 6 0.5Z" fill="${BRAND.blue}"/></svg>`;
+
 const formCard = `
 <div class="card">
   <div class="bar"><span class="mini">${markSvg(18)}</span><b>Tachion</b><span class="x">✕</span></div>
   <div class="link">jobs.ashbyhq.com/northwind/e750f0c5…</div>
-  <label>Company <i>Claude</i></label><div class="in">Northwind Labs</div>
-  <label>Position/Role</label><div class="in"><span class="chip">Associate Product Manager</span></div>
-  <label>Work type</label><div class="seg"><span class="on">Hybrid</span><span>Remote</span><span>On-site</span></div>
-  <div class="row"><div><label>Base <i>Claude</i></label><div class="in">PRODUCT</div></div>
-  <div><label>Salary</label><div class="in">$95,000.00</div></div></div>
-  <label>Notes <i>Claude</i></label><div class="in notes">Pay: $95k–$110k · Benefits: medical, 401(k)<br>Schedule: hybrid, 3 days in office</div>
+  <div class="title">Northwind Labs ${spark}</div>
+  <div class="tiles">
+    <div class="tile wide"><label>Position/Role</label><span class="chip">Associate Product Manager</span></div>
+    <div class="tile wide"><label>Work type</label><div class="seg"><span class="on">Hybrid</span><span>Remote</span><span>On-site</span></div></div>
+    <div class="tile"><label>Base ${spark}</label>PRODUCT</div>
+    <div class="tile"><label>Salary</label>$95,000.00</div>
+    <div class="tile wide"><label>Notes ${spark}</label>Pay: $95k–$110k · Benefits: medical, 401(k)<br>Schedule: hybrid, 3 days in office</div>
+  </div>
   <div class="save">Save to Notion</div>
 </div>`;
 
@@ -37,15 +41,15 @@ const cardCss = `
 .card{width:380px;background:#fff;border-radius:14px;padding:16px 18px 18px;color:#1f1f1d;font-size:13px;
   box-shadow:0 30px 60px rgb(8 20 60/.35),0 0 0 1px rgb(0 0 0/.06)}
 .bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:14px}.bar .x{margin-left:auto;color:#999}
-.mini{display:flex}.link{color:#6b6b66;font-size:11px;margin-bottom:10px}
-label{display:block;font-size:11px;color:#6b6b66;margin:8px 0 4px;font-weight:600}
-label i{font-style:normal;font-size:10px;background:${BRAND.blueSoft};color:${BRAND.blue};border-radius:4px;padding:1px 5px;margin-left:4px}
-.in{border:1px solid #dcdcd7;border-radius:6px;padding:7px 9px;background:#fff}
-.chip{background:${BRAND.blueSoft};color:${BRAND.blueDeep};border-radius:4px;padding:2px 6px;font-size:12px}
-.seg{display:flex;gap:6px}.seg span{flex:1;text-align:center;border:1px solid #dcdcd7;border-radius:6px;padding:6px 0}
-.seg .on{background:${BRAND.blue};border-color:${BRAND.blue};color:#fff}
-.row{display:flex;gap:10px}.row>div{flex:1}.notes{line-height:1.45;color:#3a3a37}
-.save{margin-top:14px;background:${BRAND.blue};color:#fff;text-align:center;border-radius:8px;padding:10px;font-weight:600}`;
+.mini{display:flex}.link{color:#6b6b66;font-size:11px}
+.title{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;font:600 22px ui-serif,'New York',Georgia,serif}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#f3f3f3;border-radius:13px;padding:8px 12px 10px;line-height:1.45}.wide{grid-column:1/-1}
+label{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b6b66;margin-bottom:4px;font-weight:600}
+.chip{display:inline-block;background:${BRAND.blueSoft};color:${BRAND.blueDeep};border-radius:5px;padding:1px 7px;font-weight:500}
+.seg{display:flex;gap:2px}.seg span{flex:1;text-align:center;border-radius:5px;padding:4px 0;color:#666}
+.seg .on{background:${BRAND.blueSoft};color:${BRAND.blueDeep};font-weight:600}
+.save{margin-top:12px;background:${BRAND.blue};color:#fff;text-align:center;border-radius:8px;padding:10px;font-weight:600}`;
 
 const heroCss = (w: number, h: number) => `
 .hero{width:${w}px;height:${h}px;position:relative;overflow:hidden;color:#fff;

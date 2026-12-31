@@ -63,15 +63,34 @@ Set **Display** back to **Popup**.
 - [ ] Click the icon on the `chrome://extensions` page itself. It opens on **Find jobs** with no error message.
 - [ ] In options, enter a wrong Notion token and press **Check token**. It says "Notion rejected the token". Reload options: your working token is still saved.
 
-## 7. New in 0.2: fill in when merged
+## 7. New in 0.2
 
-<!-- RELEASE-0.2-PLACEHOLDER: these features are still being built. Replace each line with what to do and what should happen. -->
+**Tile layout** (in the real toolbar popup; repeat the first two in split mode and the in-page panel)
 
-- [ ] **Tile layout:** _to be written_
-- [ ] **Keyboard shortcut:** _to be written_
-- [ ] **All-time total:** _to be written_
-- [ ] **Update stage:** _to be written_
-- [ ] **"Applied?" card:** _to be written_
+- [ ] Before changing anything, the form has the same field order and widths as before the update.
+- [ ] Type something in Contact. Press **Edit layout** below the last field, drag a tile, and pull Salary's corner down. The tile moves, Salary becomes Tall, and **Done** brings back what you typed.
+- [ ] While editing, click away so the popup closes. Reopen it: the new layout and your typed text are both there.
+- [ ] While editing, press Esc. Only edit mode ends; the popup stays open.
+- [ ] Without the mouse: Tab to a tile, press Enter, then the arrow keys and 1, 2 and 3. It moves and changes size.
+- [ ] Hide Tier, then add it back. Press **Reset layout**: order and sizes return to normal, and every field still has its Notion column.
+- [ ] Look at the form and edit mode in both light and dark.
+
+**Keyboard shortcut**
+
+- [ ] On a posting, press Control+Shift+J (Alt+J on Windows). The form opens. Try it in popup and split modes.
+- [ ] Options shows that shortcut, and its button opens the browser's shortcuts page.
+
+**All-time total**
+
+- [ ] Save a job. The Saved screen shows the total, one higher than before. Hovering over "N today" shows it too.
+
+**Update stage**
+
+- [ ] Open a posting you already logged. The banner shows its stage as it is in Notion.
+- [ ] Choose another stage. Notion hasn't changed yet. Press **Update stage**: only that column changes in Notion.
+- [ ] Set the stage back.
+
+The "Applied?" card isn't part of 0.2.
 
 ## Finish
 
