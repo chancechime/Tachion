@@ -499,6 +499,8 @@ export function App() {
     }
   };
 
+  /** The visual layout would change something: one of its fields is in the form. */
+  const canDraw = (Object.keys(VISUAL_SIZES) as FieldKey[]).some((key) => map[key]);
   const tryVisualLayout = () => {
     const sizes = dbRef.current?.sizes ?? {};
     changeLayout({ sizes: { ...VISUAL_SIZES } });
@@ -1090,7 +1092,7 @@ export function App() {
             <div key={db?.dataSourceId} className="fields">
               {order.map(fieldFor)}
             </div>
-            {layoutOffer && db && !Object.keys(db.sizes).length && (
+            {layoutOffer && db && !Object.keys(db.sizes).length && canDraw && (
               <div className="layout-offer">
                 <span>See pay, stage and follow-up drawn on their tiles.</span>
                 <button type="button" className="ghost" onClick={tryVisualLayout}>

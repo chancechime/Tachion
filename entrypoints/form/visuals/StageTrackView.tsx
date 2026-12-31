@@ -58,7 +58,10 @@ export function StageTrackView({
     onPick(steps[to]!.value!);
   };
 
-  const showName = current && (named || ended || at === -1 || track.kind === 'groups');
+  // In the form, groups come with a dropdown that names the stage.
+  const inDropdown = !!onPick && track.kind === 'groups';
+  const showName =
+    current && !inDropdown && (named || ended || at === -1 || track.kind === 'groups');
   return (
     <span className="stage-track" ref={root}>
       <span

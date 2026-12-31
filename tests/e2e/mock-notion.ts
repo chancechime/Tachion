@@ -31,6 +31,23 @@ export interface MockNotion {
   close: () => Promise<void>;
 }
 
+/** The author's tracker with more stages than a track has steps for. */
+function manyStages() {
+  const names = ['Not Applied ', 'Applied ', 'Phone screen', 'Interview', 'Final round', 'Offer '];
+  const options = names.map((name, i) => ({ id: `m-${i}`, name, color: 'blue' }));
+  const groups = [
+    { id: 'mg-1', name: 'To-do', option_ids: ['m-0'] },
+    { id: 'mg-2', name: 'In progress', option_ids: ['m-1', 'm-2', 'm-3', 'm-4'] },
+    { id: 'mg-3', name: 'Complete', option_ids: ['m-5'] },
+  ];
+  const stage = { type: 'status', status: { options, groups } };
+  return {
+    ...SCHEMA,
+    id: 'ds-stages',
+    properties: { ...SCHEMA.properties, 'Interview Stage ': stage },
+  };
+}
+
 /** A posting with no JSON-LD or useful title, so only Claude can fill the fields. */
 const PLAIN_JOB = `<!doctype html><html><head><title>Open role</title></head><body>
 <h1>Careers</h1>
@@ -187,7 +204,12 @@ export function startMockNotion(port: number): Promise<MockNotion> {
   const sources: Record<
     string,
     { id: string; title: { plain_text: string }[]; properties: object }
-  > = { 'ds-mock': SCHEMA, 'ds-foreign': FOREIGN, 'ds-contacts': CONTACTS };
+  > = {
+    'ds-mock': SCHEMA,
+    'ds-foreign': FOREIGN,
+    'ds-contacts': CONTACTS,
+    'ds-stages': manyStages(),
+  };
   const claudeRequests: MockNotion['claudeRequests'] = [];
   const mock = { claude: { status: 200 } as ClaudeReply, shared: true, failUpdates: false };
   const jobPage = readFileSync(
@@ -287,7 +309,9 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           ? []
           : body.filter?.value === 'page'
             ? [ROOT_PAGE]
-            : Object.values(sources).map((d) => ({ ...d, object: 'data_source' }));
+            : Object.values(sources)
+                .filter((d) => d.id !== 'ds-stages')
+                .map((d) => ({ ...d, object: 'data_source' }));
         return json(200, { object: 'list', results, has_more: false, next_cursor: null });
       }
       if (req.method === 'POST' && url === '/v1/databases') {

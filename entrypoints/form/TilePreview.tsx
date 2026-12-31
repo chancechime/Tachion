@@ -134,7 +134,7 @@ export function TilePreview({
       return frame(
         <>
           <StageTrackView track={track} current={values.stage} named={mini} />
-          {size === 'tall' ? buttons : track.kind === 'groups' && !mini && dropdown}
+          {size === 'tall' && buttons}
         </>,
       );
     const isButtons =

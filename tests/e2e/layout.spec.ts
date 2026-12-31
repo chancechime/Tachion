@@ -321,9 +321,10 @@ test('keyboard: 1–3 resize, arrows move, changes are announced', async () => {
   await form.keyboard.press('ArrowDown');
   await expect(live).toHaveText('Salary moved to position 7 of 12');
   await expect(tile(form, 'Salary, Tall')).toBeFocused();
-  const stored = await storedDb();
-  expect(stored.sizes).toEqual({ salary: 'tall' });
-  expect(stored.fieldOrder.slice(5, 9)).toEqual(['base', 'tier', 'salary', 'dateApplied']);
+  await expect
+    .poll(async () => (await storedDb()).fieldOrder.slice(5, 9))
+    .toEqual(['base', 'tier', 'salary', 'dateApplied']);
+  expect((await storedDb()).sizes).toEqual({ salary: 'tall' });
 
   // Website has no Tall.
   await tile(form, 'Website, Half').focus();

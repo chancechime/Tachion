@@ -233,6 +233,20 @@ test('size previews never cut a value off', async () => {
   await form.close();
 });
 
+test('more than 5 stages: a track of Notion’s groups, with the stage in a dropdown', async () => {
+  await setDatabases([db({ sizes: { stage: 'full' } }, 'ds-stages')], { activeDb: 'ds-stages' });
+  const form = await openForm('/job?id=many-stages');
+  const stage = field(form, 'Stage');
+  await expect(stage.locator('.step')).toHaveText(['To-do', 'In progress', 'Complete']);
+  await expect(stage.locator('.step.now')).toHaveText('In progress');
+  // The dropdown names the stage; the track doesn't repeat it.
+  await expect(form.getByLabel('Stage')).toHaveValue('Applied ');
+  await expect(stage.locator('.track-current')).toHaveCount(0);
+  await form.getByLabel('Stage').selectOption('Offer ');
+  await expect(stage.locator('.step.now')).toHaveText('Complete');
+  await form.close();
+});
+
 // Types for the service-worker callback above (it runs in the extension, not in Node).
 declare const chrome: {
   storage: {

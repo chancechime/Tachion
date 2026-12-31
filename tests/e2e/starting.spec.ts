@@ -99,12 +99,15 @@ test('an existing install is offered the visual layout once', async () => {
   await form.close();
 });
 
-test('no offer once a size was changed, or in a new install', async () => {
+test('no offer once a size was changed, in a new install, or with nothing to change', async () => {
   for (const [id, sizes, extra] of [
     ['changed', { salary: 'tall' }, {}],
     ['new', VISUAL, { layoutOffer: 'done' }],
+    // None of the fields it changes is in the form.
+    ['nothing', {}, { hidden: ['salary', 'stage', 'followUp'] }],
   ] as const) {
-    await setDatabases([db({ sizes })], extra);
+    const { hidden = [], ...settings } = extra as { hidden?: string[] };
+    await setDatabases([db({ sizes, hidden })], settings);
     const form = await openForm(`/job?id=offer-${id}`);
     await expect(form.getByRole('button', { name: 'Edit layout' })).toBeVisible();
     await expect(offer(form)).toHaveCount(0);
