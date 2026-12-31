@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { db, editLayout, setupExtension, tile } from './harness';
+import { dateIn, db, editLayout, field, setupExtension, tile } from './harness';
 
 /** Motion while arranging the form. Durations and curves come from the tokens in form.css. */
 const { env, setDatabases, openForm, storedSettings } = setupExtension();
@@ -241,4 +241,106 @@ test('opening the form and switching trackers don’t animate', async () => {
   expect(await moving()).toBe(0);
   expect(env.mock.created).toHaveLength(0);
   await form.close();
+});
+
+/** Runs `act` in the page and lists what plays right after, by class name. */
+const playing = (form: Page) =>
+  form.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(r));
+    return document.getAnimations().map((a) => {
+      const effect = a.effect as KeyframeEffect;
+      const { duration, delay } = effect.getComputedTiming();
+      return { on: String((effect.target as Element).className), ms: Number(duration), delay };
+    });
+  });
+
+test('picking a stage or date moves the marker; opening the form doesn’t', async () => {
+  await setDatabases([db({ sizes: { stage: 'full', followUp: 'tall' } })]);
+  const form = await openForm('/job?id=m-values');
+  expect((await playing(form)).filter((a) => /track|node|marker|tier/.test(a.on))).toEqual([]);
+  await form.getByRole('radio', { name: 'Offer' }).dispatchEvent('click');
+  const stage = await playing(form);
+  expect(stage).toContainEqual({ on: 'track-fill', ms: 200, delay: 0 });
+  expect(stage).toContainEqual({ on: 'node', ms: 200, delay: 90 });
+  await field(form, 'Follow-up').getByRole('button', { name: 'In 14 days' }).dispatchEvent('click');
+  expect(await playing(form)).toContainEqual({ on: 'day-marker', ms: 220, delay: 0 });
+  await expect(form.getByLabel('Follow-up')).toHaveValue(dateIn(14));
+  await form.close();
+});
+
+test('the pay bar draws once, when the pay is first known', async () => {
+  await setDatabases([db({ sizes: { salary: 'full' } })]);
+  let form = await openForm('/not-a-job?id=m-pay');
+  const drawing = async () =>
+    (await playing(form)).filter((a) => a.on === 'pay-fill' && a.ms === 300).length;
+  const notes = form.getByLabel('Notes');
+  await notes.fill('Good team');
+  await settled(form);
+  await notes.fill('Pay: $95k–$120k');
+  expect(await drawing()).toBe(1);
+  await settled(form);
+  await notes.fill('Good team');
+  await notes.fill('Pay: $90k–$120k');
+  expect(await drawing()).toBe(0);
+  await form.waitForTimeout(100);
+  await form.close();
+  // A restored draft already knows the pay.
+  form = await openForm('/not-a-job?id=m-pay');
+  await expect(form.locator('.pay-bar')).toBeVisible();
+  expect(await drawing()).toBe(0);
+  await form.close();
+});
+
+test('values Claude fills fade in one after another', async () => {
+  await setDatabases([db()], { anthropicKey: 'test-key', claudeAuto: false });
+  env.mock.claude = {
+    status: 200,
+    output: {
+      company: 'Contoso',
+      role: 'Product Manager',
+      city: 'Seattle',
+      work_type: 'Remote',
+      salary_yearly: 120000,
+      base: 'PRODUCT',
+      notes: 'Pay: $120,000 - $140,000 per year',
+    },
+  };
+  const form = await openForm('/job-plain?id=m-claude');
+  const delays = await form.evaluate(async () => {
+    const seen = new Map<string, number>();
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const key = this.closest('[data-field]')?.getAttribute('data-field');
+      const { duration, delay } = args[1] as KeyframeAnimationOptions;
+      if (key && duration === 150) seen.set(key, delay!);
+      return original.apply(this, args);
+    };
+    [...document.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Fill with Claude')!
+      .click();
+    while (!document.querySelector('.ai-badge')) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 50));
+    return [...seen];
+  });
+  expect(delays.map(([key]) => key).slice(0, 3)).toEqual(['company', 'role', 'workType']);
+  expect(delays.map(([, delay]) => delay).slice(0, 3)).toEqual([0, 30, 60]);
+  await form.close();
+});
+
+test('Saved: the check draws on the first save of the day, and is just there on the second', async () => {
+  await setDatabases([db()]);
+  for (const [id, full] of [
+    ['m-saved-1', true],
+    ['m-saved-2', false],
+  ] as const) {
+    const form = await openForm(`/job?id=${id}`);
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    const open = form.getByRole('link', { name: 'Open in Notion' });
+    await expect(open).toBeVisible();
+    // Nothing covers it while the mark plays.
+    await open.click({ trial: true, timeout: 1000 });
+    await expect(form.locator('.saved-mark')).toBeVisible();
+    await expect(form.locator('.saved-mark.full')).toHaveCount(full ? 1 : 0);
+    await form.close();
+  }
 });

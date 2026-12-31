@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
+import { play } from '../motion';
+
 /** Most bars drawn, however many tiers there are. */
 const MAX = 5;
 
@@ -5,8 +8,19 @@ const MAX = 5;
 export function TierBars({ filled, count }: { filled: number; count: number }) {
   const bars = Math.min(count, MAX);
   const on = Math.ceil((filled / Math.max(count, 1)) * bars);
+  const root = useRef<HTMLSpanElement>(null);
+  const was = useRef(on);
+  useLayoutEffect(() => {
+    if (was.current === on) return;
+    was.current = on;
+    [...(root.current?.children ?? [])].forEach((bar, i) =>
+      play(bar, [{ opacity: 0 }, { opacity: getComputedStyle(bar).opacity }], 'fast', {
+        delay: i * 30,
+      }),
+    );
+  }, [on]);
   return (
-    <span className="tier-bars" aria-hidden="true">
+    <span ref={root} className="tier-bars" aria-hidden="true">
       {Array.from({ length: bars }, (_, i) => (
         <span
           key={i}

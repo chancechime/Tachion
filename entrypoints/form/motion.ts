@@ -78,6 +78,30 @@ export function leave(copy: HTMLElement, frames: Keyframe[], time: Token): void 
     );
 }
 
+/** Fades in values Claude just filled, 30 ms apart in form order; each sparkle grows once. */
+export function revealFilled(keys: string[]): void {
+  keys
+    .flatMap((key) => {
+      const el = document.querySelector(`.field[data-field="${key}"]`);
+      return el ? [el] : [];
+    })
+    .forEach((el, i) => {
+      const delay = i * 30;
+      for (const child of el.children)
+        if (!child.classList.contains('label'))
+          play(child, [{ opacity: 0 }, { opacity: 1 }], 150, { delay });
+      play(
+        el.querySelector('.ai-badge'),
+        [
+          { opacity: 0, transform: 'scale(0.8)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        200,
+        { ease: 'settle', delay },
+      );
+    });
+}
+
 /**
  * Leaving edit mode. Call before the change; the returned function plays after it. The panel
  * drops away as a copy, so the form below it works at once, and the fields slide from where

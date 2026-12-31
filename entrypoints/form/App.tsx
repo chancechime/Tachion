@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,7 +15,7 @@ import { baseForRoles } from '@/lib/base';
 import type { CityList } from '@/lib/places';
 import { markSvg } from '@/lib/brand';
 import { applySuggestion } from '@/lib/claude';
-import { cheer, countToday, todayTitle, totalLine } from '@/lib/counter';
+import { cheer, countToday, todayTitle, totalLine, celebrates } from '@/lib/counter';
 import { today } from '@/lib/dates';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
@@ -28,6 +29,7 @@ import {
   isColumnGone,
   locationOptions,
   mapProblems,
+  normalizeOrder,
   resolveMap,
   shownMap,
   stageGroups,
@@ -68,7 +70,8 @@ import { ContactForm, type JobRef } from './ContactForm';
 import { Field, Segmented, Select } from './controls';
 import { FieldIcon, WarningIcon } from './FieldIcon';
 import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
-import { leaveEditor } from './motion';
+import { leaveEditor, play, revealFilled } from './motion';
+import { SavedMark } from './SavedMark';
 import { StageUpdate } from './StageUpdate';
 import { Facts, PayView, SoonView, TileExtras, whenText } from './TileExtras';
 import { optionMark } from './visuals/marks';
@@ -196,9 +199,9 @@ export function App() {
   /** Edit layout was just pressed, so entering plays; not when the editor remounts. */
   const entering = useRef(false);
   const stopEditing = useCallback(() => {
-    const play = leaveEditor();
+    const playLeave = leaveEditor();
     flushSync(() => setEditingLayout(false));
-    play();
+    playLeave();
   }, []);
   /** Edit mode on screen right now (Esc leaves it instead of closing the form). */
   const inEditorRef = useRef(false);
@@ -209,6 +212,29 @@ export function App() {
     ...layoutEdits.current[d.dataSourceId],
   });
   const mapRef = useRef<FieldMap>({});
+  /** Fields Claude filled a moment ago, until they've faded in. */
+  const justFilled = useRef<(keyof FormValues)[]>([]);
+  /** The posting's pay is on the bar (or was when the form opened): it draws only once. */
+  const payKnown = useRef<boolean | null>(null);
+  useLayoutEffect(() => {
+    if (!values || phase !== 'ready') return;
+    if (justFilled.current.length) {
+      const filled = new Set<string>(
+        justFilled.current.map((k) => (k === 'roles' ? 'role' : k === 'cities' ? 'city' : k)),
+      );
+      justFilled.current = [];
+      const inOrder = ['company', ...normalizeOrder(dbRef.current?.fieldOrder)];
+      revealFilled(inOrder.filter((k) => filled.has(k)));
+    }
+    const known = payFacts(values.notes).range !== null;
+    if (known && payKnown.current === false)
+      play(
+        document.querySelector('.fields .pay-fill'),
+        [{ transform: 'scaleX(0)' }, { transform: 'none' }],
+        'draw',
+      );
+    payKnown.current ||= known;
+  }, [values, phase]);
 
   useEffect(() => {
     valuesRef.current = values;
@@ -256,6 +282,7 @@ export function App() {
       });
       setValues(reconcile(next, sc, m));
       setAiFilled((f) => new Set([...f, ...filled]));
+      justFilled.current = filled;
       setClaude({
         kind: 'done',
         text: filled.length
@@ -610,6 +637,7 @@ export function App() {
     return (
       <Shell switcher={switcher}>
         <div className="panel success" role="status">
+          <SavedMark full={celebrates(counts.today)} />
           <h2>{cheer(counts.today) || 'Saved'}</h2>
           {counts.today > 0 && <p className="muted small">Saved to Notion</p>}
           <p>
@@ -1010,7 +1038,7 @@ export function App() {
           </div>
         )}
 
-        <Field label="Company" ai={aiFilled.has('company')} className="title">
+        <Field label="Company" ai={aiFilled.has('company')} className="title" fieldKey="company">
           <input
             ref={companyRef}
             aria-label="Company"
@@ -1034,7 +1062,10 @@ export function App() {
           />
         ) : (
           <>
-            <div className="fields">{order.map(fieldFor)}</div>
+            {/* Another tracker starts fresh, so its values don't slide over from this one's. */}
+            <div key={db?.dataSourceId} className="fields">
+              {order.map(fieldFor)}
+            </div>
             <EditLayoutButton
               disabled={phase === 'saving'}
               returning={inEditorRef.current}

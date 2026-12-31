@@ -707,6 +707,14 @@ a.button {
   margin: 0;
 }
 
+.saved-mark {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .panel.success h2 {
   color: var(--ok);
 }
@@ -1063,6 +1071,7 @@ a.button {
   border-radius: 2px;
   background: var(--accent);
   transform-origin: 0 50%;
+  transition: transform 200ms var(--ease-move);
 }
 
 .step {
@@ -1208,6 +1217,7 @@ button.step:hover {
   display: grid;
   place-items: center;
   width: calc(100% / 15);
+  transition: transform var(--motion-base) var(--ease-move);
 }
 
 .day-marker::after {

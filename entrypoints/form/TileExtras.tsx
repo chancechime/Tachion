@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { FieldKey } from '@/lib/fields';
 import { today } from '@/lib/dates';
 import type { FormValues } from '@/lib/map';
 import { payFacts, tileExtras, type TileSize } from '@/lib/tiles';
 import { daysFrom, rangeText, relativeDay } from '@/lib/visuals';
+import { play } from './motion';
 import { DayStrip } from './visuals/DayStrip';
 import { PayBar } from './visuals/PayBar';
 
@@ -58,10 +59,19 @@ export function whenText(iso: string): string | undefined {
 /** Follow-up at Tall: how soon in large text, over the next two weeks. */
 export function SoonView({ date }: { date: string }) {
   const text = whenText(date);
+  const big = useRef<HTMLSpanElement>(null);
+  const was = useRef(text);
+  useLayoutEffect(() => {
+    if (was.current && was.current !== text)
+      play(big.current, [{ opacity: 0 }, { opacity: 1 }], 'fast');
+    was.current = text;
+  }, [text]);
   if (!text) return null;
   return (
     <span className="soon-view">
-      <span className="big">{text}</span>
+      <span ref={big} className="big">
+        {text}
+      </span>
       <DayStrip days={daysFrom(date, today())} />
     </span>
   );

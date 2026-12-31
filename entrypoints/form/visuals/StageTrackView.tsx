@@ -1,5 +1,6 @@
-import type { KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import type { StageTrack } from '@/lib/visuals';
+import { play } from '../motion';
 
 const STEP_KEYS: Record<string, number> = {
   ArrowLeft: -1,
@@ -30,6 +31,19 @@ export function StageTrackView({
 }) {
   const { steps, at, ended } = track;
   const last = steps.length - 1;
+  const root = useRef<HTMLSpanElement>(null);
+  const was = useRef(at);
+  useLayoutEffect(() => {
+    if (was.current === at) return;
+    was.current = at;
+    // The line fills (CSS), then the new step pops.
+    play(
+      root.current?.querySelector('.now .node'),
+      [{ transform: 'scale(0.8)' }, { transform: 'none' }],
+      200,
+      { ease: 'settle', delay: 90 },
+    );
+  }, [at]);
   const pickable = !!onPick && track.kind === 'steps';
   const half = `${50 / steps.length}%`;
 
@@ -46,7 +60,7 @@ export function StageTrackView({
 
   const showName = current && (named || ended || at === -1 || track.kind === 'groups');
   return (
-    <span className="stage-track">
+    <span className="stage-track" ref={root}>
       <span
         className={`track${ended ? ' ended' : ''}`}
         style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
