@@ -1,18 +1,7 @@
-<p align="center">
-  <img src="public/icon/128.png" width="72" height="72" alt="">
-</p>
-
 <h1 align="center">Tachion</h1>
 
 <p align="center">
-  Log every job application to your Notion tracker, right from the posting.
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/form-dark.png">
-    <img src="docs/images/form-light.png" width="380" alt="The Tachion form for a job posting: company, role, city, stage, salary and notes already filled in, with a Save button.">
-  </picture>
+  <img src="assets/store/marquee-1400x560.png" alt="Tachion: quick-note every job application to Notion, right from the posting. Beside it, the form filled in for an Associate Product Manager job, with a Save to Notion button.">
 </p>
 
 Open a job posting, click the Tachion icon, check the form, press **Save**. Tachion reads the company, role, city, pay and notes from the page, warns you if you've already logged that posting, and adds the row to your Notion database. It works with the tracker you already have (your column names) or creates one for you.
@@ -66,6 +55,13 @@ You can run setup again any time from the options page.
 ### 3. Log your first application
 
 Open a job posting and click the Tachion icon, or the blue circle in the corner of job sites. Check the form, then press **Save** (or ⌘↵ / Ctrl+Enter). **Open in Notion** takes you to the new row.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/form-dark.png">
+    <img src="docs/images/form-light.png" width="380" alt="The Tachion form for a job posting: company, role, city, stage, salary and notes already filled in, with a Save button.">
+  </picture>
+</p>
 
 ## Using Tachion
 
