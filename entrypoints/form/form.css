@@ -66,6 +66,8 @@
 
 body {
   margin: 0;
+  /* Chrome sets extension pages' body to 75%, which made unsized text under 10px. */
+  font-size: inherit;
   accent-color: var(--accent);
   background: var(--bg);
   color: var(--text);

@@ -506,6 +506,28 @@ test('a Claude answer during edit mode fills values and stays in edit mode', asy
 });
 
 // Types for the service-worker callbacks above (they run in the extension, not in Node).
+test('option checkboxes and radios keep their size beside long text', async () => {
+  await setDatabases([db()]);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await expect(page.getByText('Show the Tachion circle on job postings')).toBeVisible();
+  const widths = await page
+    .locator('.radio input')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  expect(widths.length).toBeGreaterThan(2);
+  expect(Math.min(...widths)).toBeGreaterThanOrEqual(12);
+  await page.close();
+});
+
+test('text is 13px, not the 75% Chrome gives extension pages', async () => {
+  await setDatabases([db()]);
+  const form = await openForm('/job?id=text-size');
+  for (const name of ['Save', 'Cancel'])
+    await expect(form.getByRole('button', { name, exact: true })).toHaveCSS('font-size', '13px');
+  await form.close();
+});
+
 declare const chrome: {
   storage: {
     local: {
