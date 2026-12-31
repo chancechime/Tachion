@@ -212,6 +212,9 @@ test('the Contact typed on the job starts the contact, and nothing is saved unti
   await offer.click();
   await expect(form.getByText('Contact for Wingtip · IT Specialist')).toBeVisible();
   await expect(form.getByText('Linked to this job')).toBeVisible();
+  // No empty gap under the name, however tall the panel is.
+  await form.setViewportSize({ width: 400, height: 1100 });
+  expect((await form.locator('.field.title').boundingBox())!.height).toBeLessThan(60);
   await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Ana Ruiz');
   await expect(form.getByLabel('Type')).toHaveValue('Recruiter');
   await expect(form.getByLabel('Email')).toHaveValue('ana@wingtip.com');

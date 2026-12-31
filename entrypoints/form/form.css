@@ -378,6 +378,8 @@ a:focus-visible {
 /* The title's label is for screen readers; the sparkle sits at the end of its line. */
 .field.title {
   position: relative;
+  /* The form is a column: growing here would leave a gap under the name in a tall panel. */
+  flex: none;
 }
 
 .field.title .label-text {
