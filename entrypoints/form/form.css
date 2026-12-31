@@ -820,6 +820,11 @@ form:has(> .layout-editor) {
   overflow-x: hidden;
 }
 
+/* In split mode the page scrolls, not the form, so the panel must stick to the window. */
+.shell.mode-split form:has(> .layout-editor) {
+  overflow: clip visible;
+}
+
 .tile-grid {
   position: relative;
   display: grid;

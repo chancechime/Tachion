@@ -394,6 +394,22 @@ test('dragging a corner resizes: down to Tall, out to Full row, back to Half', a
   await form.close();
 });
 
+test('split mode: the panel stays in view while the page scrolls', async () => {
+  await setDatabases([db()]);
+  const form = await openForm('/job?id=split-panel');
+  await form.goto(`${form.url()}&mode=split`);
+  await editLayout(form);
+  const reset = form.getByRole('button', { name: 'Reset layout' });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  // Focusing the last tile scrolls it clear of the panel.
+  await tile(form, 'Notes, Tall').focus();
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  const notes = (await tile(form, 'Notes, Tall').boundingBox())!;
+  const panel = (await form.getByRole('region', { name: 'Layout' }).boundingBox())!;
+  expect(notes.y + notes.height).toBeLessThanOrEqual(panel.y);
+  await form.close();
+});
+
 test('tiles slide to their places, but not under reduced motion', async () => {
   await setDatabases([db()]);
   const form = await openForm('/job?id=motion');
