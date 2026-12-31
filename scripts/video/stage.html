@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Data Analyst | Wingtip</title>
+    <!-- A made-up posting. Tachion reads it like any other. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "JobPosting",
+        "title": "Junior Data Analyst",
+        "hiringOrganization": { "@type": "Organization", "name": "Wingtip" },
+        "jobLocation": {
+          "@type": "Place",
+          "address": { "addressLocality": "Austin", "addressRegion": "TX" }
+        },
+        "employmentType": "FULL_TIME",
+        "jobBenefits": "Medical, dental, 401(k) match",
+        "baseSalary": {
+          "@type": "MonetaryAmount",
+          "currency": "USD",
+          "value": {
+            "@type": "QuantitativeValue",
+            "minValue": 72000,
+            "maxValue": 86000,
+            "unitText": "YEAR"
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --page: #fff;
+        --ink: #16181d;
+        --soft: #5d6470;
+        --line: #e6e8ec;
+        --bar: #f1f3f6;
+        --block: #eef0f4;
+        --brand: %BLUE%;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #15171c;
+          --ink: #f1f3f6;
+          --soft: #a2a9b5;
+          --line: #2a2e37;
+          --bar: #20232a;
+          --block: #262a33;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        cursor: none !important;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        background: radial-gradient(120% 140% at 0% 0%, #3d6cf0 0%, %BLUE% 45%, %BLUEDEEP% 100%);
+      }
+      #caption {
+        position: absolute;
+        color: #fff;
+        font-weight: 750;
+        letter-spacing: -0.022em;
+        line-height: 1.12;
+        text-wrap: balance;
+      }
+      #caption small {
+        display: block;
+        margin-top: 0.55em;
+        font-size: 0.45em;
+        font-weight: 500;
+        letter-spacing: 0;
+        line-height: 1.4;
+        opacity: 0.86;
+      }
+      #logo {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: #fff;
+        font-size: 30px;
+        font-weight: 750;
+      }
+      #window {
+        position: absolute;
+        border-radius: 18px;
+        overflow: hidden;
+        background: var(--page);
+        box-shadow:
+          0 40px 90px rgb(6 14 48 / 0.45),
+          0 0 0 1px rgb(0 0 0 / 0.08);
+      }
+      #bar {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 20px;
+        background: var(--bar);
+        border-bottom: 1px solid var(--line);
+      }
+      #bar i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--soft);
+        opacity: 0.35;
+      }
+      #bar span {
+        margin-left: 16px;
+        flex: 1;
+        padding: 7px 16px;
+        border-radius: 9px;
+        background: var(--page);
+        color: var(--soft);
+        font-size: 16px;
+      }
+      #view {
+        position: absolute;
+        inset: 52px 0 0;
+        overflow: hidden;
+      }
+      /* Tachion's circle and panel are moved in here, so they sit in the drawn window and zoom with it. */
+      #camera {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      #job {
+        padding: 40px 44px;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+      #job .org {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 650;
+      }
+      #job .org b {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: #0f8a7a;
+        color: #fff;
+      }
+      #job h1 {
+        margin: 18px 0 6px;
+        font-size: 34px;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      #job .meta {
+        color: var(--soft);
+      }
+      #job .apply {
+        display: inline-block;
+        margin: 20px 0 24px;
+        padding: 10px 22px;
+        border-radius: 9px;
+        background: #0f8a7a;
+        color: #fff;
+        font-weight: 600;
+      }
+      #job h2 {
+        font-size: 17px;
+        margin: 20px 0 6px;
+      }
+      #job p,
+      #job ul {
+        margin: 0;
+        max-width: 60ch;
+        color: var(--soft);
+      }
+      #job ul {
+        padding-left: 20px;
+      }
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 9;
+        width: 48px;
+        height: 48px;
+        margin: -6px 0 0 -10px;
+        filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.35));
+        pointer-events: none;
+      }
+      #ring {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 8;
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+        border-radius: 50%;
+        background: %BLUE%;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* The saved row, drawn for the video from the values Tachion sent. Not Notion's own screen. */
+      #tracker {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: none;
+        background: var(--page);
+        padding: calc(26px * var(--k)) calc(28px * var(--k));
+        font-size: calc(15px * var(--k));
+      }
+      #tracker h2 {
+        margin: 0 0 calc(18px * var(--k));
+        font-size: calc(24px * var(--k));
+        letter-spacing: -0.02em;
+      }
+      #tracker table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      #tracker th {
+        text-align: left;
+        color: var(--soft);
+        font-weight: 500;
+      }
+      #tracker th,
+      #tracker td {
+        padding: calc(11px * var(--k)) calc(8px * var(--k));
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      #tracker td:first-child {
+        font-weight: 650;
+      }
+      #tracker .stage {
+        padding: calc(2px * var(--k)) calc(9px * var(--k));
+        border-radius: 99px;
+        background: #d9e6fb;
+        color: #1f3f9e;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #end {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        gap: 26px;
+        color: #fff;
+        padding: 60px;
+        background: radial-gradient(120% 140% at 0% 0%, #3d6cf0 0%, %BLUE% 45%, %BLUEDEEP% 100%);
+      }
+      #end b {
+        font-size: 104px;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+      #end p {
+        margin: 0;
+        font-size: 40px;
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+      #end small {
+        font-size: 27px;
+        opacity: 0.85;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="logo">%LOGO%<span>Tachion</span></div>
+    <div id="caption"></div>
+    <div id="window">
+      <div id="bar">
+        <i></i><i></i><i></i><span>jobs.wingtip.example/job/junior-data-analyst</span>
+      </div>
+      <div id="view">
+        <div id="tracker"></div>
+        <div id="camera">
+          <main id="job">
+            <div class="org"><b>W</b>Wingtip</div>
+            <h1>Junior Data Analyst</h1>
+            <div class="meta">Austin, TX (Hybrid) · Full-time · $72,000 – $86,000</div>
+            <div class="apply">Apply for this job</div>
+            <h2>What you’ll do</h2>
+            <ul>
+              <li>Turn weekly sales data into reports people use.</li>
+              <li>Build and maintain dashboards in SQL.</li>
+              <li>Work with marketing on campaign results.</li>
+            </ul>
+            <h2>What we’re looking for</h2>
+            <ul>
+              <li>1+ years working with SQL and spreadsheets.</li>
+              <li>Clear writing and careful checking.</li>
+            </ul>
+            <h2>Benefits</h2>
+            <p>Medical, dental, 401(k) match and 20 days off.</p>
+          </main>
+        </div>
+      </div>
+    </div>
+    <div id="end">
+      %BIGLOGO%<b>Tachion</b>
+      <p>Quick-note every job application to Notion.</p>
+      <small>For Chrome, Edge and other Chromium browsers</small>
+    </div>
+    <div id="ring"></div>
+    <svg id="cursor" viewBox="0 0 24 24">
+      <path
+        d="M5 3l14 8.2-6.3 1.5-3.4 5.7z"
+        fill="#111"
+        stroke="#fff"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </body>
+</html>

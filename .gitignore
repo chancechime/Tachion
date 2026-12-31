@@ -19,3 +19,8 @@ tests/eval/options.local.json
 tests/eval/real/
 tests/eval/cases.local.json*
 tachion-capture-*.json
+
+# Portfolio videos made by `npm run video`
+/media/
+# Personal to-dos for the author's own tracker
+*.local.md

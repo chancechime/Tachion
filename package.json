@@ -20,7 +20,8 @@
     "eval": "vitest run --config vitest.eval.config.ts",
     "eval:import": "node scripts/import-captures.ts",
     "assets": "node scripts/build-assets.ts",
-    "cities": "node scripts/build-cities.ts"
+    "cities": "node scripts/build-cities.ts",
+    "video": "node scripts/video/record.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

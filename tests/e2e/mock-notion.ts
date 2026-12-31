@@ -471,7 +471,8 @@ export function startMockNotion(port: number): Promise<MockNotion> {
       if (req.method === 'PATCH' && ds && !ds[2]) {
         const found = withOptionIds(sources[ds[1]!])!;
         const properties = { ...found.properties } as Record<string, Column>;
-        for (const [name, cfg] of Object.entries(JSON.parse(raw).properties as object)) {
+        const body = JSON.parse(raw);
+        for (const [name, cfg] of Object.entries((body.properties ?? {}) as object)) {
           const column = properties[name]!;
           const now = column[column.type]!.options!;
           const options = (cfg[column.type].options as Option[]).map((o) =>
@@ -479,7 +480,7 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           );
           properties[name] = { type: column.type, [column.type]: { options } } as Column;
         }
-        sources[ds[1]!] = { ...found, properties };
+        sources[ds[1]!] = { ...found, properties, title: body.title ?? found.title };
         return json(200, sources[ds[1]!]);
       }
       if (req.method === 'POST' && ds?.[2]) {
