@@ -700,6 +700,14 @@ a.button {
   color: var(--accent-deep);
 }
 
+.fields .chip-x {
+  opacity: 1;
+}
+
+.fields .chip-x:hover {
+  color: var(--text);
+}
+
 .fields .segmented {
   flex-wrap: wrap;
   margin: 0 -4px;
@@ -807,6 +815,11 @@ a.button {
   font-size: 13px;
 }
 
+/* A tile dragged past the edge must not make the form scroll sideways. */
+form:has(> .layout-editor) {
+  overflow-x: hidden;
+}
+
 .tile-grid {
   position: relative;
   display: grid;
@@ -842,6 +855,57 @@ a.button {
 
 .tile[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Six dots: where a finger drags from (a mouse can drag anywhere on the tile). */
+.tile-grip {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: grid;
+  padding: 2px;
+  color: var(--muted);
+  opacity: 0.6;
+  touch-action: none;
+}
+
+.tile > .tile-preview .label {
+  padding-right: 14px;
+}
+
+/* The bottom right corner, drawn as a short arc along the tile's edge. */
+.tile-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.tile-corner::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 10px;
+}
+
+.tile[aria-pressed='true'] .tile-corner::after {
+  border-color: var(--accent);
+}
+
+.tile.dragging {
+  z-index: 3;
+  cursor: grabbing;
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 8px 20px rgb(0 0 0 / 0.24);
 }
 
 .tile-room {

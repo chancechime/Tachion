@@ -186,3 +186,40 @@ export function tileExtras(
   else if (tall && key === 'city') out.picks = closest(values.cities.at(-1) ?? '', values.cities);
   return out;
 }
+
+/** The size a corner dragged to `width` x `height` stands for. */
+export function sizeFromDrag(
+  width: number,
+  height: number,
+  grid: { width: number; row: number; gap: number },
+  allowed: TileSize[],
+): TileSize {
+  if (allowed.includes('tall') && height > grid.row * 1.5 + grid.gap) return 'tall';
+  return width > grid.width * 0.75 ? 'full' : 'half';
+}
+
+/** Where a tile sits in the grid. */
+export interface TileBox {
+  key: FieldKey;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * New position (among `boxes`, in form order) of a tile dragged to x, y; null to leave it. It
+ * trades places only past the middle of the tile under the pointer, so tiles of different sizes
+ * don't flip back and forth.
+ */
+export function dragTarget(boxes: TileBox[], key: FieldKey, x: number, y: number): number | null {
+  const from = boxes.findIndex((b) => b.key === key);
+  const to = boxes.findIndex(
+    (b) => x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + b.height,
+  );
+  const a = boxes[from];
+  const b = boxes[to];
+  if (!a || !b || to === from) return null;
+  const past = a.top === b.top ? x - (b.left + b.width / 2) : y - (b.top + b.height / 2);
+  return (to > from ? past > 0 : past < 0) ? to : null;
+}

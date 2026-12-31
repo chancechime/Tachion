@@ -329,6 +329,92 @@ test('keyboard: 1–3 resize, arrows move, changes are announced', async () => {
   await form.close();
 });
 
+/** Presses at a point, moves in steps, and leaves the button down. */
+async function drag(form: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await form.mouse.move(from.x, from.y);
+  await form.mouse.down();
+  for (let i = 1; i <= 6; i++)
+    await form.mouse.move(from.x + ((to.x - from.x) * i) / 6, from.y + ((to.y - from.y) * i) / 6);
+}
+
+test('dragging a tile onto another stores the new order', async () => {
+  await setDatabases([db()]);
+  const form = await openForm('/job?id=drag-move');
+  await editLayout(form);
+  const from = (await tile(form, 'City, Full row').boundingBox())!;
+  const to = (await tile(form, 'Position/Role, Full row').boundingBox())!;
+  const start = { x: from.x + 60, y: from.y + 30 };
+  const end = { x: to.x + 60, y: to.y + 15 };
+  await drag(form, start, end);
+  // It moves live, and is stored only on release.
+  await expect(tile(form, /,/).first()).toHaveAccessibleName('City, Full row');
+  expect((await storedDb()).fieldOrder.slice(0, 1)).not.toEqual(['city']);
+  await form.mouse.up();
+  await expect
+    .poll(async () => (await storedDb()).fieldOrder.slice(0, 3))
+    .toEqual(['city', 'role', 'workType']);
+  await expect(tile(form, 'City, Full row')).toBeFocused();
+
+  // Esc during a drag puts the tile back and stays in edit mode.
+  const city = (await tile(form, 'City, Full row').boundingBox())!;
+  const work = (await tile(form, 'Work type, Full row').boundingBox())!;
+  await drag(form, { x: city.x + 60, y: city.y + 30 }, { x: work.x + 60, y: work.y + 50 });
+  await expect(tile(form, /,/).first()).toHaveAccessibleName('Position/Role, Full row');
+  await form.keyboard.press('Escape');
+  await form.mouse.up();
+  await expect(tile(form, /,/).first()).toHaveAccessibleName('City, Full row');
+  await expect(form.getByRole('button', { name: 'Done' })).toBeVisible();
+  expect((await storedDb()).fieldOrder.slice(0, 3)).toEqual(['city', 'role', 'workType']);
+  await form.close();
+});
+
+test('dragging a corner resizes: down to Tall, out to Full row, back to Half', async () => {
+  await setDatabases([db({ fieldOrder: ['salary', 'stage'] })]);
+  const form = await openForm('/job?id=drag-size');
+  await editLayout(form);
+  const pull = async (name: string, dx: number, dy: number) => {
+    const handle = tile(form, name).locator('.tile-corner');
+    // Waits until the tile has stopped sliding.
+    await handle.hover();
+    const corner = (await handle.boundingBox())!;
+    const from = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 };
+    await drag(form, from, { x: from.x + dx, y: from.y + dy });
+    await form.mouse.up();
+  };
+  const size = async () => (await storedDb()).sizes?.salary;
+  await pull('Salary, Half', 0, 60);
+  await expect.poll(size).toBe('tall');
+  await pull('Salary, Tall', 0, -60);
+  await expect.poll(size).toBe('full');
+  await pull('Salary, Full row', -190, 0);
+  await expect.poll(size).toBe('half');
+  // A tile in the right column has no room to its right: a short pull is enough.
+  await pull('Stage, Half', 26, 0);
+  await expect.poll(async () => (await storedDb()).sizes.stage).toBe('full');
+  await form.close();
+});
+
+test('tiles slide to their places, but not under reduced motion', async () => {
+  await setDatabases([db()]);
+  const form = await openForm('/job?id=motion');
+  await editLayout(form);
+  /** Moves the first tile down and counts the animations that start. */
+  const animations = (key: string) =>
+    form.evaluate(async (k) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true }),
+      );
+      await new Promise((r) => requestAnimationFrame(r));
+      return document.querySelector('.tile-grid')!.getAnimations({ subtree: true }).length;
+    }, key);
+  expect(await animations('ArrowDown')).toBeGreaterThan(0);
+  await form.emulateMedia({ reducedMotion: 'reduce' });
+  await form.waitForTimeout(250);
+  expect(await animations('ArrowDown')).toBe(0);
+  await expect(tile(form, /,/).nth(2)).toHaveAccessibleName('Position/Role, Full row');
+  await form.close();
+});
+
 test('Reset returns to the default layout and keeps the column matches', async () => {
   const map = { company: 'Company ', link: 'Link', salary: 'Salary', source: 'Base', tier: 'Tier' };
   await setDatabases([

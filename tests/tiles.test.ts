@@ -8,8 +8,10 @@ import {
   freeColumns,
   fullRowFields,
   loneHalves,
+  dragTarget,
   moveShown,
   notesLines,
+  sizeFromDrag,
   sizeOf,
   sizesFor,
   tileExtras,
@@ -222,6 +224,50 @@ describe('tileExtras', () => {
     expect(
       extras('city', 'tall', ['Redmond', 'New York', 'Austin']).picks.map((p) => p.value),
     ).toEqual(['Redmond', 'New York']);
+  });
+});
+
+describe('sizeFromDrag', () => {
+  const grid = { width: 372, row: 60, gap: 8 };
+  const all = ['half', 'full', 'tall'] as const;
+
+  it('snaps to Tall by height, else to Full row by width', () => {
+    expect(sizeFromDrag(180, 60, grid, [...all])).toBe('half');
+    expect(sizeFromDrag(300, 60, grid, [...all])).toBe('full');
+    expect(sizeFromDrag(180, 110, grid, [...all])).toBe('tall');
+    expect(sizeFromDrag(180, 110, grid, ['half', 'full'])).toBe('half');
+    expect(sizeFromDrag(300, 110, grid, ['half', 'full'])).toBe('full');
+  });
+});
+
+describe('dragTarget', () => {
+  // Role across the top; Salary and Stage side by side; Tier across the bottom.
+  const boxes = [
+    { key: 'role', left: 0, top: 0, width: 372, height: 60 },
+    { key: 'salary', left: 0, top: 68, width: 182, height: 60 },
+    { key: 'stage', left: 190, top: 68, width: 182, height: 60 },
+    { key: 'tier', left: 0, top: 136, width: 372, height: 60 },
+  ] as const;
+  const at = (key: 'role' | 'salary' | 'stage' | 'tier', x: number, y: number) =>
+    dragTarget([...boxes], key, x, y);
+
+  it('changes place only past the middle of the tile under the pointer', () => {
+    expect(at('role', 50, 90)).toBeNull();
+    expect(at('role', 50, 110)).toBe(1);
+    expect(at('tier', 300, 110)).toBeNull();
+    expect(at('tier', 300, 90)).toBe(2);
+    expect(at('tier', 50, 20)).toBe(0);
+  });
+
+  it('goes by the horizontal middle beside each other', () => {
+    expect(at('salary', 250, 72)).toBeNull();
+    expect(at('salary', 300, 72)).toBe(2);
+    expect(at('stage', 60, 120)).toBe(1);
+  });
+
+  it('stays put over itself and over gaps', () => {
+    expect(at('role', 50, 30)).toBeNull();
+    expect(at('role', 50, 64)).toBeNull();
   });
 });
 

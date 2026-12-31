@@ -31,7 +31,9 @@ import {
   sizesFor,
   type TileSize,
 } from '@/lib/tiles';
+import { GripIcon } from '@/components/Sortable';
 import { TilePreview } from './TilePreview';
+import { useTileDrag } from './useTileDrag';
 
 /** A change to one database's layout. Stored right away; Notion is never touched. */
 export type LayoutPatch = Partial<Pick<TrackerDb, 'map' | 'fieldOrder' | 'hidden' | 'sizes'>>;
@@ -60,16 +62,42 @@ interface Props {
 export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
   const hintId = useId();
   const columnId = useId();
-  const shown = shownFields(db.fieldOrder, shownMap(map, db.hidden));
+  const visible = shownMap(map, db.hidden);
   const [picked, setPicked] = useState<FieldKey | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const selected = picked && shown.includes(picked) ? picked : shown[0];
-  const lone = loneHalves(shown, db.sizes);
-  const hidden = DEFAULT_ORDER.filter((k) => map[k] && !shown.includes(k));
-
   const tiles = useRef(new Map<FieldKey, HTMLButtonElement>());
   /** Tile to focus after the next render: moving one in the page drops its focus. */
   const focusNext = useRef<FieldKey | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+
+  const { draft, dragging, startDrag } = useTileDrag({
+    tiles,
+    grid,
+    panel,
+    order: normalizeOrder(db.fieldOrder),
+    shown: shownFields(db.fieldOrder, visible),
+    sizes: db.sizes,
+    onStart: setPicked,
+    onEnd: (key, next) => {
+      focusNext.current = key;
+      if (!next) return;
+      const place = shownFields(next.fieldOrder ?? db.fieldOrder, visible).indexOf(key) + 1;
+      setAnnouncement(
+        next.sizes
+          ? `${label(key)}, ${SIZE_NAMES[sizeOf(key, next.sizes)]}`
+          : `${label(key)} moved to position ${place} of ${shown.length}`,
+      );
+      onChange(next);
+    },
+  });
+  /** What's on screen: the stored layout, or the one being dragged into shape. */
+  const sizes = draft?.sizes ?? db.sizes;
+  const shown = shownFields(draft?.fieldOrder ?? db.fieldOrder, visible);
+  const selected = picked && shown.includes(picked) ? picked : shown[0];
+  const lone = loneHalves(shown, sizes);
+  const hidden = DEFAULT_ORDER.filter((k) => map[k] && !shown.includes(k));
+
   useLayoutEffect(() => {
     const key = focusNext.current;
     if (!key) return;
@@ -159,14 +187,14 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
   return (
     <div className="layout-editor" onKeyDown={onKeyDown}>
       {/* "application": screen readers pass the arrow and number keys through to the tiles. */}
-      <div className="tile-grid" role="application" aria-label="Form fields">
+      <div ref={grid} className="tile-grid" role="application" aria-label="Form fields">
         {shown.map((key) => {
-          const size = sizeOf(key, db.sizes);
+          const size = sizeOf(key, sizes);
           return (
             <Fragment key={key}>
               <button
                 type="button"
-                className={`tile ${size}`}
+                className={`tile ${size}${dragging === key ? ' dragging' : ''}`}
                 data-field={key}
                 aria-label={`${label(key)}, ${SIZE_NAMES[size]}`}
                 aria-pressed={key === selected}
@@ -175,6 +203,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                   if (el) tiles.current.set(key, el);
                   else tiles.current.delete(key);
                 }}
+                onPointerDown={(e) => startDrag(e, key)}
                 onClick={() => setPicked(key)}
               >
                 <TilePreview
@@ -184,14 +213,22 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                   label={label(key)}
                   options={optionsFor(key)}
                 />
+                <span className="tile-grip">
+                  <GripIcon />
+                </span>
+                <span className="tile-corner" />
               </button>
-              {lone.has(key) && <span className="tile-room">Room for a small tile</span>}
+              {lone.has(key) && (
+                <span className="tile-room" data-after={key}>
+                  Room for a small tile
+                </span>
+              )}
             </Fragment>
           );
         })}
       </div>
 
-      <section className="layout-panel" aria-label="Layout">
+      <section ref={panel} className="layout-panel" aria-label="Layout">
         {selected && (
           <>
             <h2>How should {label(selected)} look?</h2>
@@ -201,7 +238,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                   key={size}
                   type="button"
                   aria-label={SIZE_NAMES[size]}
-                  aria-pressed={size === sizeOf(selected, db.sizes)}
+                  aria-pressed={size === sizeOf(selected, sizes)}
                   onClick={() => resize(selected, size)}
                 >
                   <TilePreview
@@ -260,7 +297,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
         )}
         <div className="layout-foot">
           <span id={hintId} className="muted">
-            Arrow keys move a tile, 1–3 resize it
+            Drag tiles or their corners, or use arrows and 1–3
           </span>
           <button type="button" className="link-button" onClick={reset}>
             Reset layout
