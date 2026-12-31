@@ -151,3 +151,94 @@ test('Follow-up says how soon; Tall adds a 14-day strip', async () => {
   await expect(followUp.locator('.big')).toHaveCount(0);
   await form.close();
 });
+
+test('Tier has bars, work type has icons, and new roles and cities say so', async () => {
+  const sizes = { tier: 'half', role: 'full', city: 'full', notes: 'full' };
+  await setDatabases([db({ sizes, defaultTier: '1 Want' })]);
+  let form = await openForm('/job?id=bars');
+  await expect(field(form, 'Tier').locator('.tier-bars .on')).toHaveCount(3);
+  await form.getByLabel('Tier').selectOption('3 Stretch');
+  await expect(field(form, 'Tier').locator('.tier-bars .on')).toHaveCount(1);
+  await expect(field(form, 'Work type').locator('.work-icon')).toHaveCount(3);
+
+  const roles = form.getByRole('combobox', { name: 'Position/Role' });
+  await expect(field(form, 'Position/Role').locator('.new-mark')).toHaveCount(0);
+  await roles.fill('Chief Tinkerer');
+  await roles.press('Enter');
+  await expect(field(form, 'Position/Role').locator('.new-mark')).toHaveText('new');
+  await form.close();
+
+  await setDatabases([db({ sizes: { tier: 'tall', workType: 'tall' } })]);
+  form = await openForm('/job?id=bars-tall');
+  await expect(field(form, 'Tier').locator('.tier-bars')).toHaveCount(3);
+  await expect(field(form, 'Work type')).toContainText('Austin');
+  await form.close();
+});
+
+test('Notes at Tall shows chips and leaves the text alone; Full row counts the lines', async () => {
+  const text = 'Pay: $95k\nBenefits: medical\nSchedule: Full-time\nGood team';
+  await setDatabases([db()]);
+  let form = await openForm('/job?id=chips');
+  const notes = form.getByLabel('Notes');
+  await notes.fill(text);
+  await expect(field(form, 'Notes').locator('.fact')).toHaveText(['$95k', 'medical', 'Full-time']);
+  await notes.press('End');
+  await notes.pressSequentially('!');
+  await expect(notes).toHaveValue(`${text}!`);
+  await form.close();
+
+  await env.worker.evaluate(async () => {
+    const { settings } = (await chrome.storage.local.get('settings')) as {
+      settings: { databases: { sizes?: object }[] };
+    };
+    settings.databases[0]!.sizes = { notes: 'full' };
+    await chrome.storage.local.set({ settings });
+  });
+  form = await openForm('/job?id=chips');
+  await expect(field(form, 'Notes').locator('.label-note')).toHaveText('4 lines');
+  await form.close();
+});
+
+test('size previews never cut a value off', async () => {
+  await setDatabases([db({ defaultTier: '2 Reachable' })]);
+  const form = await openForm('/job?id=previews');
+  await form.getByLabel('Notes').fill('Pay: $95,000–$120,000/year\nBenefits: medical, 401(k)');
+  const roles = form.getByRole('combobox', { name: 'Position/Role' });
+  await roles.fill('Junior Data Analyst');
+  await roles.press('Enter');
+  await form.getByRole('radio', { name: 'Hybrid' }).click();
+  await editLayout(form);
+  const tiles = form.locator('.tile');
+  for (let i = 0; i < (await tiles.count()); i++) {
+    await tiles.nth(i).click();
+    const cut = await form
+      .locator('.size-options .preview-value')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1)
+          .map((el) => el.textContent),
+      );
+    expect(cut, (await tiles.nth(i).getAttribute('aria-label'))!).toEqual([]);
+  }
+  // Salary's previews: a short amount, then the pay bar.
+  await tile(form, 'Salary, Half').click();
+  const options = form.locator('.size-options > button');
+  await expect(options.nth(0).locator('.preview-value')).toHaveText('$70k');
+  await expect(options.nth(1).locator('.pay-bar')).toBeVisible();
+  await expect(options.nth(2).locator('.pay-bar')).toBeVisible();
+  for (const el of await form.locator('.size-options *').all())
+    expect(await el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(
+      10.9,
+    );
+  await form.close();
+});
+
+// Types for the service-worker callback above (it runs in the extension, not in Node).
+declare const chrome: {
+  storage: {
+    local: {
+      get: (key: string) => Promise<object>;
+      set: (items: object) => Promise<void>;
+    };
+  };
+};

@@ -119,16 +119,39 @@ export function addText(key: FieldKey, map: FieldMap): string {
   return `Add ${key === 'base' ? fieldLabel(key, map) : fieldLabel(key, map).toLowerCase()}`;
 }
 
-/** The Pay, Benefits and Schedule lines of the notes, for the Salary tile. */
-export function notesLines(notes: string): { pay?: string; benefits?: string; schedule?: string } {
-  const out: { pay?: string; benefits?: string; schedule?: string } = {};
+type Fact = 'pay' | 'benefits' | 'schedule';
+
+/** The Pay, Benefits and Schedule lines of the notes (the first of each), and the other lines. */
+function splitNotes(notes: string): { facts: Partial<Record<Fact, string>>; rest: string[] } {
+  const facts: Partial<Record<Fact, string>> = {};
+  const rest: string[] = [];
   for (const line of notes.split('\n')) {
     const m = line.match(/^\s*(pay|benefits|schedule):\s*(.*\S)/i);
-    if (!m) continue;
-    const name = m[1]!.toLowerCase() as keyof typeof out;
-    out[name] ??= m[2]!;
+    const name = m?.[1]!.toLowerCase() as Fact | undefined;
+    if (name && !facts[name]) facts[name] = m![2]!;
+    else rest.push(line);
   }
-  return out;
+  return { facts, rest };
+}
+
+export function notesLines(notes: string): Partial<Record<Fact, string>> {
+  return splitNotes(notes).facts;
+}
+
+/** Notes at Tall: the facts as chips, then the lines they weren't taken from. */
+export function noteChips(notes: string): { chips: string[]; rest: string } {
+  const { facts, rest } = splitNotes(notes);
+  const { pay, benefits, schedule } = facts;
+  return {
+    chips: [pay, benefits, schedule].filter((t) => t !== undefined),
+    rest: rest.join('\n'),
+  };
+}
+
+/** "4 lines" for notes a one-line tile can't show in full. */
+export function linesNote(notes: string): string | undefined {
+  const count = notes.trimEnd().split('\n').length;
+  return count > 1 ? `${count} lines` : undefined;
 }
 
 /** What the Salary tile draws from the notes. `range` is null unless the pay is yearly dollars. */

@@ -39,6 +39,8 @@ import {
   editFirstLine,
   fieldLabel,
   fullRowFields,
+  linesNote,
+  noteChips,
   payFacts,
   shownFields,
   sizeOf,
@@ -66,7 +68,8 @@ import { Field, Segmented, Select } from './controls';
 import { FieldIcon, WarningIcon } from './FieldIcon';
 import { LayoutEditor, type LayoutPatch } from './LayoutEditor';
 import { StageUpdate } from './StageUpdate';
-import { PayView, SoonView, TileExtras, whenText } from './TileExtras';
+import { Facts, PayView, SoonView, TileExtras, whenText } from './TileExtras';
+import { optionMark } from './visuals/marks';
 import { StageTrackView } from './visuals/StageTrackView';
 
 const params = new URLSearchParams(location.search);
@@ -681,14 +684,19 @@ export function App() {
       value: values[key],
       onChange: (v: string) => set(key, v),
       allowNew,
-      // Tier draws bars and work type icons instead.
-      colors: key === 'workType' || key === 'tier' ? undefined : fieldColors(schema, map, key),
+      mark: optionMark(key, options, fieldColors(schema, map, key)),
     };
-    return choiceStyle(key, size, options.length) === 'dropdown' ? (
-      <Select {...props} empty={addText(key, map)} />
-    ) : (
-      <Segmented {...props} wrap={size === 'tall'} />
-    );
+    if (choiceStyle(key, size, options.length) === 'dropdown')
+      return <Select {...props} empty={addText(key, map)} />;
+    if (key === 'tier' && size === 'full')
+      // One set of bars for the current tier; at Tall each option has its own.
+      return (
+        <div className="tile-with-bars">
+          {props.mark(values.tier)}
+          <Segmented {...props} mark={undefined} />
+        </div>
+      );
+    return <Segmented {...props} wrap={size === 'tall'} />;
   };
 
   const fieldFor = (key: FieldKey): ReactNode => {
@@ -727,6 +735,7 @@ export function App() {
               onChange={setRoles}
               placeholder={addText('role', map)}
               isNew={isText('role') ? undefined : isNewRole}
+              tagNew={size !== 'half'}
             />
             <TileExtras {...extras} options={roleOptions} onPick={(v) => setRoles([v])} />
           </Field>
@@ -735,6 +744,11 @@ export function App() {
         return (
           <Field key={key} label="Work type" ai={aiFilled.has('workType')} {...tile}>
             {choice('workType', 'Work type', loc.workTypes)}
+            {size === 'tall' && map.city && values.cities.length > 0 && (
+              <span className="tile-extra-line">
+                {values.cities.map((c) => c.trim()).join(', ')}
+              </span>
+            )}
           </Field>
         );
       case 'city':
@@ -747,6 +761,7 @@ export function App() {
               onChange={(v) => set('cities', v)}
               placeholder={values.cities.length ? 'Add another' : addText('city', map)}
               isNew={isText('city') ? undefined : isNewCity}
+              tagNew={size !== 'half'}
             />
             {/* Suggestions resemble the last city, so picking one replaces it. */}
             <TileExtras
@@ -847,7 +862,14 @@ export function App() {
         );
       case 'notes':
         return (
-          <Field key={key} label="Notes" ai={aiFilled.has('notes')} {...tile}>
+          <Field
+            key={key}
+            label="Notes"
+            ai={aiFilled.has('notes')}
+            note={size === 'full' ? linesNote(values.notes) : undefined}
+            {...tile}
+          >
+            {size === 'tall' && <Facts items={noteChips(values.notes).chips} />}
             {size === 'tall' ? (
               <textarea
                 aria-label="Notes"

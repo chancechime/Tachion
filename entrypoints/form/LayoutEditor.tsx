@@ -15,6 +15,7 @@ import {
   locationOptions,
   normalizeOrder,
   shownMap,
+  stageGroups,
   type FieldKey,
   type FieldMap,
 } from '@/lib/fields';
@@ -123,7 +124,8 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
         : fieldOptions(schema, map, key);
   const label = (key: FieldKey) => fieldLabel(key, map);
   const look = (key: FieldKey) => ({
-    colors: key === 'workType' || key === 'tier' ? undefined : fieldColors(schema, map, key),
+    colors: fieldColors(schema, map, key),
+    groups: stageGroups(schema, map),
     empty: addText(key, map),
     gone: isColumnGone(schema, map, key),
   });
@@ -257,6 +259,7 @@ export function LayoutEditor({ db, map, schema, values, onChange }: Props) {
                     label={label(selected)}
                     options={optionsFor(selected)}
                     {...look(selected)}
+                    mini
                   />
                   <span className="size-name">{SIZE_NAMES[size]}</span>
                 </button>

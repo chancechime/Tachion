@@ -1103,6 +1103,63 @@ button.step:hover {
   background: var(--node);
 }
 
+.tier-bars {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  margin-right: 7px;
+}
+
+.tier-bars > span {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--node);
+  opacity: 0.45;
+}
+
+.tier-bars > .on {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.segmented .tier-bars {
+  height: 11px;
+  margin-right: 6px;
+}
+
+.work-icon {
+  flex-shrink: 0;
+  margin-right: 5px;
+  vertical-align: -3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.new-mark {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tile-with-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tile-with-bars > .segmented {
+  flex: 1;
+}
+
 .days {
   position: relative;
   display: grid;
@@ -1359,18 +1416,29 @@ form:has(> .layout-editor) {
 }
 
 .tile-preview .label-text,
-.preview-value,
 .preview-line {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tall .preview-value {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
+/* Long values wrap instead of being cut off; only running text stops, after a few lines. */
+.preview-value {
+  min-width: 0;
+  line-height: 1.3;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+:is(.notes, .website) .preview-value {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tall.notes .preview-value {
+  -webkit-line-clamp: 5;
 }
 
 .preview-line {
@@ -1405,6 +1473,15 @@ form:has(> .layout-editor) {
   background: var(--accent-soft);
   color: var(--accent-deep);
   font-weight: 600;
+}
+
+.preview-option > svg,
+.preview-option > .tier-bars {
+  vertical-align: -3px;
+}
+
+.preview-option > .tier-bars {
+  vertical-align: -1px;
 }
 
 .layout-panel {
@@ -1470,60 +1547,108 @@ form:has(> .layout-editor) {
 .size-options .tile-preview {
   flex: none;
   width: 100%;
-  height: 40px;
+  min-height: 44px;
   gap: 1px;
-  padding: 4px 7px;
+  padding: 5px 7px;
   overflow: hidden;
   border-radius: 8px;
   background: var(--tile);
   text-align: left;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .size-options .tile-preview.half {
-  width: 66%;
-}
-
-/* No room for "Pay" beside the amount. */
-.size-options .tile-preview.full .preview-line .muted {
-  display: none;
+  width: 74%;
 }
 
 .size-options .tile-preview.tall {
-  height: 82px;
+  height: 96px;
 }
 
 .size-options .tile-preview .label,
 .size-options .preview-line,
+.size-options .pay-view,
+.size-options .fact,
 .size-options .preview-option {
-  font-size: 10px;
+  font-size: 11px;
+}
+
+.size-options .field-icon {
+  display: none;
+}
+
+.size-options .preview-value,
+.size-options .track-current,
+.size-options .pay-range,
+.size-options .big {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.size-options :is(.notes, .website) .preview-value {
+  -webkit-line-clamp: 4;
+}
+
+/* Room for the corner beside the end of the bar. */
+.tile .full .pay-view {
+  padding-right: 14px;
+}
+
+.size-options .preview-value.muted {
+  font-weight: 400;
+}
+
+.size-options .tile-preview.tall .big {
+  font-size: 15px;
 }
 
 .size-options .tile-preview .preview-body {
-  gap: 1px 5px;
+  flex-flow: row wrap;
+  gap: 0 5px;
 }
 
-.size-options .preview-row {
+.size-options .preview-row,
+.size-options .facts {
   gap: 2px;
 }
 
-.size-options .tile-preview.full .preview-row {
-  flex-wrap: nowrap;
-}
-
-.size-options .preview-option {
+.size-options :is(.preview-option, .fact) {
   padding: 0 4px;
   border-radius: 5px;
 }
 
-/* In a tight row the chosen option stays readable. */
-.size-options .preview-option.on {
-  flex-shrink: 0;
+.size-options .pay-view {
+  flex: none;
+  gap: 2px;
 }
 
-.size-options .preview-value.dropdown {
-  display: block;
+.size-options .pay-ends {
+  display: none;
+}
+
+/* Steps without their names; the current one is written below. */
+.size-options .step {
+  min-height: 0;
+}
+
+.size-options .step > :not(.node) {
+  display: none;
+}
+
+.size-options .node {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}
+
+.size-options .step.now .node {
+  box-shadow: none;
+}
+
+.size-options .track-line {
+  top: 4px;
 }
 
 .column-row,

@@ -10,6 +10,7 @@ import {
   loneHalves,
   dragTarget,
   moveShown,
+  noteChips,
   notesLines,
   payFacts,
   sizeFromDrag,
@@ -154,6 +155,19 @@ describe('notes', () => {
     });
     expect(notesLines('Pay:\nI will pay: later')).toEqual({});
     expect(notesLines('')).toEqual({});
+  });
+
+  it('splits the facts from the rest of the notes', () => {
+    expect(noteChips('Pay: $95k\nBenefits: medical, 401(k)\nGood team')).toEqual({
+      chips: ['$95k', 'medical, 401(k)'],
+      rest: 'Good team',
+    });
+    // Only the first line of each kind becomes a chip; nothing is dropped.
+    expect(noteChips('One\nPay: $95k\nPay: or more')).toEqual({
+      chips: ['$95k'],
+      rest: 'One\nPay: or more',
+    });
+    expect(noteChips('')).toEqual({ chips: [], rest: '' });
   });
 
   it('edits the first line and keeps the others', () => {

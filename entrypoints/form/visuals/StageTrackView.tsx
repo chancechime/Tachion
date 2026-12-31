@@ -17,6 +17,7 @@ export function StageTrackView({
   current,
   onPick,
   pointerOnly,
+  named,
 }: {
   track: StageTrack;
   /** The stage's name, shown when it isn't a step of its own (Rejected, a new stage, a group). */
@@ -24,6 +25,8 @@ export function StageTrackView({
   onPick?: (stage: string) => void;
   /** The same choice has buttons below, so keyboards and screen readers skip the steps. */
   pointerOnly?: boolean;
+  /** Always name the stage below, for sizes too small for step labels. */
+  named?: boolean;
 }) {
   const { steps, at, ended } = track;
   const last = steps.length - 1;
@@ -41,7 +44,7 @@ export function StageTrackView({
     onPick(steps[to]!.value!);
   };
 
-  const named = current && (ended || at === -1 || track.kind === 'groups');
+  const showName = current && (named || ended || at === -1 || track.kind === 'groups');
   return (
     <span className="stage-track">
       <span
@@ -88,7 +91,7 @@ export function StageTrackView({
           );
         })}
       </span>
-      {named && <span className="track-current">{current.trim()}</span>}
+      {showName && <span className="track-current">{current.trim()}</span>}
     </span>
   );
 }

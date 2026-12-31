@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { matchOption } from '@/lib/schema';
 import type { TileSize } from '@/lib/tiles';
-import { OptionDot } from './FieldIcon';
 
 /** Who fills fields automatically. One place to change when there's another provider. */
 export const AI_PROVIDER = 'Claude';
@@ -111,7 +110,7 @@ export function Select({
   value,
   onChange,
   allowNew,
-  colors,
+  mark,
   empty = '—',
 }: {
   label: string;
@@ -119,8 +118,8 @@ export function Select({
   value: string;
   onChange: (v: string) => void;
   allowNew?: boolean;
-  /** Option name -> Notion color, shown as a dot beside the current value. */
-  colors?: Record<string, string>;
+  /** Small picture beside the current value (see visuals/marks.tsx). */
+  mark?: (option: string) => ReactNode;
   /** Shown while nothing is chosen. */
   empty?: string;
 }) {
@@ -142,7 +141,7 @@ export function Select({
 
   return (
     <div className="select-row">
-      <OptionDot color={colors?.[value]} />
+      {mark?.(value)}
       <select
         aria-label={label}
         className={value ? undefined : 'empty'}
@@ -176,7 +175,7 @@ export function Segmented({
   onChange,
   allowNew,
   wrap,
-  colors,
+  mark,
 }: {
   label: string;
   options: string[];
@@ -185,7 +184,8 @@ export function Segmented({
   allowNew?: boolean;
   /** Buttons keep their own width and run over several lines (Tall tiles). */
   wrap?: boolean;
-  colors?: Record<string, string>;
+  /** Small picture before each option's name. */
+  mark?: (option: string) => ReactNode;
 }) {
   const [adding, setAdding] = useState(false);
   if (!options.length && !allowNew)
@@ -214,7 +214,7 @@ export function Segmented({
           className={value === o ? 'on' : ''}
           onClick={() => onChange(value === o ? '' : o)}
         >
-          <OptionDot color={colors?.[o]} />
+          {mark?.(o)}
           {o.trim()}
           {isNew && o === value && ' (new)'}
         </button>
