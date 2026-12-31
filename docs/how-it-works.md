@@ -22,7 +22,7 @@ The details behind each part of the form. For setup, see the [README](../README.
   New options are always just the city name. "United States", "Anywhere" and "Remote" are never picked, and "Washington, DC" means DC.
 
 - **Agency posts:** "on behalf of our client, Contoso Health" makes the client the company. On the agency's own site, Source becomes Agency; on LinkedIn or Indeed it stays the board.
-- **Notes without Claude:** pay (hourly and monthly too, e.g. `Pay: $24–$28/hour`), benefits and schedule (full-time, hours) come from the page's JSON-LD. Without structured pay, the first "$X–$Y per hour/year" in the page text is used; a yearly figure also fills Salary, hourly pay only goes into Notes. Amounts with no unit ("$40 million raised") are ignored.
+- **Notes without Claude:** pay (hourly and monthly too, e.g. `Pay: $24–$28/hour`), benefits and schedule (full-time, hours) come from the page's JSON-LD. Without structured pay, the first "$X–$Y per hour/year" in the page text is used; a yearly figure also fills Salary, hourly pay only goes into Notes. Amounts with no unit ("$40 million raised") are ignored. Pay in another currency, or a small amount with no unit, isn't put in Salary.
 - **Defaults:**
   - Link is the tab URL with tracking params removed (LinkedIn and Indeed links are canonicalized).
   - Source comes from the hostname.

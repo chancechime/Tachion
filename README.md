@@ -123,17 +123,18 @@ npm run eval         # extraction accuracy on saved pages; add ANTHROPIC_API_KEY
 <details>
 <summary>All scripts</summary>
 
-| Command                        | What it does                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `npm run dev` / `dev:edge`     | WXT dev mode with a fresh browser profile                                                                    |
-| `npm run build` / `build:edge` | Production builds in `.output/`                                                                              |
-| `npm run zip`                  | Store-ready zip                                                                                              |
-| `npm run lint`                 | `tsc --noEmit` and the Prettier check                                                                        |
-| `npm test`                     | Unit tests                                                                                                   |
-| `npm run e2e`                  | Builds against a local mock (`.output/e2e`) and drives the extension in Chromium                             |
-| `npm run eval`                 | Scores extraction and resume rules on `tests/eval/` for free; with `ANTHROPIC_API_KEY` it also scores Claude |
-| `npm run assets`               | Renders the icons and store images from `lib/brand.ts`                                                       |
-| `npm run cities`               | Regenerates the bundled US city list from Census data                                                        |
+| Command                        | What it does                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev` / `dev:edge`     | WXT dev mode with a fresh browser profile                                                                                                     |
+| `npm run build` / `build:edge` | Production builds in `.output/`                                                                                                               |
+| `npm run zip`                  | Store-ready zip                                                                                                                               |
+| `npm run lint`                 | `tsc --noEmit` and the Prettier check                                                                                                         |
+| `npm test`                     | Unit tests                                                                                                                                    |
+| `npm run e2e`                  | Builds against a local mock (`.output/e2e`) and drives the extension in Chromium                                                              |
+| `npm run eval`                 | Scores what the form would show on saved postings, for free; `EVAL_HELD=1` adds the held half; with `ANTHROPIC_API_KEY` it also scores Claude |
+| `npm run eval:import`          | Adds captured postings from Downloads to the accuracy test                                                                                    |
+| `npm run assets`               | Renders the icons and store images from `lib/brand.ts`                                                                                        |
+| `npm run cities`               | Regenerates the bundled US city list from Census data                                                                                         |
 
 </details>
 
@@ -145,6 +146,7 @@ CI runs lint, unit tests, both builds and the end-to-end tests on every push.
 
 - [How it works](docs/how-it-works.md): how each field is read and filled.
 - [Manual QA checklist](docs/qa-checklist.md): what to check in a real browser before a release.
+- [Accuracy test](docs/accuracy-test.md): how to measure the reader on real postings.
 - [PLAN.md](PLAN.md): build plan and progress.
 
 <details>
