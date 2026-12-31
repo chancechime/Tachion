@@ -18,4 +18,23 @@ Ollama answers 403 to `chrome-extension://` origins. Removing the header with a 
 | granite4.2:3b, 2.2 GB | 8192   | 32%                | Stopped while loading: free memory fell to 6% (limit 10%)                      |
 | granite4.2:3b, 2.2 GB | 4096   | 37%                | Stopped while loading: free memory fell to 4% (limit 10%)                      |
 
-No posting was completed, so accuracy and normal reading speed are unknown. The apps open during the last run included Dia, Figma, VS Code, Notion, Spotify and Granola.
+No posting was completed with these two models. The apps open during the last run included Dia, Figma, VS Code, Notion, Spotify and Granola.
+
+## granite3.3:2b (1.55 GB): fits, but not accurate enough as is
+
+4096 window, 27% memory free before, 14% at the lowest. Loads in 6 s and uses 1.9 GB.
+
+| Posting                       | Time   |
+| ----------------------------- | ------ |
+| Short (5,000 characters), 1st | 22.2 s |
+| Short (5,000 characters), 2nd | 20.5 s |
+| Three made-up eval pages      | 9–13 s |
+
+About half the time on the short postings went on writing: the model copied the duties into Notes. A full 15,000-character posting wasn't tried.
+
+Raw answers on the three made-up pages, before merging with the built-in reader: 11 of 18 right, 7 wrong, none left blank by mistake.
+
+- City: "El Segundo, CA" (should be the city alone); "Remote" for a job with no city
+- Salary: 120000 instead of 95000; 24000 for an hourly job
+- Resume version: GENERAL for a product role, ADMIN for a support role
+- Company: the staffing agency instead of its client
