@@ -126,7 +126,8 @@ export function FieldMapEditor({ schema, map, order, hidden, onChange }: Props) 
         to it then takes the whole row. Drag the dots to change the order of the form. Work type and
         City may use the same column (e.g. one Location multi-select holding Remote, Hybrid, On-site
         and cities). Resume version is for people who keep several resumes (by field, level…); with
-        one resume, leave it Not used.
+        one resume, leave it Not used. To resize fields, or arrange them on the form itself, press
+        Edit layout at the end of the form.
       </p>
     </div>
   );

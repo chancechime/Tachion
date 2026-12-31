@@ -18,7 +18,7 @@
 Open a job posting, click the Tachion icon, check the form, press **Save**. Tachion reads the company, role, city, pay and notes from the page, warns you if you've already logged that posting, and adds the row to your Notion database. It works with the tracker you already have (your column names) or creates one for you.
 
 - **Works on any job page**, with extra support for LinkedIn, Indeed, Handshake, Greenhouse, Lever, Ashby, Workday and about 15 other applicant systems.
-- **Your tracker, your columns.** Setup matches its fields to your columns; turn off what you don't track and order the rest.
+- **Your tracker, your columns.** Setup matches its fields to your columns; turn off what you don't track, and move and resize the rest right on the form.
 - **Find jobs too.** Type a position and a location, and Tachion opens the matching Google search over Greenhouse, Lever, Ashby, Workday and more.
 - **Several trackers.** Switch between them from the form.
 - **Nothing saves without you.** Every value is editable, and Notion only changes when you press Save.
@@ -73,6 +73,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 - **Popup or split.** In options, choose whether the form opens as a popup or beside the posting. Split uses Chrome's built-in Split View when your browser has it, and otherwise moves the window to the left and opens the form on the right.
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **New options.** Type a role or city that isn't in your list and it becomes a new option when you save. Dropdowns like Source end in **Add new…**.
+- **Edit layout.** Press **Edit layout** under the last field to arrange the form. Drag a tile to move it or pull its corner to resize it, or pick **Half**, **Full row** or **Tall** from the previews below; bigger sizes show more, like the pay range beside Salary. You can also change the Notion column a field writes to, or hide it and add it back. With the keyboard, arrows move the focused tile, 1–3 resize it and Esc finishes. Changes are kept as you make them, per tracker; **Reset layout** goes back to the default.
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
 - **Contacts.** Optional. In options, under **Outreach**, choose a Notion database for people. After saving a job (or on one you've already logged), press **Add a contact** to save a name, job title, LinkedIn link, email, type and message status, linked to that job. Setting the status to **Sent** fills in today and a follow-up 7 days later. You type or paste the details; Tachion doesn't read LinkedIn profiles.
 - **More trackers.** Options → Databases → **Add a database**. Each one has its own fields and defaults. With two or more, a dropdown in the form's header switches between them.
@@ -81,7 +82,7 @@ How each field is filled, and the rules behind it: [docs/how-it-works.md](docs/h
 
 ## Claude (optional)
 
-With an Anthropic API key, Claude reads the posting when the form opens and suggests the company, role, city, work type, salary, resume version and short notes (pay, benefits, schedule, must-haves). Fields it filled are tagged **Claude** until you edit them, it never overwrites what you typed, and nothing is saved until you press Save.
+With an Anthropic API key, Claude reads the posting when the form opens and suggests the company, role, city, work type, salary, resume version and short notes (pay, benefits, schedule, must-haves). Fields it filled carry a small sparkle until you edit them, it never overwrites what you typed, and nothing is saved until you press Save.
 
 1. Create a key at [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys). This is the Claude Console, separate from a claude.ai subscription; add a few dollars of credit under **Billing**.
 2. Paste it on setup's last step or in options, under **Claude**.
