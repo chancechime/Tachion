@@ -123,6 +123,9 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Options → Outreach: a contacts database appears once shared with the integration (••• → Connections); choosing it shows "Linked to your tracker through “Application”".
 - [ ] Options → Outreach → **Create a contacts database**: it appears in the chosen page with its Status and Type choices in color, Company links to the tracker, and the tracker has a new Contacts column. The same on setup's last step.
 - [ ] Save a job, then **Add a contact**: company is filled in; Status Sent fills Sent on (today) and Follow up on (7 days later); the saved row in Notion links to the job, and the job's row links back.
+- [ ] Type "Ana Ruiz, recruiter" in the job's Contact and save: the button says **Add Ana Ruiz to contacts** and opens with name and type filled in. Nothing is in the contacts database until **Save contact**.
+- [ ] LinkedIn: type only the end of a profile's address; it becomes the full link when you leave the box, and the link opens the right profile.
+- [ ] Setup: the Defaults step has **Ask to save after I apply**, and the last step lists Edit layout, Find jobs, Notes and the keyboard shortcut.
 - [ ] Popup mode: type a name, click the page to copy a LinkedIn link (popup closes), reopen on the same posting, **Add a contact** on the banner: the name is still there.
 - [ ] Split mode: the form stays open after saving a job; **Done** closes it and restores the window.
 

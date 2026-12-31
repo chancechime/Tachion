@@ -1,6 +1,6 @@
 {
   "name": "tachion",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Log job applications to Notion in one click.",

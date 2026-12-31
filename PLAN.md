@@ -90,9 +90,18 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Tile visuals and motion: pay bar, stage track, follow-up strip, Notion colors, Undo, visual layout for new databases
 - [ ] Test tile visuals with five people (`specs/2026-12-31-tile-visuals-motion-design.md`)
 - [x] Keyboard shortcut, all-time total, "Update stage" on jobs already logged
-- [x] Accuracy test tooling (`docs/accuracy-test.md`) and release run-through (`docs/release-0.2-checks.md`)
+- [x] Accuracy test tooling (`docs/accuracy-test.md`) and release run-through (`docs/release-1.0-checks.md`)
 - [ ] Accuracy test of the built-in reader on 20 real postings: right, blank and wrong per field; results published
 - [ ] On hold: Ollama. Access works, but the models that fit 8 GB get too much wrong (`specs/2026-12-31-ollama-trial.md`). Revisit if real postings often leave company, role or work type blank.
+
+## 1.0.0 (2026-12-31)
+- [x] Salary: edit the posting's pay range, kept in step with Notes; suggestions while typing Notes
+- [x] Create a contacts database from options or setup, linked both ways to the tracker
+- [x] Contacts start from the job's Contact text; LinkedIn takes a link or just its ending
+- [x] Setup covers the "Applied?" card, Edit layout, Find jobs, Notes suggestions and the shortcut
+- [x] Version 1.0.0
+- [ ] Run `docs/release-1.0-checks.md` in Dia and Chrome with real Notion, then tag `v1.0.0`
+- Still open from 0.2: the test with five people and the 20-posting accuracy test
 
 ## Phase 3: Notice when you've applied
 - [x] Signals for Greenhouse, Lever and Ashby (`docs/superpowers/specs/2026-12-31-applied-detection-design.md`)
@@ -113,11 +122,11 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 ## Phase 4: Later
 - [ ] Fit check: compare posting to chosen resume variant, list missing keywords
 - [ ] Follow-up email draft when a row's Follow-up date arrives
-- [ ] Keyboard shortcut to open the form
+- [x] Keyboard shortcut to open the form
 - [ ] Offline queue: hold saves and retry if Notion is down
-- [ ] "Update stage" button on pages already logged
+- [x] "Update stage" button on pages already logged
 - [x] Daily counter: today's count (local date) in the form header and a cheer on the Saved screen; local only, keeps an all-time total
-- [ ] Show the all-time total somewhere (for the resume line)
+- [x] Show the all-time total somewhere (for the resume line)
 
 ## Notion cleanup (manual, in Notion)
 - [ ] Fix typo options: `Texass`, `Pamona`, `Virgina`, `Sunnydale` (Sunnyvale?), `Associate Product Manger Recent Grad`

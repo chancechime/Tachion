@@ -1,8 +1,8 @@
-# 0.2 release checks
+# 1.0 release checks
 
-One run-through by hand, in order, about 30 to 45 minutes. It covers the most important open items in the [full checklist](qa-checklist.md), using a real browser and your real Notion workspace.
+One run-through by hand, in order, about an hour. It covers the most important open items in the [full checklist](qa-checklist.md), using a real browser and your real Notion workspace.
 
-Write down anything that doesn't match. To pass, sections 1 to 6 need every box ticked.
+Write down anything that doesn't match. To pass, every section needs every box ticked.
 
 ## Before you start
 
@@ -52,10 +52,12 @@ Set **Display** back to **Popup**.
 ## 5. Outreach contacts (5 min)
 
 - [ ] Options → **Outreach**: choose your contacts database. It says "Linked to your tracker through …".
-- [ ] Save the LinkedIn posting (`TEST` in Notes), then press **Add a contact**. Company is already filled in.
-- [ ] Enter a name and set Status to **Sent**. Sent on becomes today and Follow up on becomes 7 days later.
-- [ ] **Leaving and coming back.** Click the page so the popup closes. Click the icon again and press **Add a contact** on the "Already logged" message. The name is still there.
+- [ ] Type `Ana Ruiz, recruiter` in Contact on a posting you haven't logged, add `TEST` to Notes and save. Press **Add Ana Ruiz to contacts**. The name, type and job are already there.
+- [ ] In LinkedIn, type only the end of a real profile's address and leave the box. It becomes the full link, and the link opens that profile.
+- [ ] Set Status to **Sent**. Sent on becomes today and Follow up on becomes 7 days later.
+- [ ] **Leaving and coming back.** Click the page so the popup closes. Click the icon again and press **Add a contact** on the "Already logged" message. The contact is as you left it.
 - [ ] Press **Save contact**, then **Open in Notion**. The contact links to the job, and the job's row links back.
+- [ ] **Create a contacts database.** Set the contacts database to **Not used** and create one in a test page. Its Status and Type choices have colors, and your tracker has a new Contacts column. Delete that column and the test database, then choose your own database again.
 
 ## 6. Privacy and errors (5 min)
 
@@ -63,7 +65,7 @@ Set **Display** back to **Popup**.
 - [ ] Click the icon on the `chrome://extensions` page itself. It opens on **Find jobs** with no error message.
 - [ ] In options, enter a wrong Notion token and press **Check token**. It says "Notion rejected the token". Reload options: your working token is still saved.
 
-## 7. New in 0.2
+## 7. New since 0.1
 
 **Tile layout** (in the real toolbar popup; repeat the first two in split mode and the in-page panel)
 
@@ -90,7 +92,19 @@ Set **Display** back to **Popup**.
 - [ ] Choose another stage. Notion hasn't changed yet. Press **Update stage**: only that column changes in Notion.
 - [ ] Set the stage back.
 
-The "Applied?" card isn't part of 0.2.
+**Pay and Notes**
+
+- [ ] On a posting that lists a pay range, change its minimum in Salary: the Pay line in Notes changes too. Change the Pay line: Salary follows.
+- [ ] Start a line in Notes that matches the posting. Tab accepts the gray suggestion; with none showing, Tab moves to the next field.
+
+**After you apply** (needs a real application)
+
+- [ ] On Greenhouse, Lever or Ashby, open a posting and apply. The "Applied?" card appears once the application goes through, and **Save** adds one row.
+- [ ] If no card appears, note the site and the address of the confirmation page.
+
+**Setup**
+
+- [ ] Options → **Run setup again**, and go through each step. Everything it says matches what you see.
 
 ## Finish
 
