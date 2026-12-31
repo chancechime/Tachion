@@ -1,31 +1,37 @@
 import { SILENT_SITES } from '@/lib/applied';
 import type { Settings } from '@/lib/storage';
 
-/** The "Applied?" card and the per-site silent logging switches. */
-export function AppliedSettings({
-  settings,
-  onChange,
-}: {
+interface Props {
   settings: Settings;
   onChange: (patch: Partial<Settings>) => void;
-}) {
-  const { appliedCard, appliedSilent } = settings;
+}
+
+/** Turns the "Applied?" card on or off; in options and setup. */
+export function AppliedCardToggle({ settings, onChange }: Props) {
+  return (
+    <label className="radio">
+      <input
+        type="checkbox"
+        checked={settings.appliedCard}
+        onChange={(e) => onChange({ appliedCard: e.target.checked })}
+      />
+      <span>
+        <strong>Ask to save after I apply</strong>
+        <span className="muted small block">
+          When an application goes through on Greenhouse, Lever or Ashby, a small “Applied?” card
+          appears in the corner. Nothing is saved until you press Save.
+        </span>
+      </span>
+    </label>
+  );
+}
+
+/** The "Applied?" card and the per-site silent logging switches. */
+export function AppliedSettings({ settings, onChange }: Props) {
+  const { appliedSilent } = settings;
   return (
     <>
-      <label className="radio">
-        <input
-          type="checkbox"
-          checked={appliedCard}
-          onChange={(e) => onChange({ appliedCard: e.target.checked })}
-        />
-        <span>
-          <strong>Ask to save after I apply</strong>
-          <span className="muted small block">
-            When an application goes through on Greenhouse, Lever or Ashby, a small “Applied?” card
-            appears in the corner. Nothing is saved until you press Save.
-          </span>
-        </span>
-      </label>
+      <AppliedCardToggle settings={settings} onChange={onChange} />
       <h3>Save without asking</h3>
       <p className="muted small">
         Off by default. On a site you tick, the application is added to Notion as soon as it goes

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { AppliedCardToggle } from '@/components/AppliedSettings';
 import { ContactsCreate, contactsCreated } from '@/components/ContactsCreate';
 import { ClaudeKeyField } from '@/components/ClaudeKeyField';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
+import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { TokenField } from '@/components/TokenField';
 import { TrackerDefaults } from '@/components/TrackerDefaults';
 import { TrackerPicker } from '@/components/TrackerPicker';
@@ -221,6 +223,10 @@ export function App() {
                 </span>
               </span>
             </label>
+            <AppliedCardToggle
+              settings={settings}
+              onChange={(patch) => void saveSettings(patch).then(setSettings)}
+            />
           </>
         )}
 
@@ -230,6 +236,21 @@ export function App() {
               You’re set. Open any job posting and click the Tachion icon in the toolbar, or the
               circle on job sites. Nothing is saved to Notion until you press Save.
             </p>
+            <h3>Good to know</h3>
+            <ul className="how">
+              <li>
+                <strong>Edit layout</strong>, under the last field of the form, moves, resizes and
+                hides fields.
+              </li>
+              <li>
+                <strong>Find jobs</strong> opens when you click the icon on Google or a new tab. It
+                searches many job sites at once.
+              </li>
+              <li>
+                In <strong>Notes</strong>, press Tab or click to accept the gray suggestion.
+              </li>
+            </ul>
+            <ShortcutInfo />
             <div className="optional-box">
               <h3>Optional: keep track of people</h3>
               <p className="muted small">
@@ -258,9 +279,9 @@ export function App() {
               <p className="muted small">
                 Many postings hide the company, city or pay in the text. With an Anthropic API key,
                 Claude reads the posting when the form opens and suggests those fields, a resume
-                version and short notes. Suggestions are marked “Claude” and nothing is saved until
-                you press Save. Each posting is one small request billed to your Anthropic account
-                (well under a cent with the default model). Create a key at{' '}
+                version and short notes. Each field it fills gets a small sparkle, and nothing is
+                saved until you press Save. Each posting is one small request billed to your
+                Anthropic account (well under a cent with the default model). Create a key at{' '}
                 <a
                   href="https://platform.claude.com/settings/keys"
                   target="_blank"

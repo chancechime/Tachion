@@ -62,6 +62,7 @@ async function storedSettings() {
     async () =>
       (await chrome.storage.local.get('settings')).settings as {
         activeDb: string;
+        appliedCard?: boolean;
         anthropicKey: string;
         contactsDb?: string;
         databases: {
@@ -123,11 +124,18 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
 
   // 4. Defaults: Stage starts at Applied for a created tracker.
   await expect(page.getByLabel('Default stage')).toHaveValue('Applied');
+  const card = page.getByRole('checkbox', { name: 'Ask to save after I apply' });
+  await expect(card).toBeChecked();
+  await card.click();
+  await expect(card).not.toBeChecked();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Good to know' })).toBeVisible();
+  await expect(page.getByText('Keyboard shortcut')).toBeVisible();
 
   const s = await storedSettings();
   expect(s.activeDb).toBe('ds-new-1');
+  expect(s.appliedCard).toBe(false);
   expect(s.databases.map((d) => d.title)).toEqual(['My applications']);
   expect(s.databases[0]!.map.company).toBe('Company');
   await page.close();

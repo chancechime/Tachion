@@ -93,3 +93,12 @@
     display: none;
   }
 }
+
+.setup ul.how {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.setup ul.how li {
+  margin: 4px 0;
+}
