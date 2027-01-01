@@ -95,11 +95,11 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   await page.goto(`chrome-extension://${extensionId}/setup.html`);
 
   // 1. Token: a wrong one is refused, the right one is saved.
-  await page.getByLabel('Integration token').fill('wrong');
+  await page.getByLabel('Notion token').fill('wrong');
   await page.getByRole('button', { name: 'Check token' }).click();
   await expect(page.getByRole('status')).toContainText('Notion rejected the token');
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await page.getByLabel('Integration token').fill('test-token');
+  await page.getByLabel('Notion token').fill('test-token');
   await page.getByRole('button', { name: 'Check token' }).click();
   // A good token moves on to the next step by itself.
   await expect(page.getByRole('heading', { name: 'Choose a tracker' })).toBeVisible();
@@ -157,13 +157,53 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   await page.close();
 });
 
+test('setup: a personal token needs no sharing, and an expired one says what to do', async () => {
+  await worker.evaluate(() => chrome.storage.local.clear());
+  mock.shared = false;
+  const page = await context.newPage();
+  try {
+    await page.goto(`chrome-extension://${extensionId}/setup.html`);
+    await expect(page.getByRole('link', { name: 'notion.so/developers/tokens' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'notion.so/profile/integrations' })).toBeHidden();
+    await page.getByText('Limit Tachion to pages you pick').click();
+    await expect(page.getByRole('link', { name: 'notion.so/profile/integrations' })).toBeVisible();
+    await page.getByLabel('Notion token').fill('personal-token');
+    await page.getByRole('button', { name: 'Check token' }).click();
+    await expect(page.getByRole('heading', { name: 'Choose a tracker' })).toBeVisible();
+    await expect(page.getByRole('note')).toContainText('didn’t find any databases');
+    await expect(page.getByText('Connections')).toHaveCount(0);
+    mock.shared = true;
+    await page.getByRole('button', { name: 'Refresh now' }).click();
+    await page.getByRole('button', { name: 'Use this database' }).click();
+    await expect(page.getByRole('heading', { name: 'Match fields' })).toBeVisible();
+  } finally {
+    mock.shared = true;
+  }
+
+  // Notion stops accepting the token.
+  await worker.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...(settings as object), notionToken: 'old' } });
+  });
+  const { form, job } = await openFormFor(`${E2E_BASE}/job?id=expired`);
+  const warning = form.locator('.note.warn', { hasText: 'Notion rejected the token' });
+  await expect(warning.getByRole('link', { name: 'Make a new token' })).toHaveAttribute(
+    'href',
+    'https://www.notion.so/developers/tokens',
+  );
+  await expect(warning.getByRole('button', { name: 'Open options' })).toBeVisible();
+  await form.close();
+  await job.close();
+  await page.close();
+});
+
 test('setup: nothing shared shows how to share; the Claude key is checked before saving', async () => {
   await worker.evaluate(() => chrome.storage.local.clear());
   mock.shared = false;
   try {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/setup.html`);
-    await page.getByLabel('Integration token').fill('test-token');
+    await page.getByLabel('Notion token').fill('test-token');
     await page.getByRole('button', { name: 'Check token' }).click();
     await expect(page.getByRole('heading', { name: 'Choose a tracker' })).toBeVisible();
 

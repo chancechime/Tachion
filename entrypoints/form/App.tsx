@@ -23,7 +23,7 @@ import { today } from '@/lib/dates';
 import { factLines, type NoteSource } from '@/lib/note-suggest';
 import { formatSalary, validateForm, type FormValues } from '@/lib/map';
 import { send, type ExtractResult } from '@/lib/messages';
-import type { CreatedPage, ExistingRow } from '@/lib/notion';
+import { isTokenRejected, TOKENS_URL, type CreatedPage, type ExistingRow } from '@/lib/notion';
 import { buildInitialValues, reconcile } from '@/lib/prefill';
 import { normalizeLink } from '@/lib/url';
 import {
@@ -1039,7 +1039,10 @@ export function App() {
           </div>
         )}
         {schemaError && (
-          <div className="note warn">Couldn’t refresh options from Notion: {schemaError}</div>
+          <div className="note warn">
+            Couldn’t refresh options from Notion: {schemaError}
+            {isTokenRejected(schemaError) && <NewToken />}
+          </div>
         )}
         {problems.length > 0 && (
           <div className="note warn">
@@ -1181,6 +1184,7 @@ export function App() {
         {error && (
           <div className="note error" role="alert">
             {error}
+            {isTokenRejected(error) && <NewToken />}
           </div>
         )}
 
@@ -1274,6 +1278,26 @@ export const ViewContext = createContext<{ finding: boolean; toggle: () => void 
   finding: false,
   toggle: () => {},
 });
+
+/** After "Notion rejected the token": where to make a new one, and where to paste it. */
+function NewToken() {
+  return (
+    <>
+      {' '}
+      <a href={TOKENS_URL} target="_blank" rel="noreferrer">
+        Make a new token
+      </a>
+      {' · '}
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => void browser.runtime.openOptionsPage()}
+      >
+        Open options
+      </button>
+    </>
+  );
+}
 
 export function Shell({
   children,

@@ -193,7 +193,7 @@ async function handle(
     }
     case 'verifyToken': {
       const info = await client(msg.token).me();
-      await saveSettings({ notionToken: msg.token });
+      await saveSettings({ notionToken: msg.token, tokenKind: info.kind });
       return { ok: true, data: info };
     }
     case 'verifyClaudeKey': {

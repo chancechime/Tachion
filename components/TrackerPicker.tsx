@@ -3,7 +3,7 @@ import { send } from '@/lib/messages';
 import type { NotionItem } from '@/lib/notion';
 import type { TrackerDb } from '@/lib/storage';
 import { TRACKER_TITLE } from '@/lib/template';
-import { ShareGuide, ShareHint, useRefreshOnReturn } from './ShareGuide';
+import { ShareGuide, ShareHint, useRefreshOnReturn, useTokenKind } from './ShareGuide';
 
 type Mode = 'existing' | 'create' | 'paste';
 type Status = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
@@ -15,7 +15,7 @@ const MODES: [Mode, string][] = [
 ];
 
 /**
- * Adds a Notion database to Tachion: one the integration can already see, a new tracker
+ * Adds a Notion database to Tachion: one the token can already see, a new tracker
  * created under a shared page, or a pasted link or ID. The added database becomes active.
  */
 export function TrackerPicker({
@@ -26,6 +26,7 @@ export function TrackerPicker({
   /** Data source IDs already added (marked in the list). */
   known?: string[];
 }) {
+  const kind = useTokenKind();
   const [mode, setMode] = useState<Mode>('existing');
   const [dbs, setDbs] = useState<NotionItem[] | null>(null);
   const [pages, setPages] = useState<NotionItem[] | null>(null);
@@ -110,7 +111,7 @@ export function TrackerPicker({
               disabled={!dbs?.length}
               onChange={(e) => setChoice(e.target.value)}
             >
-              {!dbs?.length && <option value="">No databases shared with Tachion yet</option>}
+              {!dbs?.length && <option value="">No databases found yet</option>}
               {dbs?.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.title}
@@ -160,7 +161,7 @@ export function TrackerPicker({
               disabled={!pages?.length}
               onChange={(e) => setParent(e.target.value)}
             >
-              {!pages?.length && <option value="">No pages shared with Tachion yet</option>}
+              {!pages?.length && <option value="">No pages found yet</option>}
               {pages?.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
@@ -217,8 +218,8 @@ export function TrackerPicker({
             />
           </label>
           <p className="muted small">
-            In Notion, open the database as a full page and copy its link. The integration must be
-            connected to it (••• → Connections).
+            In Notion, open the database as a full page and copy its link.
+            {kind === 'connection' && ' Your connection must be added to it (••• → Connections).'}
           </p>
           <div className="inline">
             <button

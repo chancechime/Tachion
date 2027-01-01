@@ -5,6 +5,7 @@ import type { FormValues } from './map';
 import { DEFAULT_CLAUDE_MODEL } from './claude';
 import { DEFAULT_ORDER, type FieldKey, type FieldMap } from './fields';
 import type { NormalizedSchema } from './schema';
+import type { TokenKind } from './notion';
 import type { AppliedSite } from './applied';
 import { bumpTally, normalizeTally, unbumpTally, type Tally } from './counter';
 import { today } from './dates';
@@ -34,6 +35,7 @@ export interface TrackerDb {
 
 export interface Settings {
   notionToken: string;
+  tokenKind: TokenKind;
   /** In the user's order (the form's dropdown follows it). */
   databases: TrackerDb[];
   /** Data source ID of the database the form logs to. */
@@ -65,6 +67,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   notionToken: '',
+  tokenKind: 'connection',
   databases: [],
   activeDb: '',
   contactsDb: '',

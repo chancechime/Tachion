@@ -2050,6 +2050,38 @@ form:has(> .layout-editor) {
   gap: 4px;
 }
 
+.token-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.token-guide p,
+.token-guide ol {
+  margin: 0;
+}
+
+.token-guide ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Padding, because a details element ignores flex gaps. */
+.token-guide details > :not(summary) {
+  padding-top: 10px;
+}
+
+.token-guide a {
+  color: var(--accent);
+}
+
+.token-guide summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

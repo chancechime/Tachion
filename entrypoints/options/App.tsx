@@ -7,6 +7,7 @@ import { PlacesPicker } from '@/components/PlacesPicker';
 import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { SortableList } from '@/components/Sortable';
 import { TokenField } from '@/components/TokenField';
+import { TokenGuide } from '@/components/TokenGuide';
 import { TrackerDefaults } from '@/components/TrackerDefaults';
 import { TrackerPicker } from '@/components/TrackerPicker';
 import { markSvg } from '@/lib/brand';
@@ -150,10 +151,7 @@ export function App() {
           initial={settings.notionToken}
           onVerified={() => void getSettings().then(setSettings)}
         />
-        <p className="muted small">
-          Create an internal integration at notion.so/profile/integrations, then share your tracker
-          (or a page to create one in) with it: ••• → Connections.
-        </p>
+        <TokenGuide compact />
       </section>
 
       <section>

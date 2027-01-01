@@ -4,6 +4,7 @@ import { send } from '@/lib/messages';
 import type { NotionItem } from '@/lib/notion';
 import { activeTracker, type Settings } from '@/lib/storage';
 import { ContactsCreate, contactsCreated } from './ContactsCreate';
+import { ShareHint } from './ShareGuide';
 
 /** Chooses the database people are saved to, and says how it links to the trackers. */
 export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSaved: () => void }) {
@@ -74,14 +75,7 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
           {status.text}
         </p>
       )}
-      <p className="muted small">
-        Don’t see it? In Notion, open the database, click ••• → Connections and add your
-        integration, then{' '}
-        <button type="button" className="link-button" onClick={() => void load()}>
-          refresh
-        </button>
-        .
-      </p>
+      <ShareHint what="database" onRefresh={() => void load()} />
       {notionToken && tracker && !contactsDb && (
         <ContactsCreate
           tracker={tracker.title || 'your tracker'}

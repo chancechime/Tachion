@@ -3,7 +3,7 @@ import { send } from '@/lib/messages';
 
 type Status = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
 
-/** Notion integration token: paste, check with Notion (saved only when it works). */
+/** Notion token: paste, check with Notion (saved only when it works). */
 export function TokenField({
   initial,
   onVerified,
@@ -35,14 +35,14 @@ export function TokenField({
   return (
     <div className="token-field">
       <label className="field">
-        <span className="label">Integration token</span>
+        <span className="label">Notion token</span>
         <div className="inline">
           <input
             type={show ? 'text' : 'password'}
-            aria-label="Integration token"
+            aria-label="Notion token"
             autoComplete="off"
             spellCheck={false}
-            placeholder="ntn_…"
+            placeholder="Paste your token"
             value={token}
             onChange={(e) => setToken(e.target.value)}
             onKeyDown={(e) => {

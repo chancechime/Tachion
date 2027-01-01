@@ -392,7 +392,8 @@ export function startMockNotion(port: number): Promise<MockNotion> {
         }, reply.delayMs ?? 0);
         return;
       }
-      if (req.headers.authorization !== 'Bearer test-token') {
+      const token = req.headers.authorization;
+      if (token !== 'Bearer test-token' && token !== 'Bearer personal-token') {
         json(401, {
           object: 'error',
           status: 401,
@@ -407,7 +408,10 @@ export function startMockNotion(port: number): Promise<MockNotion> {
           id: 'bot-1',
           type: 'bot',
           name: 'Tachion',
-          bot: { owner: { type: 'workspace' }, workspace_name: 'Test Space' },
+          bot: {
+            owner: { type: token === 'Bearer personal-token' ? 'user' : 'workspace' },
+            workspace_name: 'Test Space',
+          },
         });
       }
       if (req.method === 'POST' && url === '/v1/search') {

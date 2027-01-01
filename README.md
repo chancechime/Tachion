@@ -89,12 +89,19 @@ Setup opens by itself. It takes about two minutes:
   </picture>
 </p>
 
-1. **Connect Notion.** At [notion.so/profile/integrations](https://www.notion.so/profile/integrations), click **New integration**, pick your workspace, keep the type **Internal**, and save. Copy its secret (`ntn_…`) into setup and press **Check token**.
-2. **Choose a tracker.** Notion only shows Tachion what you share with it. Open your tracker in Notion, click **•••** → **Connections**, and add your integration; setup's list refreshes when you come back. No tracker yet? Share any page and choose **Create a tracker**.
+1. **Connect Notion.** At [notion.so/developers/tokens](https://www.notion.so/developers/tokens), click **New token**, name it Tachion, turn on **Notion API**, and set it to expire in 1 year. Copy it into setup and press **Check token**. This token can reach everything you can in Notion; to limit Tachion to pages you pick, see [below](#limit-what-tachion-can-see).
+2. **Choose a tracker.** Pick your job tracker from the list. No tracker yet? Choose **Create a tracker** and the page to put it in.
 3. **Match fields.** Tachion guesses which column each field goes to. Fix any match, untick fields you don't want in the form, and drag the ⠿ handles to change the order.
 4. **Defaults.** Pick the starting stage and tier, the follow-up delay, how the form opens (popup or beside the posting), and whether Tachion asks to save after you apply.
 5. **Places.** Optional. Check the states you're looking in, so their cities are suggested first, and add places to your tracker if you like.
 6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional-experimental)).
+
+#### Limit what Tachion can see
+
+Use an internal connection instead of a personal token. It only sees what you share with it, and its token doesn't expire, but you need to own the workspace.
+
+1. At [notion.so/profile/integrations](https://www.notion.so/profile/integrations), create a connection for your workspace, keep the type **Internal**, and save. Copy its token into setup.
+2. In Notion, open your tracker (or a page to create one in), click **•••** → **Connections**, and add your connection. Setup's list refreshes when you come back.
 
 You can run setup again any time from the options page.
 
@@ -171,16 +178,16 @@ With an Anthropic API key, Claude reads the posting when the form opens and sugg
 
 ## Troubleshooting
 
-| What you see                                     | What to do                                                                                                                                            |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Notion rejected the token"                      | Copy the integration's secret again; it starts with `ntn_`.                                                                                           |
-| Your database isn't in the list                  | Share it with the integration: open it in Notion → **•••** → **Connections** → your integration. For a database inside another page, share that page. |
-| "column … is gone"                               | A matched column was renamed or deleted in Notion. Click **Fix in options** and pick the new column.                                                  |
-| A dropdown has no **Add new…**                   | It's a status column. Notion doesn't let apps add status options; add it in Notion first.                                                             |
-| Split opens a separate window instead of a split | Your browser doesn't have Chrome's Split View (Dia, Edge, Firefox, older Chrome). In Dia, set **Split style** to **Window split** in options.         |
-| Tachion disappeared after restarting Firefox     | Temporary add-ons last until Firefox closes. Load it again, or use the signed `.xpi` if the release has one.                                          |
-| Split does nothing in fullscreen                 | macOS fullscreen windows can't be resized. Leave fullscreen, or use popup mode.                                                                       |
-| "Anthropic rejected the API key"                 | Create a new key in the Claude Console and check there's credit under Billing.                                                                        |
+| What you see                                     | What to do                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Notion rejected the token"                      | The token was copied wrong, was removed, or expired (personal tokens last a year at most). Make a new one at [notion.so/developers/tokens](https://www.notion.so/developers/tokens) and paste it in options.                 |
+| Your database isn't in the list                  | The list shows the ones edited most recently: edit yours in Notion and refresh, or use **Paste a link**. With an internal connection, open the database (or the page it's in) → **•••** → **Connections** → your connection. |
+| "column … is gone"                               | A matched column was renamed or deleted in Notion. Click **Fix in options** and pick the new column.                                                                                                                         |
+| A dropdown has no **Add new…**                   | It's a status column. Notion doesn't let apps add status options; add it in Notion first.                                                                                                                                    |
+| Split opens a separate window instead of a split | Your browser doesn't have Chrome's Split View (Dia, Edge, Firefox, older Chrome). In Dia, set **Split style** to **Window split** in options.                                                                                |
+| Tachion disappeared after restarting Firefox     | Temporary add-ons last until Firefox closes. Load it again, or use the signed `.xpi` if the release has one.                                                                                                                 |
+| Split does nothing in fullscreen                 | macOS fullscreen windows can't be resized. Leave fullscreen, or use popup mode.                                                                                                                                              |
+| "Anthropic rejected the API key"                 | Create a new key in the Claude Console and check there's credit under Billing.                                                                                                                                               |
 
 ## Development
 

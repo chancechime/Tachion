@@ -7,6 +7,7 @@ import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { PlacesPicker } from '@/components/PlacesPicker';
 import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { TokenField } from '@/components/TokenField';
+import { TokenGuide } from '@/components/TokenGuide';
 import { TrackerDefaults } from '@/components/TrackerDefaults';
 import { TrackerPicker } from '@/components/TrackerPicker';
 import { markSvg } from '@/lib/brand';
@@ -110,21 +111,7 @@ export function App() {
 
         {step === 0 && (
           <>
-            <ol className="how">
-              <li>
-                Open{' '}
-                <a
-                  href="https://www.notion.so/profile/integrations"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  notion.so/profile/integrations
-                </a>{' '}
-                and create an <strong>internal</strong> integration for your workspace.
-              </li>
-              <li>Under Capabilities keep Read, Update and Insert content.</li>
-              <li>Copy its secret (starts with ntn_) and paste it here.</li>
-            </ol>
+            <TokenGuide />
             <TokenField
               initial={settings.notionToken}
               onVerified={() => {
@@ -138,8 +125,9 @@ export function App() {
         {step === 1 && (
           <>
             <p className="muted">
-              Use a database you already track applications in, or let Tachion create one. Notion
-              only shows Tachion what you share with it (••• → Connections).
+              Use a database you already track applications in, or let Tachion create one.
+              {settings.tokenKind === 'connection' &&
+                ' Notion only shows Tachion what you share with it (••• → Connections).'}
             </p>
             {db && (
               <p className="status ok" role="status">

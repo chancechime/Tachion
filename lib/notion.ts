@@ -51,10 +51,24 @@ export interface NotionItem {
   title: string;
 }
 
+/**
+ * `personal`: a personal access token, which reaches everything its owner can. `connection`: an
+ * internal connection's token, which only reaches pages shared with it.
+ */
+export type TokenKind = 'personal' | 'connection';
+
+/** Where personal access tokens are made. */
+export const TOKENS_URL = 'https://www.notion.so/developers/tokens';
+
+/** Start of the message for a token Notion no longer (or never did) accept. */
+const TOKEN_REJECTED = 'Notion rejected the token.';
+export const isTokenRejected = (message: string) => message.startsWith(TOKEN_REJECTED);
+
 /** Who the token belongs to. */
 export interface TokenInfo {
   workspace: string;
   bot: string;
+  kind: TokenKind;
 }
 
 /** Accepts a raw ID (dashed or not), a notion.so URL, or a collection:// URL. Returns a dashed UUID. */
@@ -69,9 +83,10 @@ export function parseNotionId(input: string): string | null {
 }
 
 function friendlyMessage(status: number, code: string, message: string): string {
-  if (status === 401) return 'Notion rejected the token. Check it on the options page.';
+  if (status === 401)
+    return `${TOKEN_REJECTED} If it expired or was removed, make a new one and paste it in Tachion’s options.`;
   if (status === 404 || code === 'object_not_found')
-    return 'Notion could not find the database. Make sure the integration is connected to the database page (••• → Connections).';
+    return 'Notion could not find the database. Check that it still exists and that you can open it. If your token is from an internal connection, add the connection to the database (••• → Connections).';
   if (status === 429) return 'Notion is rate limiting requests. Try again in a moment.';
   return message || `Notion request failed (${status}).`;
 }
@@ -240,18 +255,27 @@ export function createNotionClient(opts: NotionClientOptions) {
 
   /** Checks the token; Notion answers with the integration (bot) and its workspace. */
   async function me(): Promise<TokenInfo> {
-    const u = await request<{ name?: string; bot?: { workspace_name?: string } }>(
-      'GET',
-      '/users/me',
-    );
-    return { workspace: u.bot?.workspace_name ?? '', bot: u.name ?? '' };
+    const u = await request<{
+      name?: string;
+      bot?: { workspace_name?: string; owner?: { type?: string } };
+    }>('GET', '/users/me');
+    return {
+      workspace: u.bot?.workspace_name ?? '',
+      bot: u.name ?? '',
+      kind: u.bot?.owner?.type === 'user' ? 'personal' : 'connection',
+    };
   }
 
-  /** Databases (data sources) or pages shared with the integration, up to `limit`. */
+  /**
+   * Databases (data sources) or pages the token can see, up to `limit`, most recently edited first.
+   * A personal token also sees every row of every database, so the search stops after 10 requests.
+   */
   async function search(kind: 'data_source' | 'page', limit = 100): Promise<NotionItem[]> {
     const out: NotionItem[] = [];
     let cursor: string | undefined;
+    let requests = 0;
     do {
+      requests++;
       const res = await request<{
         results: SearchResult[];
         has_more?: boolean;
@@ -259,7 +283,7 @@ export function createNotionClient(opts: NotionClientOptions) {
       }>('POST', '/search', {
         filter: { property: 'object', value: kind },
         sort: { direction: 'descending', timestamp: 'last_edited_time' },
-        page_size: Math.min(100, limit - out.length),
+        page_size: 100,
         ...(cursor ? { start_cursor: cursor } : {}),
       });
       for (const r of res.results) {
@@ -269,8 +293,8 @@ export function createNotionClient(opts: NotionClientOptions) {
         out.push({ id: r.id, title: itemTitle(r) || 'Untitled' });
       }
       cursor = res.has_more ? (res.next_cursor ?? undefined) : undefined;
-    } while (cursor && out.length < limit);
-    return out;
+    } while (cursor && out.length < limit && requests < 10);
+    return out.slice(0, limit);
   }
 
   /** Creates a database under a page shared with the integration; returns its data source ID. */

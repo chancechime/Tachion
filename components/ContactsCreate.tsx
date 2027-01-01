@@ -66,7 +66,7 @@ export function ContactsCreate({ tracker, onCreated }: { tracker: string; onCrea
           disabled={!pages?.length}
           onChange={(e) => setParent(e.target.value)}
         >
-          {!pages?.length && <option value="">No pages shared with Tachion yet</option>}
+          {!pages?.length && <option value="">No pages found yet</option>}
           {pages?.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
