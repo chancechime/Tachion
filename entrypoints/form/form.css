@@ -2076,7 +2076,7 @@ form:has(> .layout-editor) {
 
 /* Padding, because a details element ignores flex gaps. */
 .token-guide details > :not(summary) {
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
 .token-guide a {

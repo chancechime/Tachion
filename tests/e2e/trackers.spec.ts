@@ -94,6 +94,11 @@ test('setup: check the token, create a tracker, fields match, finish', async () 
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/setup.html`);
 
+  // The box and the button under it don't touch.
+  const box = (await page.getByLabel('Notion token').boundingBox())!;
+  const button = (await page.getByRole('button', { name: 'Check token' }).boundingBox())!;
+  expect(button.y - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+
   // 1. Token: a wrong one is refused, the right one is saved.
   await page.getByLabel('Notion token').fill('wrong');
   await page.getByRole('button', { name: 'Check token' }).click();
