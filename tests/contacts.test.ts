@@ -6,6 +6,8 @@ import {
   contactColumns,
   contactFromText,
   EMPTY_CONTACT,
+  findContactsDb,
+  linkedFirst,
   toContactProperties,
   validateContact,
   type ContactValues,
@@ -224,5 +226,35 @@ describe('a tracker linked to a contacts database', () => {
       },
     });
     expect(autoMap(tracker)).toEqual({ company: 'Company', link: 'Link' });
+  });
+});
+
+describe('finding a contacts database you already have', () => {
+  const tracker = normalizeSchema({
+    id: 'tracker',
+    title: [{ plain_text: 'Jobs' }],
+    properties: {
+      Company: { type: 'title', title: {} },
+      Contacts: { type: 'relation', relation: { data_source_id: 'aaaa-1111' } },
+      Interviews: { type: 'relation', relation: { data_source_id: 'bbbb-2222' } },
+    },
+  });
+  const people = { id: 'AAAA1111', title: 'My Contacts' };
+  const interviews = { id: 'bbbb2222', title: 'Interviews' };
+  const other = { id: 'cccc', title: 'Contacts (old)' };
+
+  it('picks the one linked to the tracker and named like contacts', () => {
+    expect(findContactsDb([other, interviews, people], tracker)).toBe(people);
+  });
+
+  it('leaves the choice to you when unsure, with linked ones first', () => {
+    expect(findContactsDb([other, interviews], tracker)).toBeUndefined();
+    expect(findContactsDb([people, { ...interviews, title: 'People' }], tracker)).toBeUndefined();
+    expect(findContactsDb([people], null)).toBeUndefined();
+    expect(linkedFirst([other, interviews, people], tracker).sorted).toEqual([
+      interviews,
+      people,
+      other,
+    ]);
   });
 });

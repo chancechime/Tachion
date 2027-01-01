@@ -95,6 +95,63 @@ test('options: choosing the contacts database says how it is linked', async () =
   expect(stored.contactsDb).toBe('ds-contacts');
 });
 
+// Before the next test, which links a contacts database to the second tracker.
+/** Setup's last step, with a tracker already chosen. */
+async function openLastStep(dataSourceId: string) {
+  await worker.evaluate(() => chrome.storage.local.clear());
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/setup.html`);
+  await page.getByLabel('Notion token').fill('test-token');
+  await page.getByRole('button', { name: 'Check token' }).click();
+  await page.getByLabel('Database', { exact: true }).selectOption(dataSourceId);
+  await page.getByRole('button', { name: 'Use this database' }).click();
+  await expect(page.getByRole('heading', { name: 'Match fields' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  return page;
+}
+
+const savedContactsDb = () =>
+  worker.evaluate(
+    async () =>
+      ((await chrome.storage.local.get('settings')).settings as { contactsDb?: string }).contactsDb,
+  );
+
+test('setup: "I already have one" picks the contacts database linked to the tracker', async () => {
+  const page = await openLastStep('ds-mock');
+  await page.getByRole('button', { name: 'I already have one' }).click();
+  await expect(page.getByText('Linked to your tracker through “Application”')).toBeVisible();
+  await expect(page.getByLabel('Contacts database')).toHaveValue('ds-contacts');
+  expect(await savedContactsDb()).toBe('ds-contacts');
+  // Picked the wrong one? It can be changed right there.
+  await page.getByLabel('Contacts database').selectOption('');
+  await expect.poll(savedContactsDb).toBe('');
+  await page.getByRole('button', { name: 'Create one instead' }).click();
+  await expect(page.getByRole('button', { name: 'Create a contacts database' })).toBeVisible();
+  await page.close();
+});
+
+test('setup: "I already have one" opens the list when none is linked', async () => {
+  const page = await openLastStep('ds-foreign');
+  await page.evaluate(() => {
+    const show = HTMLSelectElement.prototype.showPicker;
+    HTMLSelectElement.prototype.showPicker = function () {
+      document.body.dataset.opened = [...this.options].map((o) => o.text).join('|');
+      show.call(this);
+    };
+  });
+  await page.getByRole('button', { name: 'I already have one' }).click();
+  // Opened with its choices already in it, and nothing chosen for you.
+  await expect(page.locator('body')).toHaveAttribute('data-opened', /References & Outreach/);
+  const select = page.getByLabel('Contacts database');
+  await expect(select).toHaveValue('');
+  await expect(page.locator('.status.error')).toHaveCount(0);
+  await select.selectOption('ds-contacts');
+  await expect.poll(savedContactsDb).toBe('ds-contacts');
+  await page.close();
+});
+
 test('options: creates a contacts database ready to use, linked both ways', async () => {
   // Its own tracker, because the link adds a column to it.
   await setSettings({ dataSourceId: 'ds-foreign' });

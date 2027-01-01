@@ -76,6 +76,28 @@ export function contactColumns(schema: NormalizedSchema, trackerId: string): Con
   return cols;
 }
 
+/** Databases the tracker links to (its relation columns), first in the list. */
+export function linkedFirst<T extends { id: string }>(dbs: T[], tracker: NormalizedSchema | null) {
+  const ids = new Set(
+    Object.values(tracker?.properties ?? {}).flatMap((p) =>
+      p.relatedTo ? bareId(p.relatedTo) : [],
+    ),
+  );
+  const linked = dbs.filter((d) => ids.has(bareId(d.id)));
+  return { linked, sorted: [...linked, ...dbs.filter((d) => !linked.includes(d))] };
+}
+
+/** The contacts database someone already uses: linked to the tracker and named like one. */
+export function findContactsDb<T extends { id: string; title: string }>(
+  dbs: T[],
+  tracker: NormalizedSchema | null,
+): T | undefined {
+  const named = linkedFirst(dbs, tracker).linked.filter((d) =>
+    /contact|people|person|outreach|network|recruiter|referral/i.test(d.title),
+  );
+  return named.length === 1 ? named[0] : undefined;
+}
+
 /** Contact values -> Notion `properties`, linked to the job's row. Empty values are left out. */
 export function toContactProperties(
   v: ContactValues,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { AppliedCardToggle } from '@/components/AppliedSettings';
 import { ContactsCreate, contactsCreated } from '@/components/ContactsCreate';
+import { ContactsPicker } from '@/components/ContactsPicker';
 import { ClaudeKeyField } from '@/components/ClaudeKeyField';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { PlacesPicker } from '@/components/PlacesPicker';
@@ -39,6 +40,8 @@ export function App() {
   const [pending, setPending] = useState(0);
   const [warned, setWarned] = useState(false);
   const [peopleCreated, setPeopleCreated] = useState(false);
+  /** Choosing a contacts database they already have. */
+  const [peopleHave, setPeopleHave] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [schema, setSchema] = useState<NormalizedSchema | null>(null);
 
@@ -277,18 +280,38 @@ export function App() {
               <h3>Optional: keep track of people</h3>
               <p className="muted small">
                 After saving a job you can add recruiters, referrals and others to contact about it,
-                with a reminder date to follow up.{' '}
-                {settings.contactsDb
-                  ? 'Change the database in options.'
-                  : 'Already keep a contacts database? Choose it in options.'}
+                with a reminder date to follow up. Used Tachion before? Pick the database you had.
               </p>
-              {settings.contactsDb ? (
-                <p className="status ok" role="status">
-                  {peopleCreated ? contactsCreated : 'Your contacts database is set.'}
-                </p>
+              {peopleHave ? (
+                <>
+                  <ContactsPicker
+                    settings={settings}
+                    existing={{ trackerSchema: schema }}
+                    onSaved={() => void refresh()}
+                  />
+                  {!settings.contactsDb && (
+                    <div className="inline">
+                      <button type="button" className="ghost" onClick={() => setPeopleHave(false)}>
+                        Create one instead
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : settings.contactsDb ? (
+                <>
+                  <p className="status ok" role="status">
+                    {peopleCreated ? contactsCreated : 'Your contacts database is set.'}
+                  </p>
+                  <div className="inline">
+                    <button type="button" className="ghost" onClick={() => setPeopleHave(true)}>
+                      Change it
+                    </button>
+                  </div>
+                </>
               ) : (
                 <ContactsCreate
                   tracker={db?.title || 'your tracker'}
+                  onHaveOne={() => setPeopleHave(true)}
                   onCreated={() => {
                     setPeopleCreated(true);
                     void refresh();

@@ -122,6 +122,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 
 ## Outreach contacts
 
+- [ ] Setup, last step, after **Reset Tachion**: **I already have one** finds your contacts database, or opens the list.
 - [ ] Options → Outreach: a contacts database appears once shared with the integration (••• → Connections); choosing it shows "Linked to your tracker through “Application”".
 - [ ] Options → Outreach → **Create a contacts database**: it appears in the chosen page with its Status and Type choices in color, Company links to the tracker, and the tracker has a new Contacts column. The same on setup's last step.
 - [ ] Save a job, then **Add a contact**: company is filled in; Status Sent fills Sent on (today) and Follow up on (7 days later); the saved row in Notion links to the job, and the job's row links back.

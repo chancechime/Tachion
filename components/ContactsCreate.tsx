@@ -5,7 +5,16 @@ import { CONTACTS_TITLE } from '@/lib/template';
 import { ShareGuide, ShareHint, useRefreshOnReturn } from './ShareGuide';
 
 /** Creates a contacts database in a shared page, linked to the active tracker, and uses it. */
-export function ContactsCreate({ tracker, onCreated }: { tracker: string; onCreated: () => void }) {
+export function ContactsCreate({
+  tracker,
+  onCreated,
+  onHaveOne,
+}: {
+  tracker: string;
+  onCreated: () => void;
+  /** Shows "I already have one" beside the button. */
+  onHaveOne?: () => void;
+}) {
   const [pages, setPages] = useState<NotionItem[] | null>(null);
   const [open, setOpen] = useState(false);
   const [parent, setParent] = useState('');
@@ -53,6 +62,11 @@ export function ContactsCreate({ tracker, onCreated }: { tracker: string; onCrea
         >
           Create a contacts database
         </button>
+        {onHaveOne && (
+          <button type="button" className="ghost" onClick={onHaveOne}>
+            I already have one
+          </button>
+        )}
       </div>
     );
 

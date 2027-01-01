@@ -94,7 +94,7 @@ Setup opens by itself. It takes about two minutes:
 3. **Match fields.** Tachion guesses which column each field goes to. Fix any match, untick fields you don't want in the form, and drag the ⠿ handles to change the order.
 4. **Defaults.** Pick the starting stage and tier, the follow-up delay, how the form opens (popup or beside the posting), and whether Tachion asks to save after you apply.
 5. **Places.** Optional. Check the states, Canadian provinces or other countries you're looking in, so their cities are suggested first, and add places to your tracker if you like.
-6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional-experimental)).
+6. **Done.** Optionally create a contacts database (or press **I already have one**, handy when you've used Tachion before), and paste an Anthropic API key (see [Claude](#claude-optional-experimental)).
 
 #### Limit what Tachion can see
 

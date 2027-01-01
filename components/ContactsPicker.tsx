@@ -1,14 +1,29 @@
-import { useEffect, useState } from 'react';
-import { contactColumns } from '@/lib/contacts';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { contactColumns, findContactsDb, linkedFirst } from '@/lib/contacts';
 import { send } from '@/lib/messages';
 import type { NotionItem } from '@/lib/notion';
+import type { NormalizedSchema } from '@/lib/schema';
 import { activeTracker, type Settings } from '@/lib/storage';
 import { ContactsCreate, contactsCreated } from './ContactsCreate';
 import { ShareHint } from './ShareGuide';
 
-/** Chooses the database people are saved to, and says how it links to the trackers. */
-export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSaved: () => void }) {
+/**
+ * Chooses the database people are saved to, and says how it links to the trackers.
+ * `existing`: for someone who says they have one (setup). It picks the one linked to their tracker,
+ * or else opens the list with linked databases first.
+ */
+export function ContactsPicker({
+  settings,
+  onSaved,
+  existing,
+}: {
+  settings: Settings;
+  onSaved: () => void;
+  existing?: { trackerSchema: NormalizedSchema | null };
+}) {
   const [dbs, setDbs] = useState<NotionItem[]>([]);
+  const select = useRef<HTMLSelectElement>(null);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error' | 'busy'; text: string } | null>(
     null,
   );
@@ -19,7 +34,10 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
       setStatus({ kind: 'error', text: err.message }),
     );
   useEffect(() => {
-    if (notionToken) void load();
+    if (!notionToken) return;
+    if (existing) void findExisting();
+    else void load();
+    // Once per token: looking again would undo what the user picked.
   }, [notionToken]);
 
   const choose = async (id: string) => {
@@ -47,19 +65,46 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
     }
   };
 
+  const notTrackers = (list: NotionItem[]) =>
+    list.filter((d) => !databases.some((t) => t.dataSourceId === d.id));
+
+  const findExisting = async () => {
+    setStatus({ kind: 'busy', text: 'Looking in Notion…' });
+    try {
+      const list = await send({ type: 'listDatabases' });
+      // Filled in right away, so the list doesn't open empty.
+      flushSync(() => {
+        setDbs(list);
+        setStatus(null);
+      });
+      select.current?.focus();
+      if (contactsDb) return;
+      const found = findContactsDb(notTrackers(list), existing?.trackerSchema ?? null);
+      if (found) await choose(found.id);
+      // Opens the list. Browsers allow it only shortly after a click, and it's fine if not.
+      else if (notTrackers(list).length) select.current?.showPicker?.();
+    } catch (err) {
+      if (!(err instanceof DOMException))
+        setStatus({ kind: 'error', text: (err as Error).message });
+    }
+  };
+
   const tracker = activeTracker(settings);
-  const choices = dbs.filter((d) => !databases.some((t) => t.dataSourceId === d.id));
+  const choices = existing
+    ? linkedFirst(notTrackers(dbs), existing.trackerSchema).sorted
+    : notTrackers(dbs);
   return (
     <>
       <label className="field">
         <span className="label">Contacts database</span>
         <select
+          ref={select}
           aria-label="Contacts database"
           value={contactsDb}
           disabled={!notionToken}
           onChange={(e) => void choose(e.target.value)}
         >
-          <option value="">Not used</option>
+          <option value="">{existing ? 'Choose a database' : 'Not used'}</option>
           {contactsDb && !choices.some((d) => d.id === contactsDb) && (
             <option value={contactsDb}>Current database</option>
           )}
@@ -76,7 +121,7 @@ export function ContactsPicker({ settings, onSaved }: { settings: Settings; onSa
         </p>
       )}
       <ShareHint what="database" onRefresh={() => void load()} />
-      {notionToken && tracker && !contactsDb && (
+      {notionToken && tracker && !contactsDb && !existing && (
         <ContactsCreate
           tracker={tracker.title || 'your tracker'}
           onCreated={() => {
