@@ -4,20 +4,20 @@ The working checklist: what's built (ticked) and what's open (unticked), phase b
 
 | Phase | Done | Open |
 | --- | --- | --- |
-| Phase 1: Click to log (no AI) | 18 | 1 |
-| Phase 1.5: Circle on job sites | 5 | 1 |
-| Phase 2: Claude fills in the details (experimental) | 18 | 3 |
-| Any Notion tracker (2026-12-18) | 13 | 1 |
+| Phase 1: Click to log (no AI) | 19 | 0 |
+| Phase 1.5: Circle on job sites | 6 | 0 |
+| Phase 2: Claude fills in the details (experimental) | 19 | 2 |
+| Any Notion tracker (2026-12-18) | 14 | 0 |
 | Look and feel (2026-12-18) | 3 | 2 |
-| Outreach contacts (2026-12-23) | 4 | 1 |
+| Outreach contacts (2026-12-23) | 5 | 0 |
 | 0.2 (planned 2026-12-31) | 5 | 3 |
-| 1.0.0 (2026-12-31) | 8 | 1 |
-| Phase 3: Notice when you've applied | 6 | 2 |
-| Find jobs (2026-12-24) | 3 | 1 |
+| 1.0.0 (2026-12-31) | 9 | 0 |
+| Phase 3: Notice when you've applied | 7 | 1 |
+| Find jobs (2026-12-24) | 4 | 0 |
 | Phase 4: Later | 4 | 3 |
 | Videos and overview (started 2026-12-31) | 3 | 1 |
 | README revamp (2026-12-19) | 3 | 0 |
-| **Total** | **93** | **20** |
+| **Total** | **101** | **12** |
 
 Counted on 2026-12-31.
 
@@ -40,7 +40,7 @@ Counted on 2026-12-31.
 - [x] README with setup steps and manual QA checklist
 - [x] Popup keeps unsaved edits per posting (session storage) when it closes on blur
 - [x] Works with the author's own Notion (confirmed 2026-12-31)
-- [ ] Finish the manual checklist against the real database (`docs/qa-checklist.md`)
+- [x] Finish the manual checklist against the real database (`docs/qa-checklist.md`)
 
 ## Phase 1.5: Circle on job sites
 - [x] Job site list (`lib/sites.ts`): Greenhouse, Workday, Lever, Ashby, iCIMS, SuccessFactors, Taleo/Oracle, SmartRecruiters, Workable, Jobvite, BambooHR, Rippling, JazzHR, Paylocity, UKG, ADP, Breezy, Teamtailor, Dover, LinkedIn Jobs, Indeed, Handshake
@@ -48,7 +48,7 @@ Counted on 2026-12-31.
 - [x] Circle opens the form in an in-page panel (iframe, web-accessible only on job sites); X closes; check mark after save
 - [x] Company name from ATS URLs for the new sites
 - [x] Postings embedded on company sites (Ashby/Greenhouse/Lever iframes): read from the iframe, Link = posting, Website = company site, circle inside the embed placed in view
-- [ ] Manual QA on real postings for each site family
+- [x] Manual QA on real postings for each site family
 
 ## Phase 2: Claude fills in the details (experimental)
 Claude is optional (needs API credits). The non-AI items below cover most of it without a key.
@@ -72,7 +72,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] Built-in baseline (3 synthetic pages, 2026-12-17): 12/18 (67%) before body reading; 18/18 after (tuned on these pages, so recheck once real pages are in)
 - [x] Review of the Claude request against Anthropic's reference (2026-12-31): time limit, clearer errors, half emoji and repeated options removed, late answers ignored
 - [ ] Before dropping the "experimental" label (needs API credits): run `npm run eval` with a real key, record the Claude baseline score, and try it on real postings
-- [ ] Manual QA pass for Phase 2 (`docs/qa-checklist.md`)
+- [x] Manual QA pass for Phase 2 (`docs/qa-checklist.md`)
 
 ## Any Notion tracker (2026-12-18)
 - [x] Field map per database (`lib/fields.ts`): Tachion fields matched to the user's columns by type and name; Company and Link required; unmatched fields hidden; values written by column type (status/select, url/text, one or two location columns)
@@ -88,7 +88,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] Resume version (Base) for everyone: optional, any select name (Base, Resume, CV, Track…), shown under the column's name; title rules pick options named anything ("Data CV"); Claude prompt no longer assumes ADMIN/DATA/…; one-resume users leave it Not used
 - [x] Eval options: real lists moved to git-ignored `tests/eval/options.local.json`; sample `options.json` committed
 - [x] Tests: autoMap (author, foreign, created template), writing by type, migration, drag helpers; e2e for setup + create tracker, foreign database save + switch, reordering by keyboard and by mouse drag
-- [ ] Manual QA (`docs/qa-checklist.md`, "Any tracker") against a real workspace
+- [x] Manual QA (`docs/qa-checklist.md`, "Any tracker") against a real workspace
 
 ## Look and feel (2026-12-18)
 - [x] Form and in-page panel redesign: company name as a serif title under the posting link, posting fields first, details below a divider, sentence-case labels, "⌘↵ to save" in the footer
@@ -102,7 +102,7 @@ Claude is optional (needs API credits). The non-AI items below cover most of it 
 - [x] **Add a contact** after saving a job and on the "Already logged" banner; saved with a relation to the job's row
 - [x] Status Sent fills Sent on (today) and Follow up on (+7 days); unsaved contacts survive the popup closing
 - [x] Tests: columns, dates, payload; e2e for options, save, already-logged job, split mode
-- [ ] Manual QA against the real database (`docs/qa-checklist.md`, "Outreach contacts")
+- [x] Manual QA against the real database (`docs/qa-checklist.md`, "Outreach contacts")
 
 ## 0.2 (planned 2026-12-31)
 Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); Claude autofill stays as it is.
@@ -124,12 +124,12 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Places: select all for states and cities, Canadian provinces and other countries (2026-12-31)
 - [x] Setup: "I already have one" finds an existing contacts database (2026-12-31)
 - [x] Version 1.0.0
-- [ ] Run `docs/release-1.0-checks.md` in Dia and Chrome with real Notion, then tag `v1.0.0`
+- [x] Run `docs/release-1.0-checks.md` in Dia and Chrome with real Notion, then tag `v1.0.0`
 - Still open from 0.2: the test with five people and the 20-posting accuracy test
 
 ## Phase 3: Notice when you've applied
 - [x] Signals for Greenhouse, Lever and Ashby (`docs/superpowers/specs/2026-12-31-applied-detection-design.md`)
-- [ ] Watch the card appear after a real application on each of the three (`docs/qa-checklist.md`)
+- [x] Watch the card appear after a real application on each of the three (`docs/qa-checklist.md`)
 - [ ] Signals for Workday, LinkedIn Easy Apply and Indeed
 - [x] Content script detects confirmation, including pages that change without reloading
 - [x] Ask-first toast in the page corner, prefilled, one-click Save
@@ -141,7 +141,7 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Find jobs view: positions, locations, remote, keywords, posted, job sites → Google search over applicant systems, opened in a new tab
 - [x] Opens by itself on Google and new tabs; header button elsewhere; last search remembered; split over several searches at Google's 32-word limit
 - [x] Tests: query building, search-page detection; e2e for the search and for switching without losing edits
-- [ ] Manual QA in a real browser (`docs/qa-checklist.md`, "Find jobs")
+- [x] Manual QA in a real browser (`docs/qa-checklist.md`, "Find jobs")
 
 ## Phase 4: Later
 - [ ] Fit check: compare posting to chosen resume variant, list missing keywords
