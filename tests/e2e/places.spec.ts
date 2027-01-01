@@ -66,13 +66,13 @@ test('options: select every state, every city of one, Canada and another country
   await expect.poll(async () => (await stored()).length).toBe(51);
   // With that many, each state's cities start folded.
   await expect(page.getByRole('group', { name: /^Places in/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear all states' }).click();
+  await page.getByRole('button', { name: 'Uncheck all states' }).click();
   await expect.poll(stored).toEqual([]);
 
   await page.getByText('Canada', { exact: true }).click();
   await page.getByRole('button', { name: 'Select all provinces' }).click();
   await expect.poll(async () => (await stored()).length).toBe(14);
-  await page.getByRole('button', { name: 'Clear all provinces' }).click();
+  await page.getByRole('button', { name: 'Uncheck all provinces' }).click();
   await page.getByRole('group', { name: 'Canada' }).getByLabel('Yukon').check();
   await expect(
     page.getByRole('group', { name: 'Places in Yukon' }).getByLabel('Whitehorse'),
@@ -105,6 +105,24 @@ test('options: select every state, every city of one, Canada and another country
   }
   await expect(page.getByRole('alert')).toContainText('Notion allows 1,000 options');
   await expect(page.getByRole('button', { name: /^Add .* to Notion$/ })).toBeDisabled();
+
+  // Uncheck one section, then every place, then everything.
+  const texas = page.getByRole('group', { name: 'Places in Texas' });
+  await texas.getByRole('button', { name: 'Uncheck all in Texas' }).click();
+  await expect(texas.getByLabel('Houston', { exact: true })).not.toBeChecked();
+  await expect(
+    page.getByRole('group', { name: 'Places in Florida' }).getByLabel('Miami', { exact: true }),
+  ).toBeChecked();
+  await page.getByRole('button', { name: 'Uncheck all places' }).click();
+  await expect(page.getByRole('button', { name: 'Add to Notion', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Uncheck all countries' }).click();
+  await expect.poll(stored).not.toContain('@IE');
+  await expect.poll(stored).toContain('TX');
+  await page.getByRole('button', { name: 'Uncheck everything' }).click();
+  await expect.poll(stored).toEqual([]);
+  // Places already added stay in Notion.
+  await page.getByRole('group', { name: 'Other countries' }).getByLabel('Ireland').check();
+  await expect(ireland.getByLabel(/^Dublin/)).toBeDisabled();
   await page.close();
 
   // The chosen country's cities are suggested in the form.

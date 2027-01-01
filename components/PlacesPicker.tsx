@@ -142,16 +142,27 @@ export function PlacesPicker({
                   : on.map(stateName).join(', ')}
           </span>
         </summary>
-        {all && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() =>
-              onStates(full ? without(states, ids) : [...new Set([...states, ...ids])])
-            }
-          >
-            {full ? `Clear all ${label}` : `Select all ${label}`}
-          </button>
+        {(all || on.length > 0) && (
+          <div className="pick-actions">
+            {all && !full && (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => onStates([...new Set([...states, ...ids])])}
+              >
+                Select all {label}
+              </button>
+            )}
+            {on.length > 0 && (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => onStates(without(states, ids))}
+              >
+                Uncheck all {label}
+              </button>
+            )}
+          </div>
         )}
         {extra}
         <div
@@ -215,6 +226,20 @@ export function PlacesPicker({
 
   return (
     <div className="places">
+      {states.length > 0 && (
+        <button
+          type="button"
+          className="link-button"
+          disabled={busy}
+          onClick={() => {
+            onStates([]);
+            setPicked([]);
+            setResult(null);
+          }}
+        >
+          Uncheck everything
+        </button>
+      )}
       {regions('US states', 'states', US, true)}
       {regions('Canada', 'provinces', CANADA, true)}
       {regions(
@@ -264,20 +289,34 @@ export function PlacesPicker({
               </summary>
               {open.includes(code) && (
                 <div role="group" aria-label={`Places in ${name}`}>
-                  {left.length > 1 && (
-                    <button
-                      type="button"
-                      className="link-button"
-                      disabled={busy}
-                      onClick={() => {
-                        setResult(null);
-                        setPicked((p) => (full ? without(p, left) : [...new Set([...p, ...left])]));
-                        // Everything checked is in view, to uncheck what you don't want.
-                        if (!full) setAll((a) => [...a, code]);
-                      }}
-                    >
-                      {full ? 'Clear all cities' : `Select all ${left.length} cities`}
-                    </button>
+                  {(left.length > 1 || checked > 0) && (
+                    <div className="pick-actions">
+                      {left.length > 1 && !full && (
+                        <button
+                          type="button"
+                          className="link-button"
+                          disabled={busy}
+                          onClick={() => {
+                            setResult(null);
+                            setPicked((p) => [...new Set([...p, ...left])]);
+                            // Everything checked is in view, to uncheck what you don't want.
+                            setAll((a) => [...a, code]);
+                          }}
+                        >
+                          Select all {left.length} cities
+                        </button>
+                      )}
+                      {checked > 0 && (
+                        <button
+                          type="button"
+                          className="link-button"
+                          disabled={busy}
+                          onClick={() => setPicked((p) => without(p, [name, ...cities]))}
+                        >
+                          Uncheck all in {name}
+                        </button>
+                      )}
+                    </div>
                   )}
                   <div className="place-grid">
                     {place(name, wholeLabel(code))}
@@ -320,6 +359,11 @@ export function PlacesPicker({
           >
             {pending.length ? `Add ${plural(pending.length)} to Notion` : 'Add to Notion'}
           </button>
+          {pending.length > 0 && (
+            <button type="button" className="ghost" disabled={busy} onClick={() => setPicked([])}>
+              Uncheck all places
+            </button>
+          )}
         </div>
       )}
       {(busy || result) && (

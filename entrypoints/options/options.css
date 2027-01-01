@@ -233,6 +233,13 @@
 
 .places .link-button {
   display: block;
+  width: fit-content;
+}
+
+.pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .places .link-button:disabled {

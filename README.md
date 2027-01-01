@@ -132,7 +132,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
   </p>
 
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
-- **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the US states, Canadian provinces or other countries you're looking in (or **Select all**) to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there, one by one or all at once, and press **Add to Notion**. Unchecking a place never removes anything from Notion.
+- **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the US states, Canadian provinces or other countries you're looking in (or **Select all**; each section has an **Uncheck all** too) to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there, one by one or all at once, and press **Add to Notion**. Unchecking a place never removes anything from Notion.
 
   <p align="center">
     <picture>
