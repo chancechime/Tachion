@@ -4,6 +4,7 @@ import { AppliedSettings } from '@/components/AppliedSettings';
 import { ContactsPicker } from '@/components/ContactsPicker';
 import { FieldMapEditor } from '@/components/FieldMapEditor';
 import { PlacesPicker } from '@/components/PlacesPicker';
+import { ResetTachion } from '@/components/ResetTachion';
 import { ShortcutInfo } from '@/components/ShortcutInfo';
 import { SortableList } from '@/components/Sortable';
 import { TokenField } from '@/components/TokenField';
@@ -444,6 +445,7 @@ export function App() {
           the one you used last.
         </p>
       </section>
+      <ResetTachion />
       {savedNote && <div className="toast">{savedNote}</div>}
     </main>
   );

@@ -10,6 +10,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 
 ## Phase 1
 
+- [ ] Options → **Reset Tachion**: cancel once at each question, then go through with it. Setup opens with no token, and Notion is unchanged.
 - [ ] Setup with a real personal access token (notion.so/developers/tokens): your databases are listed without sharing anything, and a job saves.
 - [ ] Options: **Check token** with a wrong token shows "Notion rejected the token"; pasting a link to a database the integration isn't connected to shows the Connections hint.
 - [ ] Options → Databases → **Fields**: Default stage / tier / base dropdowns list that database's options.

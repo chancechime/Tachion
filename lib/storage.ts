@@ -171,6 +171,22 @@ export function updateSettings(fn: (s: Settings) => Settings): Promise<Settings>
   });
 }
 
+/**
+ * Back to a fresh install: erases everything Tachion stored except the count of logged
+ * applications, which can't be rebuilt. Notion isn't contacted. A window that's split right now
+ * keeps its state, so closing the form still restores it.
+ */
+export function resetTachion(): Promise<void> {
+  const clear = async (area: Browser.storage.StorageArea, keep: string[]) => {
+    const keys = Object.keys(await area.get(null));
+    await area.remove(keys.filter((k) => !keep.includes(k)));
+  };
+  return navigator.locks.request('tachion-settings', async () => {
+    await clear(browser.storage.session, [SPLIT_KEY, NATIVE_SPLIT_KEY]);
+    await clear(browser.storage.local, [TALLY_KEY]);
+  });
+}
+
 /** Changes one database's settings. */
 export function updateTracker(id: string, patch: Partial<TrackerDb>): Promise<Settings> {
   return updateSettings((s) => ({

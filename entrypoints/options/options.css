@@ -197,3 +197,104 @@
   flex-shrink: 0;
   margin-top: 3px;
 }
+
+/* Reset: red for what goes, green for what stays. */
+.danger,
+.danger-outline {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 7px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--danger-text);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--danger-deep);
+  border-color: var(--danger-deep);
+}
+
+.danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.danger-outline {
+  background: transparent;
+  color: var(--error);
+}
+
+.danger-outline:hover {
+  background: var(--error-soft);
+}
+
+.danger:focus-visible,
+.danger-outline:focus-visible {
+  outline: 2px solid var(--error);
+  outline-offset: 2px;
+}
+
+.options .reset p,
+.reset-box h3 {
+  margin: 0;
+}
+
+.reset-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+}
+
+.reset-box.last {
+  background: var(--error-soft);
+}
+
+.reset-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 20px;
+}
+
+strong.reset-erased {
+  color: var(--error);
+}
+
+strong.reset-kept {
+  color: var(--ok);
+}
+
+.reset-lists ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reset-lists li {
+  position: relative;
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.reset-lists li::before {
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+
+.reset-lists .reset-erased li::before {
+  content: '×' / '';
+  color: var(--error);
+}
+
+.reset-lists .reset-kept li::before {
+  content: '✓' / '';
+  color: var(--ok);
+}

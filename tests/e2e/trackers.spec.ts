@@ -393,12 +393,63 @@ test('a select dropdown can add a new option; a status one cannot', async () => 
 });
 
 // Types for the service-worker callbacks above (they run in the extension, not in Node).
+test('options: reset asks twice, erases the settings, keeps the count and Notion, opens setup', async () => {
+  const stored = () =>
+    worker.evaluate(async () => ({
+      local: await chrome.storage.local.get(null),
+      session: await chrome.storage.session.get(null),
+    }));
+  await worker.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({
+      settings: { ...(settings as object), notionToken: 'test-token', anthropicKey: 'sk-test' },
+      tally: { date: '2026-01-01', count: 2, total: 9 },
+      resetProbe: 1,
+    });
+    await chrome.storage.session.set({ resetProbe: 1 });
+  });
+  const before = await stored();
+  const made = [mock.created.length, mock.databases.length];
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const open = page.getByRole('button', { name: 'Reset Tachion…' });
+
+  // Backing out of either question changes nothing.
+  await open.click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await open.click();
+  // A double click on Continue doesn't get through the second question.
+  await page.getByRole('button', { name: 'Continue' }).dblclick();
+  await expect(page).toHaveURL(/options\.html$/);
+  expect((await stored()).local.settings).toEqual(before.local.settings);
+
+  await page.reload();
+  await open.click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Keep my settings' })).toBeFocused();
+  await page.getByRole('button', { name: 'Erase and start over' }).click();
+  await expect(page).toHaveURL(/setup\.html$/);
+  await expect(page.getByRole('heading', { name: 'Connect Notion' })).toBeVisible();
+  await expect(page.getByLabel('Notion token')).toHaveValue('');
+  const after = await stored();
+  expect(JSON.stringify(after)).not.toMatch(/test-token|sk-test|resetProbe|ds-/);
+  expect(after.local.tally).toEqual(before.local.tally);
+  expect([mock.created.length, mock.databases.length]).toEqual(made);
+  await page.close();
+});
+
 declare const chrome: {
   storage: {
     local: {
       set: (items: Record<string, unknown>) => Promise<void>;
-      get: (key: string) => Promise<Record<string, unknown>>;
+      get: (key: string | null) => Promise<Record<string, unknown>>;
       clear: () => Promise<void>;
+    };
+    session: {
+      set: (items: Record<string, unknown>) => Promise<void>;
+      get: (key: string | null) => Promise<Record<string, unknown>>;
     };
   };
   tabs: { query: (q: { url: string }) => Promise<{ id?: number }[]> };

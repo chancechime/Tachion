@@ -113,6 +113,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
 
 - **Find jobs.** Click the Tachion icon on Google or a new tab, or press **Find jobs** in the form's header. Enter positions and locations (separate several with commas), pick the job sites and how recent, and press **Search Google**. Open a result and log it as usual.
 - **Popup or split.** In options, choose whether the form opens as a popup or beside the posting. Split uses Chrome's built-in Split View when your browser has it, and otherwise moves the window to the left and opens the form on the right.
+- **Start over.** Options → **Reset Tachion** erases your settings in this browser, after asking twice, and takes you back to setup. Nothing in Notion changes, and your application count is kept.
 - **Keyboard shortcut.** **Alt+J** (Mac: **⌃⇧J**) opens the form, the same as clicking the icon. Options → **Display** shows the current shortcut; change it at `chrome://extensions/shortcuts` (Firefox: the button there opens the right page).
 - **Duplicates.** If the posting is already in your tracker, the form says so and links to the row. Saving anyway takes a second click.
 - **Update stage.** On a posting you've already logged, the same banner shows its current stage. Pick a new one and press **Update stage**; only that column changes in Notion.

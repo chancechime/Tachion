@@ -35,6 +35,9 @@
   --warn-soft: #fff6dc;
   --error: #b42318;
   --error-soft: #fdecea;
+  --danger: #c9271c;
+  --danger-deep: #a51c13;
+  --danger-text: #ffffff;
   --ok: #1d7a46;
   --ok-soft: #e6f4ec;
   /* Motion. Scripts read these too (motion.ts). */
@@ -91,6 +94,9 @@
     --warn-soft: #2a2010;
     --error: #f2877d;
     --error-soft: #2e1514;
+    --danger: #d32f35;
+    --danger-deep: #b8252b;
+    --danger-text: #ffffff;
     --ok: #6bcf97;
     --ok-soft: #0f2418;
   }
