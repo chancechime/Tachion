@@ -93,7 +93,7 @@ Setup opens by itself. It takes about two minutes:
 2. **Choose a tracker.** Pick your job tracker from the list. No tracker yet? Choose **Create a tracker** and the page to put it in.
 3. **Match fields.** Tachion guesses which column each field goes to. Fix any match, untick fields you don't want in the form, and drag the ⠿ handles to change the order.
 4. **Defaults.** Pick the starting stage and tier, the follow-up delay, how the form opens (popup or beside the posting), and whether Tachion asks to save after you apply.
-5. **Places.** Optional. Check the states you're looking in, so their cities are suggested first, and add places to your tracker if you like.
+5. **Places.** Optional. Check the states, Canadian provinces or other countries you're looking in, so their cities are suggested first, and add places to your tracker if you like.
 6. **Done.** Optionally create a contacts database, and paste an Anthropic API key (see [Claude](#claude-optional-experimental)).
 
 #### Limit what Tachion can see
@@ -132,7 +132,7 @@ Open a job posting and click the Tachion icon, or the blue circle in the corner 
   </p>
 
 - **Unsaved edits.** Closing the popup keeps what you typed for that posting until you save or cancel.
-- **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the states you're looking in to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there and press **Add to Notion**. Unchecking a state never removes anything from Notion.
+- **Places.** Typing in **City** suggests US cities and states even before they're in your tracker; one is added to Notion when you save a job with it. In options, under **Places**, check the US states, Canadian provinces or other countries you're looking in (or **Select all**) to see theirs first and have "Remote, Texas" read as Texas. You can also check cities there, one by one or all at once, and press **Add to Notion**. Unchecking a place never removes anything from Notion.
 
   <p align="center">
     <picture>
@@ -216,6 +216,7 @@ npm run eval         # extraction accuracy on saved pages; add ANTHROPIC_API_KEY
 | `npm run eval:import`          | Adds captured postings from Downloads to the accuracy test                                                                                    |
 | `npm run assets`               | Renders the icons and store images from `lib/brand.ts`                                                                                        |
 | `npm run cities`               | Regenerates the bundled US city list from Census data                                                                                         |
+| `npm run cities:world`         | Regenerates the bundled city list for Canada and other countries from GeoNames                                                                |
 
 </details>
 
@@ -234,6 +235,8 @@ The [release workflow](.github/workflows/release.yml) builds that commit, sets t
 **Extension ID.** The `key` in [`wxt.config.ts`](wxt.config.ts) keeps the Chromium ID the same on every computer. Don't change it: a new key means a new ID, and everyone's settings start empty.
 
 **Built with** TypeScript, React and [WXT](https://wxt.dev), calling the Notion and Claude APIs with plain `fetch`, with no other runtime dependencies.
+
+**City data:** US places from the [US Census Bureau](https://www.census.gov) (public domain); other countries from [GeoNames](https://www.geonames.org), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and shortened.
 
 **More docs**
 

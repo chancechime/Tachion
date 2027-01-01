@@ -1,10 +1,20 @@
-import { cityFromStateText, isRegion, NATIONWIDE, regionName, STATES } from './regions';
+import { cityFromStateText, isRegion, NATIONWIDE, PROVINCES, regionName, STATES } from './regions';
 import { matchOption, optionKey } from './schema';
 
-/** lib/data/us-cities.json: state code -> city names, largest first (plus a `_source` note). */
+/**
+ * Region ID -> city names, largest first (plus a `_source` note). A region ID is a US state (`TX`),
+ * a Canadian province (`CA-ON`) or a country (`@GB`; `@CA` is Canada as a whole).
+ */
 export type CityList = Record<string, string[] | string>;
 
-const lower = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+/** Lower case, single spaces, no accents: "Montréal" and "Montreal" are the same place. */
+const lower = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 
 /** Splits a location string into parts: "Remote – Austin, TX (Hybrid)" -> Remote, Austin, TX, Hybrid. */
 export function segments(text: string): string[] {
@@ -86,7 +96,7 @@ export interface LocationInput {
   options: string[];
   /** The bundled US city list; optional so tests and old callers work without it. */
   list?: CityList;
-  /** Codes of the states you're looking in (settings.states). */
+  /** IDs of the states, provinces and countries you're looking in (settings.states). */
   states?: string[];
 }
 
@@ -149,6 +159,9 @@ export function resolveLocation({
   // 5. A state or country you already use as a location.
   for (const p of parts) {
     if (NATIONWIDE.has(lower(p))) continue;
+    // Countries Tachion only knows because you chose them ("Jordan" is also a US city).
+    const chosen = wanted.find((w) => lower(w) === lower(p));
+    if (chosen) return matchOption(options, chosen) ?? chosen;
     const full = regionName(p);
     if (!full) continue;
     const region = full === STATES.DC ? 'DC' : full;
@@ -159,9 +172,34 @@ export function resolveLocation({
   return undefined;
 }
 
-/** How a state is written as a location: "Texas", but "DC" (Washington is the state). */
-export function stateName(code: string): string {
-  return code === 'DC' ? 'DC' : (STATES[code] ?? code);
+/** Names the browser gives differently than job pages do. */
+const COUNTRY_NAMES: Record<string, string> = {
+  CD: 'DR Congo',
+  CG: 'Republic of the Congo',
+  CI: 'Ivory Coast',
+  CZ: 'Czech Republic',
+  FK: 'Falkland Islands',
+  HK: 'Hong Kong',
+  MM: 'Myanmar',
+  MO: 'Macao',
+  PS: 'Palestine',
+  TR: 'Turkey',
+};
+let countryNames: Intl.DisplayNames | undefined;
+
+/**
+ * How a state, province or country is written as a location: "Texas", "Ontario", "Japan", but
+ * "DC" (Washington is the state).
+ */
+export function stateName(id: string): string {
+  if (id === 'DC') return 'DC';
+  if (id.startsWith('CA-')) return PROVINCES[id.slice(3)] ?? id;
+  if (id.startsWith('@')) {
+    const code = id.slice(1);
+    countryNames ??= new Intl.DisplayNames('en', { type: 'region' });
+    return COUNTRY_NAMES[code] ?? countryNames.of(code) ?? code;
+  }
+  return STATES[id] ?? id;
 }
 
 /** A state's cities, largest first. Cities named like a state ("Nevada", MO) would be misread. */
@@ -179,7 +217,7 @@ function interleave(lists: string[][]): string[] {
   return out;
 }
 
-/** Every US place Tachion can suggest, the states you're looking in and their cities first. */
+/** Every US place, and those in the other countries you chose: where you're looking comes first. */
 export function rankPlaces(list: CityList | undefined, states: string[]): string[] {
   const others = Object.keys(STATES).filter((c) => !states.includes(c));
   const cities = (codes: string[]) =>
@@ -204,19 +242,33 @@ export function suggestPlaces(
   options: string[],
   max = 6,
 ): string[] {
-  const q = optionKey(query);
+  const q = optionKey(lower(query));
   if (q.length < 2) return [];
   const found: string[] = [];
+  const has = placeLookup(options);
   const exact = matchOption(places, query);
   for (const p of exact ? [exact, ...places] : places) {
     if (found.length >= max) break;
-    if (!optionKey(p).startsWith(q) || found.includes(p)) continue;
-    if (!hasPlace(options, p)) found.push(p);
+    if (!optionKey(lower(p)).startsWith(q) || found.includes(p)) continue;
+    if (!has(p)) found.push(p);
   }
   return found;
 }
 
 /** Your options already name this place ("Redmond WA" counts for Redmond). */
 export function hasPlace(options: string[], place: string): boolean {
-  return !!(isRegion(place) ? matchOption(options, place) : matchCityOption(options, place));
+  return placeLookup(options)(place);
+}
+
+/** hasPlace for many places against the same options: the options are read only once. */
+export function placeLookup(options: string[]): (place: string) => boolean {
+  const exact = new Set(options.map(optionKey).filter(Boolean));
+  const cities = new Set(options.filter((o) => !isRegion(o)).map(placeKey));
+  return (place) => {
+    if (exact.has(optionKey(place))) return true;
+    if (isRegion(place)) return false;
+    const key = placeKey(place);
+    if (key === 'dc') return exact.has('dc');
+    return !!key && !isRegion(key) && cities.has(key);
+  };
 }

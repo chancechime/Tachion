@@ -260,8 +260,9 @@ export function App() {
       <section>
         <h2>Places</h2>
         <p className="muted small">
-          Check the states you’re looking in: the form suggests their cities first and recognizes
-          those states in postings. Unchecking one only stops that; nothing is removed from Notion.
+          Check where you’re looking: the form suggests those cities first and recognizes those
+          states and countries in postings. Unchecking one only stops that; nothing is removed from
+          Notion.
           {placesDb && ` Places are added to “${placesDb.title || 'your default database'}”.`}
         </p>
         {placesDb ? (

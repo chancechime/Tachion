@@ -56,3 +56,62 @@ test('options: add places to the tracker without losing its options', async () =
   await expect(places).toHaveCount(0);
   await expect.poll(async () => (await storedSettings()).states).toEqual([]);
 });
+
+test('options: select every state, every city of one, Canada and another country', async () => {
+  await setDatabases([db()]);
+  const page = await env.context.newPage();
+  await page.goto(`chrome-extension://${env.extensionId}/options.html`);
+  const stored = async () => (await storedSettings()).states as string[];
+  await page.getByRole('button', { name: 'Select all states' }).click();
+  await expect.poll(async () => (await stored()).length).toBe(51);
+  // With that many, each state's cities start folded.
+  await expect(page.getByRole('group', { name: /^Places in/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear all states' }).click();
+  await expect.poll(stored).toEqual([]);
+
+  await page.getByText('Canada', { exact: true }).click();
+  await page.getByRole('button', { name: 'Select all provinces' }).click();
+  await expect.poll(async () => (await stored()).length).toBe(14);
+  await page.getByRole('button', { name: 'Clear all provinces' }).click();
+  await page.getByRole('group', { name: 'Canada' }).getByLabel('Yukon').check();
+  await expect(
+    page.getByRole('group', { name: 'Places in Yukon' }).getByLabel('Whitehorse'),
+  ).toBeVisible();
+
+  await page.getByText('Other countries', { exact: true }).click();
+  await page.getByLabel('Find a country').fill('irel');
+  await page.getByRole('group', { name: 'Other countries' }).getByLabel('Ireland').check();
+  const ireland = page.getByRole('group', { name: 'Places in Ireland' });
+  await ireland.getByRole('button', { name: /^Select all \d+ cities$/ }).click();
+  await expect(ireland.getByLabel('Galway')).toBeChecked();
+  await expect(ireland.getByLabel('Ireland (whole country)')).not.toBeChecked();
+  // One you don't want comes back out.
+  await ireland.getByLabel('Galway').uncheck();
+  await page.getByRole('button', { name: /^Add \d+ places to Notion$/ }).click();
+  await expect(page.getByText(/^Added \d+ places to Notion\.$/)).toBeVisible();
+  await expect(ireland.getByLabel(/^Dublin/)).toBeDisabled();
+  await expect(ireland.getByLabel('Galway')).toBeEnabled();
+
+  // More than Notion can hold: says so instead of sending it.
+  const states = page.getByRole('group', { name: 'States' });
+  await page.getByText('US states', { exact: true }).click();
+  for (const name of ['California', 'Texas', 'Florida', 'Illinois']) {
+    if (!(await states.isVisible())) await page.getByText('US states', { exact: true }).click();
+    await states.getByLabel(name, { exact: true }).check();
+    await page
+      .getByRole('group', { name: `Places in ${name}` })
+      .getByRole('button', { name: /^Select all \d+ cities$/ })
+      .click();
+  }
+  await expect(page.getByRole('alert')).toContainText('Notion allows 1,000 options');
+  await expect(page.getByRole('button', { name: /^Add .* to Notion$/ })).toBeDisabled();
+  await page.close();
+
+  // The chosen country's cities are suggested in the form.
+  const form = await openForm('/job?id=abroad');
+  await form.getByRole('combobox', { name: 'City' }).fill('galw');
+  await expect(
+    form.getByRole('listbox', { name: 'City' }).getByRole('option').first(),
+  ).toContainText('Galway');
+  await form.close();
+});

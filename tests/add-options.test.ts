@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNotionClient } from '@/lib/notion';
-import { hasPlace } from '@/lib/places';
+import { placeLookup } from '@/lib/places';
 
 interface Option {
   id?: string;
@@ -29,7 +29,7 @@ function notion(start: Option[], type = 'multi_select', after?: (o: Option[]) =>
   const client = createNotionClient({ token: 't', base: 'https://mock', fetch: fetch as never });
   return {
     patches,
-    add: (names: string[]) => client.addOptions('ds', 'Location ', names, hasPlace),
+    add: (names: string[]) => client.addOptions('ds', 'Location ', names, placeLookup),
   };
 }
 

@@ -1,6 +1,6 @@
 import type { FieldMap } from './fields';
 import { cleanOptionName } from './map';
-import type { NormalizedSchema, NormalizedProperty } from './schema';
+import { optionKey, type NormalizedProperty, type NormalizedSchema } from './schema';
 
 export const NOTION_VERSION = '2025-09-03';
 
@@ -149,7 +149,7 @@ export function createNotionClient(opts: NotionClientOptions) {
   }
 
   /**
-   * Adds options to a select or multi-select column, skipping those `has` finds already there.
+   * Adds options to a select or multi-select column, skipping those `lookup` finds already there.
    * Notion removes every option an update leaves out, so this reads the column right before,
    * sends all of its options back by ID, and checks that none is missing afterwards.
    */
@@ -157,7 +157,7 @@ export function createNotionClient(opts: NotionClientOptions) {
     dataSourceId: string,
     column: string,
     names: string[],
-    has: (options: string[], name: string) => boolean,
+    lookup: (options: string[]) => (name: string) => boolean,
   ): Promise<NormalizedSchema> {
     const path = `/data_sources/${dataSourceId}`;
     const before = await request<RawDataSource>('GET', path);
@@ -169,11 +169,14 @@ export function createNotionClient(opts: NotionClientOptions) {
     if (existing.some((o) => !o.id))
       throw new NotionError('Notion’s answer was incomplete. Nothing was changed.', 0, 'no_ids');
 
-    const known = existing.map((o) => o.name);
+    const has = lookup(existing.map((o) => o.name));
     const added: string[] = [];
+    const seen = new Set<string>();
     for (const raw of names) {
       const name = cleanOptionName(raw).trim();
-      if (name && !has([...known, ...added], name)) added.push(name);
+      if (!name || seen.has(optionKey(name)) || has(name)) continue;
+      seen.add(optionKey(name));
+      added.push(name);
     }
     if (!added.length) return normalizeSchema(before);
     if (existing.length + added.length > MAX_OPTIONS)
@@ -340,7 +343,7 @@ const optionsIn = (prop: Record<string, unknown> & { type: string }) =>
   (prop[prop.type] as { options?: { id?: string; name: string }[] } | undefined)?.options ?? [];
 
 /** Notion's limit for one column. */
-const MAX_OPTIONS = 1000;
+export const MAX_OPTIONS = 1000;
 const OPTION_COLORS = ['blue', 'green', 'orange', 'purple', 'pink', 'yellow', 'brown', 'red'];
 
 export type NotionClient = ReturnType<typeof createNotionClient>;

@@ -45,7 +45,10 @@ export interface Settings {
   mode: DisplayMode;
   splitStyle: SplitStyle;
   followUpDays: number;
-  /** Codes of the US states the user is looking in: suggested first, and read from postings. */
+  /**
+   * Where the user is looking: suggested first, and read from postings. US state codes (`TX`),
+   * Canadian provinces (`CA-ON`) and countries (`@GB`); see stateName in places.ts.
+   */
   states: string[];
   /** Show the floating Tachion circle on job sites. */
   showBubble: boolean;

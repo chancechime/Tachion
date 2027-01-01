@@ -6,7 +6,7 @@ import { toContactProperties, validateContact } from '@/lib/contacts';
 import type { ExtractedJob } from '@/lib/extract';
 import { stageProperties, toNotionProperties, validateForm } from '@/lib/map';
 import type { ExtractResult, Request, Response } from '@/lib/messages';
-import { hasPlace } from '@/lib/places';
+import { placeLookup } from '@/lib/places';
 import { createNotionClient, NotionError } from '@/lib/notion';
 import { fieldOptions, locationOptions, resolveMap, shownMap } from '@/lib/fields';
 import { matchOption, type NormalizedSchema } from '@/lib/schema';
@@ -243,7 +243,7 @@ async function handle(
       const column = map.city;
       // One at a time: each update sends the whole list, so two at once could drop options.
       const schema = await navigator.locks.request('tachion-options', () =>
-        notion.addOptions(db.dataSourceId, column, msg.places, hasPlace),
+        notion.addOptions(db.dataSourceId, column, msg.places, placeLookup),
       );
       await setCachedSchema(schema);
       return { ok: true, data: schema };

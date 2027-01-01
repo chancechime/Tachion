@@ -11,13 +11,13 @@ The working checklist: what's built (ticked) and what's open (unticked), phase b
 | Look and feel (2026-12-18) | 3 | 2 |
 | Outreach contacts (2026-12-23) | 4 | 1 |
 | 0.2 (planned 2026-12-31) | 5 | 3 |
-| 1.0.0 (2026-12-31) | 6 | 1 |
+| 1.0.0 (2026-12-31) | 7 | 1 |
 | Phase 3: Notice when you've applied | 6 | 2 |
 | Find jobs (2026-12-24) | 3 | 1 |
 | Phase 4: Later | 4 | 3 |
 | Videos and overview (started 2026-12-31) | 3 | 1 |
 | README revamp (2026-12-19) | 3 | 0 |
-| **Total** | **91** | **20** |
+| **Total** | **92** | **20** |
 
 Counted on 2026-12-31.
 
@@ -121,6 +121,7 @@ Plans and specs: `docs/superpowers/`. New AI features are on hold (2026-12-31); 
 - [x] Contacts start from the job's Contact text; LinkedIn takes a link or just its ending
 - [x] Setup covers the "Applied?" card, Edit layout, Find jobs, Notes suggestions and the shortcut
 - [x] Places: US cities and states suggested in City; choose states and add places to Notion in setup and options
+- [x] Places: select all for states and cities, Canadian provinces and other countries (2026-12-31)
 - [x] Version 1.0.0
 - [ ] Run `docs/release-1.0-checks.md` in Dia and Chrome with real Notion, then tag `v1.0.0`
 - Still open from 0.2: the test with five people and the 20-posting accuracy test

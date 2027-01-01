@@ -165,7 +165,7 @@ export function createAppliedService(deps: Deps) {
     const allColumns = resolveMap(db.map, schema);
     const map = shownMap(allColumns, db.hidden);
     // The same bundled list the form uses, so cities come out the same.
-    const cityList = await loadCityList();
+    const cityList = await loadCityList(settings.states);
     const initial = buildInitialValues({
       url: visit.url,
       pageUrl: visit.pageUrl,

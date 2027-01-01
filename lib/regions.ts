@@ -61,10 +61,13 @@ export const PROVINCES: Record<string, string> = {
   NB: 'New Brunswick',
   NL: 'Newfoundland and Labrador',
   NS: 'Nova Scotia',
+  NT: 'Northwest Territories',
+  NU: 'Nunavut',
   ON: 'Ontario',
   PE: 'Prince Edward Island',
   QC: 'Quebec',
   SK: 'Saskatchewan',
+  YT: 'Yukon',
 };
 
 export const COUNTRIES = [

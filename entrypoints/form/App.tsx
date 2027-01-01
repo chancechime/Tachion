@@ -178,7 +178,7 @@ export function App() {
   const [saved, setSaved] = useState<CreatedPage | null>(null);
   /** Contacts database, when one is chosen in options, and the job a contact is being added to. */
   const [contactsDb, setContactsDb] = useState('');
-  /** US places to suggest in City, the user's states first (lib/places.ts). */
+  /** Places to suggest in City, where the user is looking first (lib/places.ts). */
   const [places, setPlaces] = useState<string[]>([]);
   const [contactJob, setContactJob] = useState<JobRef | null>(null);
   /** The row a contact was just added to, so the same person isn't offered again. */
@@ -354,8 +354,8 @@ export function App() {
         getCachedSchema(active.dataSourceId),
         getLastBase(active.dataSourceId),
         targetTabId(),
-        // Bundled US city list (lib/data/us-cities.json), in its own chunk so it loads only here.
-        loadCityList(),
+        // Bundled city lists (lib/data), in chunks of their own so they load only here.
+        loadCityList(settings.states),
       ]);
       tabIdRef.current = tabId;
       setPlaces(rankPlaces(cityList, settings.states));

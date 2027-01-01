@@ -227,9 +227,9 @@ export function App() {
         {step === 4 && db && (
           <>
             <p className="muted">
-              Optional. Check the states you’re looking in, and Tachion suggests their cities first
-              and recognizes those states in postings. You can also add places to your tracker now.
-              Any other city still works, and you can change this in options.
+              Optional. Check where you’re looking, and Tachion suggests those cities first and
+              recognizes those states and countries in postings. You can also add places to your
+              tracker now. Any other city still works, and you can change this in options.
             </p>
             <PlacesPicker
               states={settings.states}

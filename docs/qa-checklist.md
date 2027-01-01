@@ -128,6 +128,7 @@ Run this after each phase, with a real Notion token and database. Unit and end-t
 - [ ] Type "Ana Ruiz, recruiter" in the job's Contact and save: the button says **Add Ana Ruiz to contacts** and opens with name and type filled in. Nothing is in the contacts database until **Save contact**.
 - [ ] LinkedIn: type only the end of a profile's address; it becomes the full link when you leave the box, and the link opens the right profile.
 - [ ] Places: type "Spok" in City: Spokane is offered as new. In options → Places, check a state and a city and press **Add to Notion**: the city is in the Location dropdown, and every option that was there before still is, with its color, on the rows that use it.
+- [ ] Places abroad (on a copy of your tracker): check a Canadian province and another country, select all cities of one and add them. Every old option is still there, and the form suggests the new cities.
 - [ ] Setup: the Defaults step has **Ask to save after I apply**, and the last step lists Edit layout, Find jobs, Notes and the keyboard shortcut.
 - [ ] Popup mode: type a name, click the page to copy a LinkedIn link (popup closes), reopen on the same posting, **Add a contact** on the banner: the name is still there.
 - [ ] Split mode: the form stays open after saving a job; **Done** closes it and restores the window.

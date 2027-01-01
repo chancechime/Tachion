@@ -24,9 +24,9 @@ export interface PrefillInput {
   map: FieldMap;
   lastBase: string;
   today: string;
-  /** Bundled US city list (lib/data/us-cities.json), loaded lazily by the form. */
+  /** Bundled city list (lib/cities.ts), loaded lazily by the form. */
   cityList?: CityList;
-  /** Codes of the states the user is looking in. */
+  /** IDs of the states, provinces and countries the user is looking in. */
   states?: string[];
 }
 

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { loadCityList } from '@/lib/cities';
 import cityList from '@/lib/data/us-cities.json';
 import {
   hasPlace,
   matchCityOption,
   placeKey,
+  placeLookup,
   rankPlaces,
   resolveLocation,
   stateCities,
+  stateName,
   suggestPlaces,
   type CityList,
 } from '@/lib/places';
@@ -156,5 +159,76 @@ describe('suggestPlaces', () => {
   it('leaves out what you already have, with or without its state', () => {
     expect(suggestPlaces(places, 'redm', ['Redmond WA'])).not.toContain('Redmond');
     expect(hasPlace(['Texas City'], 'Texas')).toBe(false);
+  });
+});
+
+describe('Canada and other countries', () => {
+  const list: CityList = {
+    TX: ['Houston', 'Austin'],
+    'CA-QC': ['Montréal', 'Quebec City'],
+    '@GB': ['London', 'Leeds'],
+    '@JO': ['Amman'],
+  };
+
+  it('are named as job pages write them', () => {
+    expect(['CA-ON', '@CA', '@GB', '@CZ', '@HK', '@TR', 'TX', 'DC'].map(stateName)).toEqual([
+      'Ontario',
+      'Canada',
+      'United Kingdom',
+      'Czech Republic',
+      'Hong Kong',
+      'Turkey',
+      'Texas',
+      'DC',
+    ]);
+  });
+
+  it('come first when chosen, and Austin still follows', () => {
+    const places = rankPlaces(list, ['CA-QC', '@GB']);
+    expect(places.slice(0, 6)).toEqual([
+      'Quebec',
+      'United Kingdom',
+      'Montréal',
+      'London',
+      'Quebec City',
+      'Leeds',
+    ]);
+    expect(places).toContain('Austin');
+    expect(places).not.toContain('Amman');
+  });
+
+  it('are found with or without accents', () => {
+    expect(suggestPlaces(['Montréal'], 'montre', [])).toEqual(['Montréal']);
+    expect(hasPlace(['Montreal, QC'], 'Montréal')).toBe(true);
+    expect(resolveLocation({ hints: ['Montreal'], options: [], list })).toBe('Montréal');
+  });
+
+  it('are read from a posting once chosen', () => {
+    const read = (hint: string, states: string[]) =>
+      resolveLocation({ hints: [hint], options: [], list: { TX: ['Houston'] }, states });
+    expect(read('Remote – Jordan', ['@JO'])).toBe('Jordan');
+    expect(read('Remote – Jordan', [])).toBeUndefined();
+    expect(read('Remote, Canada', ['@CA'])).toBe('Canada');
+    expect(read('Remote, Ontario', ['CA-ON'])).toBe('Ontario');
+  });
+
+  it('load only when chosen', async () => {
+    expect(Object.keys((await loadCityList(['TX']))!)).not.toContain('CA-ON');
+    const abroad = (await loadCityList(['CA-ON', '@GB', '@CA']))!;
+    expect(abroad['CA-ON']).toContain('Toronto');
+    expect(abroad['@GB']).toContain('London');
+    expect(abroad['@CA']).toEqual([]);
+    expect(abroad['@FR']).toBeUndefined();
+  });
+});
+
+describe('placeLookup', () => {
+  it('stays fast with a full column and every US city', async () => {
+    const list = (await loadCityList())!;
+    const cities = Object.keys(list).flatMap((s) => stateCities(list, s));
+    const start = performance.now();
+    const has = placeLookup(cities.slice(0, 1000));
+    expect(cities.filter(has).length).toBeGreaterThanOrEqual(1000);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });

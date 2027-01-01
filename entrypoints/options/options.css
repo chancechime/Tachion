@@ -200,9 +200,8 @@
   gap: 8px;
 }
 
-/* Where are you looking: states, then places to add */
-.places,
-.place-state {
+/* Where are you looking: regions, then places to add */
+.places {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -216,15 +215,28 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px 12px;
+}
+
+/* Margins, because a details element ignores flex gaps. */
+.places details > :not(summary),
+.place-state [role='group'] > * + * {
   margin-top: 12px;
 }
 
-.place-state .place-grid {
-  margin-top: 0;
+/* In reach however long the list of cities is. */
+.places > .add-places {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--bg);
 }
 
-.place-state .link-button {
-  align-self: flex-start;
+.places .link-button {
+  display: block;
+}
+
+.places .link-button:disabled {
+  opacity: 0.6;
 }
 
 .place {

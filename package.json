@@ -22,6 +22,7 @@
     "eval:import": "node scripts/import-captures.ts",
     "assets": "node scripts/build-assets.ts",
     "cities": "node scripts/build-cities.ts",
+    "cities:world": "node scripts/build-world-cities.ts",
     "video": "node scripts/video/record.ts"
   },
   "dependencies": {
